@@ -16,7 +16,7 @@
  * trigger, the preload choice, the close-on-backdrop behaviour and every
  * accessibility label.
  *
- * Presets and bundle keys between fs_premium_only markers are removed at
+ * Presets and bundle keys inside PRO-only build regions are removed at
  * compile time from a build that does not offer them, so a preset there
  * writes only settings that build offers and leaves any other saved value as
  * it was.

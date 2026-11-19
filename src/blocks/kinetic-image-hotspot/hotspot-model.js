@@ -22,14 +22,14 @@
  * another setting. A marker setting left unset follows the preset; a set one
  * wins over it. New presets (FREE or PRO) are one entry in PRESET_DEFAULTS
  * here, one in kinetichub_hs_options() in render.php, and one token block in
- * style.scss -- a PRO-only preset goes inside fs_premium_only markers in the
+ * style.scss -- a PRO-only preset goes inside a PRO-only build region in the
  * first two.
  *
  * Smart Addons are block attributes, each off until the author turns it on,
  * so a block saved before they existed renders exactly as it did. Each one
  * adds a root class (and, where it needs one, a custom property); the
  * stylesheet and the view script do the rest. An addon only one edition
- * offers is resolved inside fs_premium_only markers here and in render.php.
+ * offers is resolved inside PRO-only build regions here and in render.php.
  * Its attributes stay declared in block.json for both editions, so a block
  * edited in the other edition keeps them.
  *
@@ -40,7 +40,7 @@
  * sets none renders exactly as before.
  *
  * Rich callout content (badge, image, button, layout) is stored per hotspot,
- * each field only when set, and read only inside fs_premium_only markers. An
+ * each field only when set, and read only inside PRO-only build regions. An
  * edition that does not read a field still keeps it, by the rule above.
  *
  * Mobile Card Rail is one FREE block attribute, off by default: it adds a
