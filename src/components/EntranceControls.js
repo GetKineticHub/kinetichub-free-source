@@ -6,7 +6,10 @@
 import { PanelBody, SelectControl, RangeControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
-export const KineticEntranceControls = ({ attributes, setAttributes }) => {
+// delayHelp: Audio Player, Kinetic Box and Cursor Reveal start their entrance when the
+// block scrolls into view (the default wording). A block whose entrance starts at page
+// load passes its own (Marquee).
+export const KineticEntranceControls = ({ attributes, setAttributes, delayHelp = __('How long the block waits, once it scrolls into view, before its entrance plays.', 'kinetichub') }) => {
     const { entranceAnimation = "none", entranceDelay = 0 } = attributes;
 
     return (
@@ -27,7 +30,7 @@ export const KineticEntranceControls = ({ attributes, setAttributes }) => {
                 value={entranceDelay} 
                 onChange={(v)=>setAttributes({entranceDelay:v})} 
                 min={0} max={2} step={0.1}
-                help={__('Delays the entrance animation on page load.', 'kinetichub')}
+                help={delayHelp}
             />
         </PanelBody>
     );

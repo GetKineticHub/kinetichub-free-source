@@ -95,7 +95,7 @@ $kh_ba_after_overlay_op = max( 0.0, min( 1.0, (float) ( $attributes['afterOverla
 
 $kh_ba_handle_color      = kinetichub_ba_validate_color_strict( $attributes['handleColor'] ?? '', '#ffffff' );
 $kh_ba_handle_icon_color = kinetichub_ba_validate_color_strict( $attributes['handleIconColor'] ?? '', '#333333' );
-$kh_ba_overlay_color     = kinetichub_ba_validate_color_strict( $attributes['overlayColor'] ?? '', '#000000' );
+$kh_ba_overlay_color     = '#000000';
 $kh_ba_after_overlay_color = kinetichub_ba_validate_color_strict( $attributes['afterOverlayColor'] ?? '', '#000000' );
 
 $kh_ba_label_color = '#ffffff';

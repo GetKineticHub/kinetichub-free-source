@@ -1,59 +1,87 @@
 === KineticHub - Animated Blocks ===
 Contributors: kinetichub
-Tags: blocks, animation, gutenberg, interactive, motion
+Tags: animation, gutenberg blocks, image hotspot, text animation, interactive
 Requires at least: 6.2
 Tested up to: 7.1
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Animated Gutenberg blocks for motion, media, typography, buttons, marquees, dividers, and interactive page sections.
+Animated, interactive Gutenberg blocks: image hotspots, animated text, scroll stories, video popups and more, with visual Quick Presets.
 
 == Description ==
 
-KineticHub is a lightweight suite of animated Gutenberg blocks for designers, agencies, developers, and site builders who want to add motion, media, and interactive UI effects to WordPress pages without leaving the block editor.
+**KineticHub brings WordPress to life.** It adds a collection of creative, animated and interactive blocks to the block editor: explorable image hotspots, animated headlines, scroll-driven stories, video popups, cursor-reveal portfolios, before/after sliders, marquees and more.
 
-The plugin includes visual blocks for animated typography, video modals, audio players, before-and-after image comparisons, marquees, interactive buttons, hero backgrounds, photographic image heroes, scroll dividers, split scroll layouts, cursor reveal lists, ambient visuals, and motion-ready containers.
+Every block starts from a visual **Quick Preset**, so you begin with a professional design and adjust it in the editor you already know. No page builder, no shortcodes and no code.
 
-KineticHub is designed for modern WordPress workflows. Blocks can be inserted, configured, and reused directly inside the editor, while frontend assets are loaded through WordPress block asset registration.
+https://www.youtube.com/watch?v=15xxUljNr54
 
-Use KineticHub to build:
+Press **Live Preview** at the top of this page to try a four-page demo site built only with KineticHub FREE, and open any page in the editor.
 
-* Animated landing page sections
-* Portfolio and agency pages
-* Interactive hero areas
-* Product and service highlights
-* Editorial layouts with motion
-* Media-rich Gutenberg pages
-* Lightweight visual effects without a page builder dependency
+= What you can build =
 
-View demos and documentation at:
-https://getkinetichub.com
+**Creative studios and portfolios**: project indexes with floating previews, photographic heroes, hover cards and scroll-driven case studies.
 
-KineticHub includes 14 Gutenberg blocks. The full block list is available in the Blocks section below.
+**Product and ecommerce pages**: exploded product diagrams with numbered features, product films that open in a focused popup, comparisons and launch pages.
 
-= Performance Focused =
+**Real estate and architecture**: interactive floor plans with room labels and a guided tour, property presentations and before/after renovations.
 
-KineticHub is designed to avoid unnecessary page weight and unnecessary frontend execution.
+**Travel and hospitality**: resort maps with icon markers for rooms, dining and activities, hotel and destination showcases.
 
-* Block assets are loaded through WordPress block asset registration.
-* Shared runtime behavior is handled by lightweight frontend assets.
-* Video embeds are initialized lazily after user interaction where supported by the block setup.
-* Motion-heavy effects respect reduced-motion preferences.
-* Global motion settings can be configured from the KineticHub dashboard.
-* Blocks are designed to work with modern WordPress themes and performance optimization tools.
+**Technical and industrial**: annotated diagrams, equipment presentations and step-by-step component tours.
 
-= Accessibility =
+**Media and content**: animated headlines, editorial storytelling, video presentations, podcasts and audio.
 
-KineticHub includes accessibility-oriented behavior across supported blocks.
+= The blocks =
 
-* Reduced-motion support for users who prefer less animation.
-* Keyboard focus handling where interactive controls are used.
-* Screen-reader friendly fallback text for animated typography.
-* ARIA labels for video modal controls.
-* Semantic output and escaped server-side rendering.
-* Interactive blocks are designed to remain usable without relying only on motion.
+* **Kinetic Image Hotspot** (new in 1.3): turn any image into something visitors explore. Place markers by clicking the image, add titles, descriptions and links, and choose dot, pulse, number, plus, info or icon markers with map-style labels. Add a numbered legend, a guided tour and a swipeable card row for phones, and share a link that opens a hotspot directly.
+* **Kinetic Typography**: animated headlines that reveal, blur in or pop in, with highlighted accent words and rotating words.
+* **Kinetic Video Modal**: a cover image with a play button that opens YouTube, Vimeo or self-hosted video in a focused popup, or plays it inline. Landscape and vertical (9:16) video.
+* **Kinetic Cursor Reveal**: a list of projects or services where an image or video follows the cursor; tap to reveal on touch screens.
+* **Kinetic Split Scroll**: a pinned image or video beside scrolling text that changes with each section of your story, with optional captions.
+* **Kinetic Image Hero**: a photographic hero section with an eyebrow, heading, text and two buttons, in single, split or offset compositions.
+* **Kinetic Before/After**: an image comparison slider for renovations, retouching and design reviews, with labels and keyboard support.
+* **Kinetic Box**: a container for any blocks that lifts, scales or tilts on hover, with glow, zoom and grayscale-to-colour effects and an optional whole-card link.
+* **Kinetic Magnetic Button**: call-to-action buttons that lean toward the cursor, with icons, status badges and a two-button group.
+* **Kinetic Marquee**: an endless row of logos or images with edge fade, pause on hover and a pause button.
+* **Kinetic Hero Mesh**: a full-width hero with an interactive plexus network or a classic image background behind your content.
+* **Kinetic Scroll Progress**: a reading progress bar or vertical rail with milestones built from your page headings.
+* **Kinetic Scroll Divider**: a divider that draws itself as it scrolls into view, with an optional icon or text in the middle.
+* **Kinetic Audio Player**: a styled player for podcasts, music and voice notes, in an extended or compact layout.
+* **Kinetic Ambient Aura**: a soft, static glow of colour behind a section or the whole page.
+
+= Visual Quick Presets =
+
+Image Hotspot, Typography, Video Modal, Cursor Reveal, Split Scroll and Image Hero open with a panel of visual preset cards at the top of the block settings. One click applies a complete, coordinated look in a single undo step; your content, media and colours stay as they are.
+
+= Built for the block editor =
+
+* Native Gutenberg blocks: insert them from the inserter, edit them in place, reuse them in patterns and templates.
+* Works with block themes and classic themes, and with any block inside Kinetic Box, Hero Mesh and Split Scroll.
+* Responsive by design, with separate mobile settings where layouts need them.
+* Each block loads its scripts and styles only on pages that use it, and continuous animations pause while they are off screen.
+* Motion respects the visitor's reduced-motion setting, interactive parts work with the keyboard, and animated text stays readable for screen readers.
+* Turn blocks on or off from the KineticHub dashboard.
+
+= KineticHub FREE and PRO =
+
+Everything described above is in this free plugin. **KineticHub PRO** adds more creative depth to the same blocks, for example:
+
+* Image Hotspot: rich callouts with a picture, badge and button, Focus Camera, Reactive Spotlight, Connector Draw, Annotated Mode and the Cinematic Glass preset.
+* More Quick Presets in Typography, Video Modal, Cursor Reveal, Split Scroll and Image Hero.
+* Typography: gradient, glow, highlight sweep, floor reflection and more text effects, marker-style accents and more rotating words.
+* Video Modal: Motion Poster video previews.
+* Hero Mesh: Liquid, Gradient, Refractive and Aurora backgrounds.
+* More layouts and effects in Image Hero, Scroll Progress, Split Scroll and Magnetic Button.
+
+PRO is available at [getkinetichub.com](https://getkinetichub.com/). The free plugin never requires it, and pages built with FREE keep working when you upgrade.
+
+= Learn more =
+
+* Demos and documentation: [getkinetichub.com](https://getkinetichub.com/)
+* Support: the [support forum](https://wordpress.org/support/plugin/kinetichub/) on WordPress.org
 
 = External Services =
 
@@ -87,69 +115,71 @@ Provider policies:
 
 == Installation ==
 
-1. Install KineticHub from the WordPress plugin directory, or upload the plugin folder to the `/wp-content/plugins/` directory.
-2. Activate the plugin through the Plugins screen in WordPress.
-3. Open the block editor and search for "Kinetic" to insert a KineticHub block.
-4. Use the KineticHub dashboard in the WordPress admin area to configure global settings and block availability.
+1. In your WordPress admin, go to Plugins > Add New, search for "KineticHub" and click Install, then Activate. (Or upload the plugin folder to `/wp-content/plugins/` and activate it on the Plugins screen.)
+2. Open a page in the block editor, click the + inserter and search for "Kinetic".
+3. Insert a block and choose a Quick Preset at the top of the block settings to start from a finished design.
+4. Optional: use the KineticHub dashboard in the WordPress admin to set global motion options and turn individual blocks on or off.
 
 == Frequently Asked Questions ==
 
-= Does KineticHub work with the block editor? =
+= Do I need a page builder? =
 
-Yes. KineticHub is built for the WordPress block editor. The included blocks can be inserted and configured directly in Gutenberg.
+No. KineticHub blocks are native WordPress blocks. They work in the block editor (Gutenberg) and the Site Editor, with block themes and classic themes.
 
-= Does KineticHub require a page builder? =
+= What is an image hotspot? =
 
-No. KineticHub works directly with the WordPress block editor and does not require a separate page builder.
+An image with markers that visitors click or tap to open a short explanation. Use it for floor plans, resort and venue maps, product features, technical diagrams and visual stories. Kinetic Image Hotspot adds markers by clicking the image in the editor, and its callouts are real text in the page, readable by search engines and screen readers.
 
-= Does the plugin connect to external services on activation? =
+= Can I see the blocks before installing? =
 
-No. KineticHub does not connect to external services on activation.
+Yes. Press Live Preview at the top of this page to open a demo site in your browser, with every page editable. More demos are at [getkinetichub.com](https://getkinetichub.com/).
 
-= When are YouTube or Vimeo loaded? =
+= What are Quick Presets? =
 
-YouTube or Vimeo may be loaded only when a site administrator configures a block with a YouTube or Vimeo URL. Loading behavior depends on the configured block, the selected provider, and the visitor's browser behavior.
+Visual preset cards at the top of the block settings. Each one applies a complete, coordinated design to the block in one step, so you start from a professional look and adjust from there. Presets never replace your text, media or colours.
 
-= Can I use self-hosted media? =
+= What is the difference between FREE and PRO? =
 
-Yes. Supported media blocks can use self-hosted media files where applicable.
+The free plugin includes every block and its core features. PRO adds more presets, effects and layouts to the same blocks; see "KineticHub FREE and PRO" above. Content you build with FREE keeps working after an upgrade.
 
-= Will this plugin slow down my website? =
+= Will KineticHub slow down my site? =
 
-KineticHub is designed to load block assets through WordPress block asset registration and to avoid unnecessary frontend overhead. Actual performance depends on the number of blocks used, page design, media size, hosting, theme, and other active plugins.
+Each block loads its scripts and styles only on pages that use it, and continuous animations pause while they are off screen. Actual performance still depends on your media sizes, theme, hosting and how many effects you place on one page.
 
-= Can I disable blocks I do not use? =
+= Is it accessible? =
 
-Yes. The KineticHub dashboard includes block management controls so site administrators can manage available blocks.
+The blocks are built to work with the keyboard and screen readers: hotspots are real buttons with text callouts, videos open in a labelled dialog that returns focus, and animated text keeps a readable version for assistive technology. Motion respects the visitor's reduced-motion setting.
 
-= Does KineticHub support reduced motion? =
+= Can I use YouTube, Vimeo or my own video files? =
 
-Yes. Motion-heavy effects respect reduced-motion preferences to provide a more comfortable experience for users who prefer less animation.
+Yes. Kinetic Video Modal plays YouTube, Vimeo and self-hosted video files. YouTube or Vimeo load only when you add one of their URLs; see External Services above.
 
-= Can I use multiple KineticHub blocks on one page? =
+= Can I turn off blocks I do not use? =
 
-Yes. KineticHub is designed to support multiple blocks on the same page. For best performance, use optimized media and avoid overloading a single page with too many heavy visual effects.
+Yes. The KineticHub dashboard lets you turn individual blocks on or off.
 
-= Where can I see demos? =
+= Can I use several KineticHub blocks on one page? =
 
-Demos and documentation are available at:
-https://getkinetichub.com
+Yes. For the best experience, use optimised images and give heavier effects room on the page.
 
 == Screenshots ==
 
-1. Kinetic Box block used as a motion-ready content container.
-2. Kinetic Typography block with animated text effects.
-3. Kinetic Hero Mesh block with animated mesh visuals.
-4. Kinetic Before/After block with interactive image comparison slider.
-5. Kinetic Hero Mesh block in an alternate hero presentation.
-6. Kinetic Cursor Reveal block with floating media preview behavior.
-7. Kinetic Split Scroll layout with pinned media and scrolling content.
-8. Kinetic Ambient Aura block used as a soft animated background effect.
-9. Kinetic Video Modal block.
-10. Kinetic Video Modal block.
-11. Kinetic Audio Player block with custom playback controls.
-12. Kinetic Magnetic Button block with interactive call-to-action styling.
-13. Kinetic Scroll Progress block with visual page-progress indicators.
+1. Kinetic Image Hotspot: a guided tour of a floor plan, with step-by-step callouts, room labels and swipeable cards on phones.
+2. Kinetic Image Hotspot: floor plans, resort maps and product diagrams with markers, labels, a linked legend and a guided tour.
+3. Kinetic Hero Mesh: an interactive Plexus network behind your hero content.
+4. Kinetic Before/After: compare two images with a drag, a click or the arrow keys.
+5. Kinetic Video Modal: a custom cover and play button that open your video in a focused modal.
+6. Kinetic Cursor Reveal: a project list whose images follow the cursor.
+7. Kinetic Split Scroll: pinned media that changes with each chapter of your story.
+8. Kinetic Image Hero: art-directed photographic heroes with a heading, text and buttons.
+9. Kinetic Box: hover states for any group of blocks, with lift, scale or tilt, glow and image zoom.
+10. Kinetic Magnetic Button: call-to-action buttons that lean toward the cursor.
+11. Kinetic Audio Player: a styled player for podcasts, music and voice notes.
+12. Kinetic Marquee: an endless gallery of images or logos that pauses on hover.
+13. Kinetic Scroll Progress: reading progress with milestones built from your headings.
+14. Kinetic Scroll Divider: section breaks that draw themselves, with optional centre text or icon.
+15. Kinetic Ambient Aura: a soft, static glow of light behind any section.
+16. Kinetic Typography: animated headlines with rotating words, highlighted accent words and visual Quick Presets.
 
 == Source Code ==
 
@@ -157,7 +187,7 @@ This plugin includes compiled JavaScript and CSS generated with npm and WordPres
 
 The human-readable free-version source files used to build the distributed assets are publicly available here:
 
-https://github.com/GetKineticHub/kinetichub-free-source/tree/wporg-free-source-1.2.0
+https://github.com/GetKineticHub/kinetichub-free-source/tree/wporg-free-source-1.3.0
 
 The public source branch includes the uncompiled free-version source files, package.json, webpack configuration, and build instructions for the JavaScript and CSS assets included in the distributed `build/` directory.
 
@@ -170,7 +200,7 @@ To rebuild the distributed assets from the public source branch:
 1. Clone the public source repository.
 2. Check out the matching source branch:
 
-`wporg-free-source-1.2.0`
+`wporg-free-source-1.3.0`
 
 3. Install build dependencies:
 
@@ -188,6 +218,19 @@ The build process compiles source files from the source repository into a `build
 * npm 9 or later
 
 == Changelog ==
+
+= 1.3.0 =
+* Added Kinetic Image Hotspot: images with markers that open accessible callouts. Dot, Pulse, Number, Plus, Info and Icon markers, marker labels, four presets with callout style controls, Natural, Cover and Contain image fits, a Linked Legend, a Guided Tour, a Mobile Card Rail, Active Focus, Discovery Pulse and links that open a hotspot.
+* Added Accent Words, Rotating Words and Quick Presets to Kinetic Typography.
+* Added Quick Presets, 9:16 and YouTube Shorts support and a duration badge to Kinetic Video Modal.
+* Added Quick Presets, Item Meta and index numbers to Kinetic Cursor Reveal; FREE now shows up to six items and offers the touch interaction modes.
+* Added Quick Presets, Section Sync, Section Length, a Section Map and Stage Captions to Kinetic Split Scroll.
+* Fixed self-hosted videos in the Video Modal popup that could open without a proper size.
+* Fixed Split Scroll media that could follow the wrong scroll position after content above it changed height.
+* Fixed Cursor Reveal touch layouts on tablets and landscape phones, and the FREE Grayscale to Color hover filter.
+* Fixed several block settings that were saved in the editor but did not reach the published page.
+* Editing a page in the free plugin now keeps settings made in KineticHub PRO for most blocks, so they return if PRO is activated again.
+* Improved keyboard focus visibility in Cursor Reveal and Image Hotspot, and updated editor media lookups for WordPress 6.9 and later.
 
 = 1.2.0 =
 * Added Kinetic Image Hero, an art-directed photographic hero with Single, Split Duo, and Offset Duo presentations, focal-point cropping, responsive images, a built-in eyebrow, badge, heading, description, and buttons, presets, hover motion, and image reveals.
@@ -209,6 +252,8 @@ The build process compiles source files from the source repository into a `build
 * Standardized editor notices across KineticHub blocks through shared reusable handling.
 * Improved cross-theme and responsive compatibility across Audio Player, Magnetic Button, Video Modal, Cursor Reveal, Before/After, Kinetic Box, and other affected blocks.
 * Updated the KineticHub Free dashboard and block discovery experience for the 13-block collection.
+
+
 = 1.0.14 =
 * Improved Kinetic Box compatibility with nested fixed-position content by removing an unnecessary persistent 3D rendering context.
 * Fixed Hero Mesh so valid markup from nested blocks, including SVG and canvas content, is preserved correctly.

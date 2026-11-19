@@ -5,205 +5,252 @@ Version: 1.0.0
 
 ## 1. Overview
 
-Kinetic Typography is a Gutenberg block for creating animated headings and short text sections in WordPress.
+Kinetic Typography is a Gutenberg block for animated headings and short lines of text: hero headlines, section titles, feature headings, editorial intros and call-to-action lines.
 
-It uses server-rendered text splitting, CSS animations, and viewport-based triggers to animate text while keeping the frontend lightweight and accessible.
+The block is server-rendered. The text is split into letters or words on the server, the animations are CSS, and a small view script starts each block when it scrolls into view. Screen readers get the text once, as plain text; the animated letters are presentation only.
 
-Use it for hero headlines, section titles, landing page copy, feature highlights, portfolio headings, editorial intros, and call-to-action text.
+On top of the entrance animation, a headline can carry:
 
----
-
-## 2. Features
-
-### Text Animation
-- Reveal animation
-- Blur In animation
-- Pop In animation
-- Scroll-triggered animation
-- Direction control
-- Duration control
-- Stagger delay control
-- Viewport threshold control
-- Easing control
-- Optional reverse animation order
-
-### Text Splitting
-- Character-based splitting
-- Word-based splitting
-- Screen-reader friendly fallback text
-
-### Semantic Output
-- Heading output
-- Paragraph output
-- Div output
-- Span output
-
-### Typography Styling
-- Optional outline text styling
-- Desktop font size control
-- Mobile font size control
-- Desktop line height control
-- Mobile line height control
-- Native WordPress typography support when available from the active theme
-
-### Accessibility
-- Preserved readable fallback text for assistive technologies
-- Reduced motion support based on the visitor's system settings
-- Semantic HTML tag selection
-- Lightweight frontend behavior
-
-### Performance
-- Server-rendered text structure
-- Viewport-based animation initialization
-- Dynamic cleanup for removed blocks
-- No external animation library required
+- Accent Words: chosen words drawn in a colour, underlined or highlighted.
+- Rotating Words: one slot whose phrase changes on a timer ("Built for founders / creators / agencies").
+- Quick Presets: nine (four in FREE) ready-made combinations of the settings below, applied in one click.
 
 ---
 
-## 3. Adding the Block
+## 2. FREE and PRO
 
-1. Open a page or post in the WordPress block editor.
-2. Click the block inserter button.
-3. Search for "Kinetic Typography".
-4. Insert the block into the page.
-5. Type your heading or short text directly into the block.
-6. Choose the HTML tag, split type, animation style, timing, direction, and typography settings from the block sidebar.
+FREE includes:
 
----
+- Animation styles: Reveal (Masked), Blur In, Pop In.
+- On Scroll trigger, with duration, stagger, easing, direction, viewport trigger point, reverse order, and letter or word splitting.
+- Outline text.
+- Accent Words: Color Only and Underline styles, decoration and text colours, draw-in animation.
+- Rotating Words: up to 3 phrases in the slot, Slide and Fade transitions.
+- Quick Presets: Clean Reveal, Soft Focus, Underlined Hero, Rotating Headline.
+- Responsive typography: desktop and mobile font size and line height.
 
-## 4. Writing Text Content
+PRO adds:
 
-Kinetic Typography works best with short, focused text.
+- Animation styles: Bounce Drop, 3D Flip, Skew Shift, Matrix Scramble, Plexus Network (canvas), Continuous Pulse, Cyber Node Focus.
+- On Mouse Hover trigger, Replay on Mouse Leave, Repeat on Scroll, Randomize Timing and Loop Animation.
+- Visual styles: text gradient, neon glow, optical blend modes, 3D perspective.
+- Visual Addons: Cinematic Highlight Sweep, Aurora Ambient Backlight, Infinite Levitation, Cyberpunk Hover Glitch, Cinematic Floor Reflection.
+- Plexus and Pulse settings.
+- Accent Words: Marker Highlight style.
+- Rotating Words: up to 8 phrases, Blur and Flip transitions.
+- Quick Presets: Outline + Filled Accent, Marker Statement, Matrix Rotator, Cinematic Glow, Rotating Flip.
+- Mobile Alignment Override, and Hide on Mobile / Hide on Desktop.
 
-Recommended content types:
+A block saved with PRO settings and then shown by FREE falls back gracefully: a PRO animation style plays as Reveal, Marker Highlight shows as Underline, Blur and Flip rotations play as Slide, and phrases beyond the third are not shown. PRO effects are not drawn in FREE.
 
-- Hero headlines
-- Section titles
-- Short marketing lines
-- Feature headings
-- Portfolio titles
-- Editorial intros
-- Call-to-action text
-
-For long paragraphs, word-based splitting is usually more readable and performs better than character-based splitting.
-
----
-
-## 5. Animation Styles
-
-The block includes three animation styles:
-
-- Reveal: A masked entrance effect for clean headline reveals.
-- Blur In: Text appears with a blur-to-sharp transition.
-- Pop In: Text appears with a more energetic scaling motion.
-
-Use Reveal for clean professional layouts, Blur In for softer cinematic sections, and Pop In for more expressive landing page headings.
+PRO settings are kept when a post is edited and saved in the FREE editor. FREE declares every Typography setting for data retention only: the PRO controls, effects and runtime stay unavailable, but the saved values stay in the post, on the edited block and on every other Typography block on the page. This covers the legacy PRO settings (animation timing, gradient, glow, blend mode, 3D perspective, Visual Addons, Plexus, mobile alignment and visibility) as well as Accent Words and Rotating Words data. Reopened in PRO, the blocks look and behave as they were authored.
 
 ---
 
-## 6. Split Type
+## 3. Adding the block
 
-The block can split text by:
+1. Open a page or post in the block editor.
+2. Insert "Kinetic Typography" from the block inserter.
+3. Type the headline directly into the block. Line breaks (Shift+Enter) are kept.
+4. Pick a Quick Preset, or set the animation and styling in the block sidebar.
 
-- Characters
-- Words
+The editor shows the text statically, with its styles, accents and the first rotating phrase. The motion runs on the published page.
 
-Character splitting creates a detailed staggered animation and works best for short headlines.
-
-Word splitting creates a calmer animation and works better for longer headings or short sentences.
-
----
-
-## 7. Direction and Timing
-
-Animation settings include:
-
-- Direction
-- Duration
-- Stagger delay
-- Viewport threshold
-- Easing
-- Reverse order
-
-Direction controls where the motion comes from. Duration controls the speed of each animated segment. Stagger controls the delay between each character or word.
-
-Viewport threshold controls when the animation starts as the block enters the visible area.
+Keep the text short. Character splitting suits a headline; for a longer sentence use word splitting. Text longer than 500 characters is always split by word on the page, and the editor says so.
 
 ---
 
-## 8. Semantic Tag Selection
+## 4. Quick Presets
 
-The block allows you to choose the output tag for the text.
+The Quick Presets panel sits at the top of the block sidebar. Each tile applies a deliberate combination of the block's ordinary settings in one click.
 
-Available tag types include:
+FREE and PRO:
 
-- Heading tags
-- Paragraph
-- Div
-- Span
+- Clean Reveal -- whole words rise out of a mask, one after another (Reveal, words, 0.9s, 0.08s stagger). The safe choice for most headlines.
+- Soft Focus -- words drift into focus from a soft blur (Blur In, words, 1.1s, 0.12s stagger).
+- Underlined Hero -- letters slide up crisply, then an underline draws itself beneath the accented words (Reveal, letters, 0.7s, 0.03s stagger, Snappy easing, Accent style Underline with draw-in). Needs Accent words.
+- Rotating Headline -- words rise into place, then the rotating slot slides through its phrases continuously (Reveal, words, 0.8s, 0.07s stagger, Snappy easing, Slide transition, 2.2s per phrase, Loop Continuously on). Needs a rotating slot and at least one more phrase.
 
-Use heading tags for actual page headings. Use paragraph, div, or span output when the animated text is decorative or part of a larger layout structure.
+PRO:
 
----
+- Outline + Filled Accent -- the headline is drawn as an outline and the accented words are filled solid in the accent colour, while each word skews into place (Skew Shift, words, 0.8s, 0.07s stagger, Outline on, Accent style Color Only). Needs Accent words.
+- Marker Statement -- words pop in with a slight bounce, then a marker highlight sweeps behind the accented words (Pop In, words, 0.6s, 0.08s stagger, Bouncy easing, Accent style Marker Highlight with draw-in). Needs Accent words.
+- Matrix Rotator -- letters decode from random characters, then the rotating slot blurs between its phrases (Matrix Scramble, letters, 0.6s, 0.04s stagger, Blur transition, 2s per phrase, Loop Continuously on). The entrance is set to Play Once with no replay options: a looping Scramble entrance would reset the rotation on every replay. Needs a rotating slot and at least one more phrase.
+- Cinematic Glow -- letters slowly grow into place with a neon glow, mirrored by a soft reflection beneath the headline (Pop In, letters, 1.2s, 0.04s stagger, Neon Glow on, Floor Reflection on).
+- Rotating Flip -- letters flip in with 3D depth, then the rotating slot flips between its phrases (3D Flip, letters, 0.8s, 0.035s stagger, 3D Perspective 800, Flip transition, 2.5s per phrase, Loop Continuously on). Needs a rotating slot and at least one more phrase.
 
-## 9. Outline Text
+What a preset sets. Every preset writes the same group of settings, so switching from one preset to another never leaves an effect of the first behind:
 
-The outline option adds an outlined text style.
+- Animation Style, Movement Direction, Split Strategy, Duration, Stagger Delay, Easing Mode, Reverse Animation Order, Activation Trigger (On Scroll).
+- Outline Mode and Stroke Width.
+- Accent Style and Draw-in Animation.
+- Rotating Words Transition, Time per Phrase and Loop Continuously.
+- PRO: Randomize Timing, Loop Animation (Play Once), Repeat on Scroll, Replay on Mouse Leave, 3D Perspective, Optical Blend Mode, Text Gradient, Neon Glow, and every Visual Addon on/off switch.
 
-This can be useful for hero sections, creative headlines, portfolio covers, and high-impact visual layouts.
+Settings a preset does not set take their default value inside that group (for example, Clean Reveal turns Outline and every Visual Addon off).
 
-Always check readability when using outline styling, especially over busy backgrounds.
+What a preset never changes: the text and its Accent and Rotate formatting, the rotating phrases, the heading tag, theme typography (font, size, weight, letter spacing and so on), the custom desktop and mobile sizes and line heights, Mobile Alignment Override, Hide on Mobile / Desktop, the Viewport Trigger Point, every colour (text, background, accent, accented text, gradient, glow, highlight, aurora, plexus), Aura Spread, the reflection distance and opacity, and the Plexus and Pulse settings. A colour you chose stays yours; presets use the block's default colours only where nothing was chosen.
 
----
+Working with presets:
 
-## 10. Responsive Typography
-
-The block includes optional custom typography controls for desktop and mobile.
-
-Available controls include:
-
-- Desktop font size
-- Mobile font size
-- Desktop line height
-- Mobile line height
-
-Use mobile-specific values when a large desktop headline needs to scale down for smaller screens.
-
----
-
-## 11. Accessibility Notes
-
-Kinetic Typography is built with accessibility in mind.
-
-The animated text includes a readable fallback for assistive technologies, while the visual split elements are used for presentation.
-
-When a visitor has reduced motion enabled in their operating system, motion-heavy behavior is reduced for a more comfortable reading experience.
-
-Choose the correct semantic tag so the text keeps the right meaning in the page structure.
+- Applying a preset is one undo step. Undo (Ctrl+Z / Cmd+Z) restores exactly what was there before, and applying two presets in a row gives two separate steps.
+- Every setting stays editable afterwards. Nothing about presets is saved with the block: the tile shows as selected only while the block's settings still match that preset, so changing any of them simply deselects the tile.
+- If a preset relies on Accent words or a rotating slot the text does not have yet, the panel says what to do next (select the words and click Accent or Rotate in the block toolbar, or add phrases under Rotating Words). The message disappears once the text is ready.
+- In FREE the four FREE presets are shown, with a short note that PRO adds more. A FREE preset only writes settings that FREE offers; PRO settings already saved on the block are left as they are.
 
 ---
 
-## 12. Performance Notes
+## 5. Animation styles
 
-The text splitting structure is generated during server rendering.
+FREE:
 
-Animations are initialized when the block enters the viewport, helping avoid unnecessary animation work before the text is visible.
+- Reveal (Masked) -- each letter or word slides out from behind a mask. Movement Direction sets where it comes from.
+- Blur In -- each piece fades in from a blur.
+- Pop In -- each piece scales up from nothing.
 
-For best results, keep character-based animation for shorter text and use word-based animation for longer text.
+PRO:
+
+- Bounce Drop -- each piece drops in from above.
+- 3D Flip -- each piece flips up around its horizontal axis; 3D Perspective sets the depth.
+- Skew Shift -- each piece slides in skewed and straightens. Uses Movement Direction.
+- Matrix Scramble -- each letter cycles through random characters before settling.
+- Plexus Network (Canvas) -- a canvas of connected nodes drawn over the letters, with its own settings panel.
+- Continuous Pulse -- the text keeps breathing after it arrives, with its own settings panel.
+- Cyber Node Focus -- the text resolves out of a coloured glow and blur.
+
+Movement Direction is offered for every style except Plexus, Pulse, Scramble and Cyber; it changes the motion of Reveal and Skew Shift.
 
 ---
 
-## 13. Recommended Usage
+## 6. Timing and triggers
 
-Use Kinetic Typography for:
+- Duration / Speed -- seconds per piece.
+- Stagger Delay -- seconds between one piece starting and the next. At 0 the whole line moves as one.
+- Easing Mode -- Smooth, Bouncy or Snappy.
+- Viewport Trigger Point -- how much of the block must be visible before it starts (0.2 = 20%).
+- Reverse Animation Order -- the stagger runs from the last piece back to the first.
 
-- Hero headlines
-- Landing page section titles
-- Portfolio project titles
-- Feature headings
-- Service page intros
-- Editorial headers
-- Product launch copy
-- Call-to-action headings
+PRO:
 
-Keep the text concise, readable, and meaningful. Motion should support the message rather than make the text harder to read.
+- Activation Trigger: On Scroll or On Mouse Hover. Replay on Mouse Leave resets a hover animation so the next hover plays it again.
+- Repeat on Scroll -- replays the entrance each time the block scrolls back into view.
+- Randomize Timing -- random delays instead of the even stagger.
+- Loop Animation -- Loop Infinite repeats the entrance while the block is on screen. It is offered only while no replay or hover-reset option is set.
+
+---
+
+## 7. Split Strategy and HTML tag
+
+Split Strategy animates each letter (Characters) or each whole word (Words) as one piece. Characters give a finer effect but create many more elements; use Words for longer lines.
+
+HTML Heading Tag: H1, H2, H3, H4, Paragraph or Div. Use a heading tag for a real page heading. For SEO-critical headings, the editor recommends avoiding per-letter animation.
+
+---
+
+## 8. Visual styles
+
+- Outline Mode (FREE) -- draws the letters as an outline in the current text colour, with an adjustable stroke width. Accented words with the Color Only style, or with an Accented Text Color, are filled solid. Check readability, especially with thin fonts and over busy backgrounds.
+
+PRO:
+
+- Text Gradient -- paints the letters with a two-colour gradient at any angle. The theme text colour no longer applies while it is on.
+- Neon Glow -- a coloured halo around the letters.
+- Optical Blend Mode -- Normal, Difference, Exclusion or Overlay against whatever is behind the text.
+- 3D Perspective -- depth for the 3D styles.
+
+---
+
+## 9. Visual Addons (PRO)
+
+Available for every animation style except Plexus:
+
+- Cinematic Highlight Sweep -- a highlight bar drawn behind the text once it lands.
+- Aurora Ambient Backlight -- a soft blurred aura behind the block.
+- Infinite Levitation -- the text floats gently up and down.
+- Cyberpunk Hover Glitch -- a subtle RGB distortion while the pointer is over the text.
+- Cinematic Floor Reflection -- a faded mirror image beneath the text, with distance and opacity controls. It cannot be combined with Infinite Levitation; turning Levitation on switches it off.
+
+---
+
+## 10. Accent Words
+
+1. Select a word or phrase in the text.
+2. Click Accent in the block toolbar.
+
+Selections snap to whole words. Click Accent again inside an accent to remove that whole run. A block can have several accented phrases; one style applies to all of them.
+
+Accent Style:
+
+- Color Only -- the accented words take the accent colour.
+- Underline -- a line beneath the words, in the decoration colour (the text colour by default).
+- Marker Highlight (PRO) -- a translucent marker stroke behind the lower half of the words.
+
+Decoration Color sets the colour of the line or marker (Accent Color for Color Only). Accented Text Color recolours the accented words under an Underline or Marker. Draw-in Animation draws the decoration across each phrase once the text has animated in; with it off, the decoration appears with the text. Colours picked from the theme palette follow the theme.
+
+An accent and the rotating slot can't share words.
+
+---
+
+## 11. Rotating Words
+
+1. Select the word or phrase that should change.
+2. Click Rotate in the block toolbar. The selection becomes phrase 1.
+3. Under Rotating Words, add the phrases it rotates to.
+
+A block has one rotating slot: clicking Rotate elsewhere moves it, and clicking Rotate inside it removes it. The slot stays on the line it starts on. FREE allows 3 phrases in total, PRO 8; empty phrases are skipped, and saved phrases beyond the edition's limit are kept but not shown.
+
+- Transition -- Slide or Fade (FREE); Blur or Flip (PRO).
+- Time per Phrase -- 1 to 10 seconds. Rotation starts once the entrance animation has finished.
+- Loop Continuously -- off: the phrases play through once and settle back on the first; on: they keep rotating while the headline is on screen.
+
+The slot always keeps the space of its longest phrase, so the surrounding text never jumps. Phrases of similar length look best in the middle of a sentence.
+
+---
+
+## 12. Responsive typography and visibility
+
+Under Responsive Typography:
+
+- Desktop and Mobile Font Size, Desktop and Mobile Line Height. Each one overrides only its own property at its own breakpoint; the theme's typography applies to the rest. Reset responsive sizes returns to the theme values.
+- Mobile Alignment Override (PRO) -- forces the alignment at 768px and below.
+
+Hide on Mobile (768px and below) and Hide on Desktop (769px and above) are PRO visibility options.
+
+---
+
+## 13. Accessibility
+
+- Screen readers hear the headline once, as plain text, in the chosen tag. The animated letters, the extra rotating phrases and the decorative effects are hidden from assistive technology. A rotating headline is read with its first phrase.
+- Reduced motion: when the visitor's system asks for reduced motion, the text is shown at once without the entrance, accent decorations appear already drawn, rotation does not start (phrase 1 is shown), and continuous effects stop moving while keeping their look. The Plexus canvas is not drawn.
+- Without JavaScript, or if the script fails, the text and its accents are shown after a short delay (about 3 seconds); a rotating slot shows its first phrase.
+- While words rotate, visitors get a small Pause button on its own row below the headline, at its end (above the headline when Floor Reflection is on). It is a real button with a label, reachable with the keyboard, and it switches to Resume. Rotation also pauses while the headline is off screen or the browser tab is hidden.
+- Choose the correct heading tag so the text keeps its meaning in the page structure.
+
+---
+
+## 14. Performance
+
+- The text structure is generated on the server; there is no external animation library.
+- Blocks start when they scroll into view and are cleaned up when removed.
+- Rotation runs only while the headline is visible.
+- Quick Presets are editor-only: they add nothing to the published page.
+
+---
+
+## 15. Known limitations
+
+- Neon Glow is replaced by the entrance's own filter after Blur In or Cyber Node Focus finish, so the glow does not show with those two styles. Reveal's word masks also clip the glow at the word edges. Pop In, Bounce Drop, 3D Flip, Skew Shift and Matrix Scramble show it fully (Cinematic Glow uses Pop In).
+- The default Aura and Highlight colours are rgba() values, which current WordPress versions strip from inline styles, so Aurora Ambient Backlight and Cinematic Highlight Sweep draw nothing until a colour is picked (a custom colour is stored as hex and works). Neon Glow falls back to its built-in cyan.
+- Floor Reflection is drawn below the text without taking up space, so it can overlap content placed tightly underneath.
+- A rotating slot with a short first phrase in the middle of a sentence leaves room for its longest phrase. A multi-word first phrase never breaks across lines. Loop Infinite with Matrix Scramble or Plexus keeps the first phrase static, because each replay would reset the rotation.
+- Outline with a thin font at small sizes can read almost solid; a heavier font weight shows the outline better.
+- Character splitting breaks letter joining in joined scripts such as Arabic; use word splitting for them. The extra rotating phrases are not split and stay joined.
+- Quick Presets do not change colours or fonts, so the result follows the theme: the same preset looks different on a light and a dark page.
+
+---
+
+## 16. Recommended usage
+
+Use Kinetic Typography for hero headlines, landing page section titles, portfolio and product titles, service page intros, editorial headers and call-to-action headings.
+
+Keep the text concise and meaningful. Start from a Quick Preset, then adjust. Motion should support the message rather than make the text harder to read.

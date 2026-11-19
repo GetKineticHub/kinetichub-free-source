@@ -85,6 +85,12 @@
 }
 .kh-cr-item:last-child { border-bottom: none; }
 
+/*
+ * Hover and the active state are one look. view.js puts .is-active on the item whose
+ * preview is showing - by pointer, keyboard focus or tap - and .has-active-item on its
+ * list, so keyboard users get the same highlight, focus and dimming as the mouse. The
+ * editor preview draws its selected item with the same classes.
+ */
 
 
 .kh-cr-title-wrapper { 
@@ -108,28 +114,32 @@
 }
 
 .kh-cr-subtitle { 
-    font-size: var(--kh-cr-sub-size, 13px); color: var(--kh-cr-sub-color, #666);
+    // With no Subtitle Color chosen, the list's own text colour (softened by the
+    // resting opacity below), as Item Meta does: a fixed #666 at 60% read at
+    // about 2:1 on dark and on white sections alike.
+    font-size: var(--kh-cr-sub-size, 13px); color: var(--kh-cr-sub-color, currentColor);
     margin-top: 10px; display: block; letter-spacing: var(--kh-cr-sub-space, 3px); 
     text-transform: uppercase; padding-left: 10px; opacity: 0.6; transition: all 0.6s cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 
 
-.kh-cr-item:hover .kh-cr-title { 
-    color: var(--kh-cr-accent, #10b981); 
-    -webkit-text-stroke-color: var(--kh-cr-accent, #10b981); 
-    transform: translateX(30px) scale(var(--kh-cr-scale, 1.18)); 
+.kh-cr-item:hover .kh-cr-title,
+.kh-cr-item.is-active .kh-cr-title {
+    color: var(--kh-cr-accent, #10b981);
+    -webkit-text-stroke-color: var(--kh-cr-accent, #10b981);
+    transform: translateX(30px) scale(var(--kh-cr-scale, 1.18));
 }
 
-.kh-cr-item:hover .kh-cr-subtitle { opacity: 1; transform: translateX(20px); }
+.kh-cr-item:hover .kh-cr-subtitle,
+.kh-cr-item.is-active .kh-cr-subtitle { opacity: 1; transform: translateX(20px); }
 .kh-cr-link-overlay { position: absolute; inset: 0; z-index: 30; }
-
-.kh-cr-wrapper.is-editor-preview { 
-    padding: 40px; 
-    border-radius: 12px; 
-    border: 1px dashed #cbd5e1; 
-    color: inherit;
-}
+/*
+ * The overlay link is tabindex="-1": keyboard focus lands on the row, which has its own
+ * ring. A tap focuses the link itself, and a theme's global *:focus outline then framed
+ * the whole row in a hard line while the touch preview was open.
+ */
+.kh-cr-link-overlay:focus { outline: none; }
 
 
 /* --- FLOATING BOX BASE --- */
@@ -199,10 +209,28 @@ body > .kh-cr-floating-box {
 .kh-cr-floating-box.mask-curtain { clip-path: inset(100% 0 0 0); }
 .kh-cr-floating-box.mask-curtain.is-active { clip-path: inset(0 0 0 0); }
 
+/*
+ * --- HOVER FILTER ---
+ * Ungated since 1.3.0: Grayscale to Color is a FREE control, but these rules used to
+ * sit in the PRO-only section, so the FREE build shipped the control with no effect.
+ * The Resting Preview is the at-rest picture, so it stays desaturated.
+ */
+.kh-cr-floating-box.filter-grayscale .kh-cr-media-layer img,
+.kh-cr-floating-box.filter-grayscale .kh-cr-media-layer video,
+.kh-cr-resting.filter-grayscale .kh-cr-media-layer img,
+.kh-cr-resting.filter-grayscale .kh-cr-media-layer video {
+    filter: grayscale(100%) contrast(1.1);
+}
+.kh-cr-floating-box.filter-grayscale.is-active .kh-cr-media-layer img,
+.kh-cr-floating-box.filter-grayscale.is-active .kh-cr-media-layer video {
+    filter: grayscale(0%) contrast(1);
+}
 
 
-/* Background Types */
-.kh-cr-floating-box {
+
+/* Background Types (also drawn on the Resting Preview, which shares the treatment) */
+.kh-cr-floating-box,
+.kh-cr-resting {
     &.bg-none { box-shadow: none; border: none; }
     &.bg-protection { box-shadow: 0 30px 60px rgba(0,0,0,0.2); }
     &.bg-protection::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 70%); z-index: 5; pointer-events: none; border-radius: inherit;}
@@ -212,7 +240,9 @@ body > .kh-cr-floating-box {
 
 .kh-cr-close-btn {
     position: absolute; top: -15px; right: -15px;
-    width: 36px; height: 36px; border-radius: 50%;
+    width: 40px; height: 40px; border-radius: 50%;
+    margin: 0; padding: 0; font: inherit; line-height: 1;
+    -webkit-appearance: none; appearance: none;
     background: rgba(255,255,255,0.9); backdrop-filter: blur(8px);
     display: none; align-items: center; justify-content: center;
     box-shadow: 0 4px 12px rgba(0,0,0,0.15); cursor: pointer; z-index: 100;
@@ -220,13 +250,46 @@ body > .kh-cr-floating-box {
     transition: transform 0.2s ease;
 }
 .kh-cr-close-btn:active { transform: scale(0.9); }
+.kh-cr-close-btn:focus { outline: none; }
+.kh-cr-close-btn:focus-visible { outline: 2px solid var(--kh-accent, #10b981); outline-offset: 2px; }
 
 .kh-cr-mobile-stack-media { display: none; }
 
-
+/*
+ * Touch screens of every size: the 'always' stack. This used to be max-width: 768px
+ * while view.js decides "touch" with (pointer: coarse), so tablets and landscape
+ * phones wider than 768px got no media at all, and a narrow desktop window got the
+ * stack and the floating preview together. Both now follow (pointer: coarse).
+ */
+@media (pointer: coarse) {
+    .kh-cr-wrapper[data-mobile-action="always"] .kh-cr-mobile-stack-media {
+        display: block;
+        margin-top: 15px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+}
 
 .kh-cr-mobile-stack-media img, .kh-cr-mobile-stack-media video {
     width: 100%; height: auto; display: block;
+    // A landscape phone or a wide reduced-motion list would otherwise show each picture taller than the screen.
+    max-height: 75vh; object-fit: cover;
+}
+
+/*
+ * .kh-cr-link-overlay is absolute/inset:0/z-index:30 over the whole item and takes
+ * pointer events, so it also covers the stacked media. A video that shows its native
+ * controls (the reduced-motion fallback, the no-JS stack, or any stack once the visitor
+ * has asked for reduced motion, and the looping 'always' video on touch screens, whose
+ * controls are how it is paused) needs those controls clickable. Scoped to
+ * video[controls]: the image stays under the link, so tapping it follows the item URL
+ * like the title does. position: relative moves nothing, and z-index 40 stays inside
+ * the item's own stacking context.
+ */
+.kh-cr-wrapper .kh-cr-mobile-stack-media video[controls] {
+    position: relative;
+    z-index: 40;
 }
 
 @media (max-width: 768px) {
@@ -236,24 +299,35 @@ body > .kh-cr-floating-box {
      * mobile hover to base + 5% (30px -> 31.5px) no matter what was configured.
      * --kh-cr-scale-mob carries the same pixel delta as desktop: 30px -> 40px by default.
      */
-    .kh-cr-item:hover .kh-cr-title { transform: translateX(10px) scale(var(--kh-cr-scale-mob, 1.333)); }
+    .kh-cr-item:hover .kh-cr-title,
+    .kh-cr-item.is-active .kh-cr-title { transform: translateX(10px) scale(var(--kh-cr-scale-mob, 1.333)); }
     
-    
+}
+
+/*
+ * Tap to Reveal: the preview opens centred on screen. Keyed on (pointer: coarse) like
+ * view.js - it was max-width: 768px, which left touch screens wider than that (tablets,
+ * landscape phones) with the preview stuck top-left at half size and no close button,
+ * and pinned the preview of a narrow desktop window to the centre instead of the
+ * pointer. The width keeps the chosen ratio inside 70% of the screen height, so a
+ * landscape phone no longer squashes the picture.
+ */
+@media (pointer: coarse) {
     .kh-cr-floating-box[data-mobile-action="tap"] {
         position: fixed !important;
         top: 50% !important;
         left: 50% !important;
-        transform: translate(-50%, -50%) scale(1) !important; 
-        width: 80vw !important;
+        transform: translate(-50%, -50%) scale(1) !important;
+        width: min(80vw, calc(70vh * (var(--kh-cr-media-ratio, #{"4/5"})))) !important;
         max-height: 70vh !important;
-        pointer-events: auto !important; 
+        pointer-events: auto !important;
         z-index: 999999 !important;
     }
-    
+
     /*
      * Every reveal mask - the default fade included - establishes a clip-path on
      * .kh-cr-floating-box, and the close control is a descendant of that box, so
-     * the desktop overhang (top/right: -15px) is clipped away on the mobile tap
+     * the desktop overhang (top/right: -15px) is clipped away on the touch tap
      * path. Bring the control inside the box for this path only; the mask, its
      * animation and the radius are untouched. (0,4,0) beats the base rule, so no
      * !important is needed.
@@ -268,14 +342,15 @@ body > .kh-cr-floating-box {
 @media (prefers-reduced-motion: reduce) {
     .kh-cr-floating-box { display: none !important; }
     .kh-cr-title-wrapper { transition: none !important; transform: none !important; }
-    .kh-cr-title { transform: none !important; transition: color 0.3s ease !important; }
+    .kh-cr-title { transform: none !important; translate: none !important; transition: color 0.3s ease !important; }
+    .kh-cr-subtitle { translate: none !important; }
 
     /*
      * The floating reveal box is hidden just above, so the static per-item media is
      * the only thing keeping the configured images/videos reachable. Ungated on
      * purpose: this is the accessibility fallback, so it has to hold in FREE as well
-     * as PRO and for every mobileBehavior. It exposes no premium control - the PRO
-     * 'always' rule further up still governs normal motion and is untouched.
+     * as PRO and for every mobileBehavior. The 'always' touch rule further up still
+     * governs normal motion and is untouched.
      */
     .kh-cr-wrapper .kh-cr-mobile-stack-media {
         display: block;
@@ -285,26 +360,326 @@ body > .kh-cr-floating-box {
         box-shadow: 0 10px 30px rgba(0,0,0,0.1);
     }
 
-    /*
-     * .kh-cr-link-overlay is absolute/inset:0/z-index:30 over the whole item and is
-     * meant to take pointer events, so it also covers the fallback media revealed
-     * above. The video is unpositioned, which left its native controls unclickable -
-     * and with preload="none" that made the media unreachable entirely.
-     *
-     * Scoped to video[controls] on purpose. It lifts only the element that actually
-     * needs the clicks: the img fallback stays under the link, so clicking the image
-     * still follows the item URL exactly like the title does, and the PRO 'always'
-     * video - which renders autoplay/loop with no controls attribute - is not
-     * matched and keeps its current click-through behaviour.
-     *
-     * position: relative adds no offset, so nothing moves. z-index 40 clears the
-     * overlay's 30 and stays inside .kh-cr-item's own stacking context (position:
-     * relative; z-index: 10), so it cannot escape past anything outside the item.
-     */
-    .kh-cr-wrapper .kh-cr-mobile-stack-media video[controls] {
-        position: relative;
-        z-index: 40;
+    
+}
+
+/* ==========================================================================
+   ITEM META + INDEX NUMBERS (1.3.0, both editions)
+   The row becomes a grid only when the block uses them (.has-item-meta /
+   .has-item-index, added by render.php), so every other list renders exactly as
+   before. Logical placement, so right-to-left pages mirror the columns. Above
+   768px the meta sits in a column at the end of the row; at 768px and below it
+   wraps under the subtitle. The hovered title grows by --kh-cr-scale from its
+   start edge after a 30px shift, so its resting width is capped to what still
+   fits the column once grown: a long title wraps earlier instead of painting
+   over the meta column.
+   ========================================================================== */
+.kh-cr-wrapper.has-item-meta .kh-cr-item,
+.kh-cr-wrapper.has-item-index .kh-cr-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "sub" "stack";
+    column-gap: clamp(14px, 2.5vw, 36px);
+    align-items: center;
+}
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title meta" "sub meta" "stack stack";
+}
+
+.kh-cr-wrapper.has-item-index .kh-cr-item {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "index title" ". sub" "stack stack";
+}
+
+.kh-cr-wrapper.has-item-meta.has-item-index .kh-cr-item {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "index title meta" ". sub meta" "stack stack stack";
+}
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item > .kh-cr-title-wrapper,
+.kh-cr-wrapper.has-item-index .kh-cr-item > .kh-cr-title-wrapper { grid-area: title; }
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item > .kh-cr-subtitle,
+.kh-cr-wrapper.has-item-index .kh-cr-item > .kh-cr-subtitle { grid-area: sub; }
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item > .kh-cr-mobile-stack-media,
+.kh-cr-wrapper.has-item-index .kh-cr-item > .kh-cr-mobile-stack-media { grid-area: stack; }
+
+/*
+ * In these layouts the hovered title grows away from the side it is aligned to: from
+ * its start edge normally, from the right edge when right-aligned or in a right-to-left
+ * section (an RTL block on an LTR site does not get the flipped stylesheet), and from
+ * its centre when centred, so it never runs into the meta column or past the list.
+ * Custom properties, the individual translate property and a whole-value var() origin
+ * are all left alone by the build's RTL flip, so one set of rules serves both.
+ */
+.kh-cr-wrapper.has-item-meta,
+.kh-cr-wrapper.has-item-index {
+    --kh-cr-grow-dir: 1;
+    --kh-cr-grow-origin: 0% 50%;
+}
+
+.kh-cr-wrapper.has-item-meta:dir(rtl),
+.kh-cr-wrapper.has-item-index:dir(rtl),
+.kh-cr-wrapper.has-item-meta.has-text-align-right,
+.kh-cr-wrapper.has-item-index.has-text-align-right {
+    --kh-cr-grow-dir: -1;
+    --kh-cr-grow-origin: 100% 50%;
+}
+
+.kh-cr-wrapper.has-item-meta.has-text-align-left:dir(rtl),
+.kh-cr-wrapper.has-item-index.has-text-align-left:dir(rtl) {
+    --kh-cr-grow-dir: 1;
+    --kh-cr-grow-origin: 0% 50%;
+}
+
+.kh-cr-wrapper.has-item-meta.has-text-align-center,
+.kh-cr-wrapper.has-item-index.has-text-align-center {
+    --kh-cr-grow-dir: 0;
+    --kh-cr-grow-origin: 50% 50%;
+}
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item .kh-cr-title,
+.kh-cr-wrapper.has-item-index .kh-cr-item .kh-cr-title {
+    max-width: min(100%, calc((100% - 30px) / var(--kh-cr-scale, 1)));
+    transform-origin: var(--kh-cr-grow-origin);
+    transition: color 0.6s ease, filter 0.6s ease, text-shadow 0.6s ease, -webkit-text-stroke-color 0.6s ease, transform 0.6s cubic-bezier(0.19, 1, 0.22, 1), translate 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item:hover .kh-cr-title,
+.kh-cr-wrapper.has-item-meta .kh-cr-item.is-active .kh-cr-title,
+.kh-cr-wrapper.has-item-index .kh-cr-item:hover .kh-cr-title,
+.kh-cr-wrapper.has-item-index .kh-cr-item.is-active .kh-cr-title {
+    transform: scale(var(--kh-cr-scale, 1.18));
+    translate: calc(30px * var(--kh-cr-grow-dir, 1)) var(--kh-cr-grow-lift, 0px);
+}
+
+.kh-cr-wrapper.has-item-meta .kh-cr-item:hover .kh-cr-subtitle,
+.kh-cr-wrapper.has-item-meta .kh-cr-item.is-active .kh-cr-subtitle,
+.kh-cr-wrapper.has-item-index .kh-cr-item:hover .kh-cr-subtitle,
+.kh-cr-wrapper.has-item-index .kh-cr-item.is-active .kh-cr-subtitle {
+    transform: none;
+    translate: calc(20px * var(--kh-cr-grow-dir, 1)) 0;
+}
+
+
+
+.kh-cr-index {
+    grid-area: index;
+    align-self: start;
+    min-width: 2ch;
+    // Lines the number up with the cap height of the title's first line.
+    padding-top: calc(10px + 0.2 * var(--kh-cr-font-size, 40px) - 0.15 * var(--kh-cr-sub-size, 13px));
+    font-size: var(--kh-cr-sub-size, 13px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums;
+    // The title's own colour, softened: reads on light and dark sections alike.
+    color: inherit;
+    opacity: 0.55;
+    transition: opacity 0.6s ease, color 0.6s ease;
+}
+
+.kh-cr-meta {
+    grid-area: meta;
+    justify-self: end;
+    max-width: 24ch;
+    font-size: var(--kh-cr-sub-size, 13px);
+    line-height: 1.5;
+    letter-spacing: calc(var(--kh-cr-sub-space, 3px) * 0.5);
+    text-transform: uppercase;
+    text-align: end;
+    overflow-wrap: anywhere;
+    color: inherit;
+    opacity: 0.6;
+    transition: opacity 0.6s ease;
+}
+
+.kh-cr-item:hover .kh-cr-meta,
+.kh-cr-item.is-active .kh-cr-meta { opacity: 1; }
+
+.kh-cr-item:hover .kh-cr-index,
+.kh-cr-item.is-active .kh-cr-index { opacity: 1; color: var(--kh-cr-accent, #10b981); }
+
+@media (max-width: 768px) {
+    .kh-cr-wrapper.has-item-meta .kh-cr-item {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "title" "sub" "meta" "stack";
+    }
+
+    .kh-cr-wrapper.has-item-meta.has-item-index .kh-cr-item {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "index title" ". sub" ". meta" "stack stack";
+    }
+
+    .kh-cr-wrapper.has-item-meta .kh-cr-item .kh-cr-title,
+    .kh-cr-wrapper.has-item-index .kh-cr-item .kh-cr-title {
+        max-width: min(100%, calc((100% - 10px) / var(--kh-cr-scale-mob, 1)));
+    }
+
+    .kh-cr-wrapper.has-item-meta .kh-cr-item:hover .kh-cr-title,
+    .kh-cr-wrapper.has-item-meta .kh-cr-item.is-active .kh-cr-title,
+    .kh-cr-wrapper.has-item-index .kh-cr-item:hover .kh-cr-title,
+    .kh-cr-wrapper.has-item-index .kh-cr-item.is-active .kh-cr-title {
+        transform: scale(var(--kh-cr-scale-mob, 1.333));
+        translate: calc(10px * var(--kh-cr-grow-dir, 1)) calc(var(--kh-cr-grow-lift, 0px) * 0.6);
+    }
+
+    .kh-cr-index {
+        padding-top: calc(10px + 0.2 * var(--kh-cr-font-mob, 30px) - 0.15 * var(--kh-cr-sub-size, 13px));
+    }
+
+    .kh-cr-meta {
+        justify-self: start;
+        max-width: none;
+        margin-top: 8px;
+        padding-inline-start: 10px;
+        text-align: start;
+    }
+}
+
+/*
+ * The original list (no meta, no index) grows its hovered title rightwards from the
+ * left edge whatever the alignment, so a right-aligned title ran up to 185px past the
+ * column and a centred one lurched sideways. Centred, right-aligned and right-to-left
+ * lists now grow the way the layouts above do: from the side the title sits on, or
+ * from its centre. A left-aligned left-to-right list keeps the original rules.
+ */
+.kh-cr-wrapper:not(.has-item-meta):not(.has-item-index) {
+    &:dir(rtl),
+    &.has-text-align-right {
+        --kh-cr-grow-dir: -1;
+        --kh-cr-grow-origin: 100% 50%;
+    }
+
+    &.has-text-align-left:dir(rtl) {
+        --kh-cr-grow-dir: 1;
+        --kh-cr-grow-origin: 0% 50%;
+    }
+
+    &.has-text-align-center {
+        --kh-cr-grow-dir: 0;
+        --kh-cr-grow-origin: 50% 50%;
+    }
+}
+
+.kh-cr-wrapper:not(.has-item-meta):not(.has-item-index):is(.has-text-align-center, .has-text-align-right, :dir(rtl)) {
+    .kh-cr-item .kh-cr-title {
+        transform-origin: var(--kh-cr-grow-origin);
+        transition: color 0.6s ease, filter 0.6s ease, text-shadow 0.6s ease, -webkit-text-stroke-color 0.6s ease, transform 0.6s cubic-bezier(0.19, 1, 0.22, 1), translate 0.6s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+
+    .kh-cr-item:hover .kh-cr-title,
+    .kh-cr-item.is-active .kh-cr-title {
+        transform: scale(var(--kh-cr-scale, 1.18));
+        translate: calc(30px * var(--kh-cr-grow-dir, 1)) var(--kh-cr-grow-lift, 0px);
+    }
+
+    .kh-cr-item:hover .kh-cr-subtitle,
+    .kh-cr-item.is-active .kh-cr-subtitle {
+        transform: none;
+        translate: calc(20px * var(--kh-cr-grow-dir, 1)) 0;
     }
 
     
+
+    @media (max-width: 768px) {
+        .kh-cr-item:hover .kh-cr-title,
+        .kh-cr-item.is-active .kh-cr-title {
+            transform: scale(var(--kh-cr-scale-mob, 1.333));
+            translate: calc(10px * var(--kh-cr-grow-dir, 1)) calc(var(--kh-cr-grow-lift, 0px) * 0.6);
+        }
+    }
+}
+
+
+
+/* ==========================================================================
+   EDITOR PREVIEW (1.3.0)
+   The editor draws the block with its real classes as a still picture: the
+   selected Preview Item in its active state, and its media in a frame beside
+   the list using the floating preview's own treatment classes. Nothing here
+   reacts to the pointer; the frontend runs the motion. .is-editor-preview is
+   never present on the frontend (view.js skips it as well).
+   ========================================================================== */
+.kh-cr-wrapper.is-editor-preview .kh-cr-item {
+    pointer-events: none;
+    cursor: default;
+}
+
+.kh-cr-editor-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(var(--kh-cr-media-w, 350px), 38%);
+    column-gap: clamp(20px, 3vw, 48px);
+    align-items: start;
+}
+
+.kh-cr-editor-stage > .kh-cr-list { grid-column: 1; }
+
+.kh-cr-wrapper.is-editor-preview .kh-cr-floating-box.kh-cr-preview-frame {
+    position: sticky;
+    top: 16px;
+    left: auto;
+    grid-column: 2;
+    width: 100%;
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
+    will-change: auto;
+    z-index: 1;
+}
+
+.kh-cr-preview-frame .kh-cr-media-layer img,
+.kh-cr-preview-frame .kh-cr-media-layer video { transform: none; }
+
+.kh-cr-preview-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    border: 1px dashed rgba(127, 127, 127, 0.45);
+    border-radius: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    opacity: 0.75;
+}
+
+/*
+ * Keyboard focus on a stack video. The video keeps its native controls (so it can be
+ * paused), which makes it a tab stop, and the theme's own focus outline can all but
+ * vanish on a dark page. The ring is drawn inside the frame: the frame is rounded and
+ * clips, and the list around it clips at the sides, so nothing outside would show.
+ * Keyboard only (:focus-visible):
+ * - a white band: an outline on the video, which forced-colors mode keeps, and the
+ *   whole indicator where :has() is not supported;
+ * - where :has() is supported, a layer over the video with a dark outer band and a white
+ *   inner band, so one of the two stands out against any page and any picture. It takes
+ *   no pointer events, so the controls under it still work.
+ * Ungated, like the stack itself: it is the accessibility path in FREE and PRO.
+ */
+.kh-cr-wrapper .kh-cr-mobile-stack-media video:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -3px;
+    border-radius: 8px;
+}
+
+.kh-cr-wrapper .kh-cr-mobile-stack-media:has(> video:focus-visible) {
+    position: relative;
+}
+
+.kh-cr-wrapper .kh-cr-mobile-stack-media:has(> video:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 41;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px #111, inset 0 0 0 5px #fff;
+    pointer-events: none;
 }

@@ -1,8 +1,10 @@
 /**
  * Kinetic Split Scroll - Frontend Physics Engine
  * Version: 1.0.0
-  (Global GC, Layout Caching & Anti-Zombie RAF)
+  (Global GC, Live Layout Reads & Anti-Zombie RAF)
  */
+import { buildSections, shownMediaCount, mediaForSection } from './sections';
+
 (function() {
     'use strict';
 
@@ -14,6 +16,8 @@
     
     const INIT_DELAY_MS = 150;
     
+    // Stage Caption: the entrance of a new caption when the media changes.
+    const CAPTION_IN_MS = 450;
 
     let isMobile = window.matchMedia('(max-width: 768px)').matches;
     let viewportHeight = window.innerHeight;
@@ -27,7 +31,41 @@
     let prefersReducedMotion = reducedMotionQuery.matches;
 
     const blockGeometries = new Map();
-    let globalAbortController = null; 
+    let globalAbortController = null;
+
+    // What a scrolling-column child is, for the section rule and the mobile
+    // inline media alike. Unchanged from the 1.2.0 mobile grouping.
+    const isSpacerBlock = (child) => !!(child.classList && child.classList.contains('wp-block-spacer'));
+
+    const hasSectionContent = (child) => {
+        const hasReadableContent = child.textContent && child.textContent.trim().length > 0;
+        const hasInteractiveOrMedia = !!child.querySelector('img, video, picture, button, a, .wp-block-button');
+        return hasReadableContent || hasInteractiveOrMedia;
+    };
+
+    const describeChild = (child) => {
+        let kind = 'item';
+
+        if (child.classList && child.classList.contains('wp-block-group')) {
+            kind = 'group';
+        } else if (isSpacerBlock(child)) {
+            kind = 'spacer';
+        }
+
+        return { kind, hasContent: hasSectionContent(child) };
+    };
+
+    const padNumber = (value) => String(value).padStart(2, '0');
+
+    // Keyboard focus only. A link clicked with the mouse keeps focus too, and
+    // must not pin the media to its section once the reader scrolls on.
+    const isKeyboardFocus = (element) => {
+        try {
+            return element.matches(':focus-visible');
+        } catch (error) {
+            return false;
+        }
+    };
 
     // Technical Note: Centralized Garbage Collection for detached DOM nodes
     const cleanupBlock = (wrapper) => {
@@ -89,6 +127,125 @@
         
         const textNodes = Array.from(scrollCol.children);
         const enableStickyMobile = wrapper.dataset.stickyMobile === 'true';
+
+        // -----------------------------------------------------------------
+        // Section Sync (1.3.0). Opt-in: a block without the class keeps the
+        // proportional split it was saved with, untouched.
+        //
+        // Sections come from sections.js, the rule the editor's mapping list
+        // uses too. The scrolling column is server-rendered and only ever gains
+        // this instance's own mobile clones, so it is read once.
+        // -----------------------------------------------------------------
+        const isSectionSync = wrapper.classList.contains('is-section-sync');
+
+        const getContentChildren = () => Array.from(scrollCol.children)
+            .filter((child) => !child.classList.contains('kh-ss-mobile-media-clone'));
+
+        let sectionCache = null;
+
+        const getSections = () => {
+            if (!sectionCache) {
+                const children = getContentChildren();
+                const { sections } = buildSections(children.map(describeChild));
+
+                sectionCache = sections.map((section) => ({
+                    anchor: children[section.anchor],
+                    members: section.members.map((index) => children[index]),
+                }));
+            }
+
+            return sectionCache;
+        };
+
+        // How many media the reader can reach. Section Sync shows one per
+        // section and never the surplus; proportional shows them all.
+        const shownCount = isSectionSync
+            ? shownMediaCount(mediaLayers.length, getSections().length)
+            : mediaLayers.length;
+
+        if (isSectionSync) {
+            // Not shown, never removed: the media stays in the saved block and
+            // returns as soon as a section is added for it.
+            mediaLayers.forEach((layer, index) => {
+                if (index >= shownCount) layer.hidden = true;
+            });
+        }
+
+        // -----------------------------------------------------------------
+        // Stage Caption (1.3.0). The stage is aria-hidden and shows the active
+        // media's caption; each layer carries its own screen-reader copy.
+        // -----------------------------------------------------------------
+        const stageCaption = pinnedCol ? pinnedCol.querySelector(':scope > .kh-ss-stage-caption') : null;
+        const captionDisplay = stageCaption ? (stageCaption.dataset.display || '') : '';
+        const captionInner = stageCaption ? stageCaption.querySelector('.kh-ss-caption-inner') : null;
+        const captionCurrent = stageCaption ? stageCaption.querySelector('.kh-ss-caption-current') : null;
+        const captionTotal = stageCaption ? stageCaption.querySelector('.kh-ss-caption-total') : null;
+        const captionText = stageCaption ? stageCaption.querySelector('.kh-ss-caption-text') : null;
+        let lastCaptionIndex = 0;
+
+        const getLayerCaption = (index) => {
+            const node = mediaLayers[index] ? mediaLayers[index].querySelector('.kh-ss-layer-caption') : null;
+            return node ? node.textContent.trim() : '';
+        };
+
+        if (captionTotal) captionTotal.textContent = padNumber(Math.max(1, shownCount));
+
+        const updateStageCaption = (index) => {
+            if (!stageCaption || index < 0) return;
+
+            if (captionCurrent) captionCurrent.textContent = padNumber(index + 1);
+
+            let isEmpty = !captionCurrent;
+
+            if (captionText) {
+                const text = getLayerCaption(index);
+                if (captionText.textContent !== text) captionText.textContent = text;
+                captionText.classList.toggle('is-empty', !text);
+                isEmpty = isEmpty && !text;
+            }
+
+            stageCaption.classList.toggle('is-empty', isEmpty);
+
+            if (index !== lastCaptionIndex && !prefersReducedMotion && captionInner && typeof captionInner.animate === 'function') {
+                captionInner.animate(
+                    [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+                    { duration: CAPTION_IN_MS, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' }
+                );
+            }
+
+            lastCaptionIndex = index;
+        };
+
+        // Visible text under each inline media on non-sticky mobile, where the
+        // pinned stage (and its screen-reader copies) is hidden.
+        const buildCloneCaption = (index) => {
+            if (!stageCaption) return null;
+
+            const showCounter = captionDisplay === 'counter' || captionDisplay === 'both';
+            const text = captionDisplay === 'caption' || captionDisplay === 'both' ? getLayerCaption(index) : '';
+
+            if (!showCounter && !text) return null;
+
+            const caption = document.createElement('p');
+            caption.className = 'kh-ss-clone-caption';
+
+            if (showCounter) {
+                const count = document.createElement('span');
+                count.className = 'kh-ss-caption-count';
+                count.setAttribute('aria-hidden', 'true');
+                count.textContent = `${padNumber(index + 1)} / ${padNumber(Math.max(1, shownCount))}`;
+                caption.appendChild(count);
+            }
+
+            if (text) {
+                const textNode = document.createElement('span');
+                textNode.className = 'kh-ss-caption-text';
+                textNode.textContent = text;
+                caption.appendChild(textNode);
+            }
+
+            return caption;
+        };
 
         // The change listener below lives exactly as long as an instance does. With
         // every block gone there is nothing left to hear a preference change, so a
@@ -251,6 +408,8 @@
             // the trapped-motion shape this batch exists to prevent. The intent is
             // kept in userPausedMotion, which nothing here writes.
             wrapper.classList.toggle('kh-ss-motion-paused', relevant && paused);
+
+            
 
             if (motionToggle) {
                 motionToggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
@@ -420,46 +579,44 @@
                 return;
             }
 
-            const contentItems = Array.from(scrollCol.children)
-                .filter((child) => !child.classList.contains('kh-ss-mobile-media-clone'));
+            let groups;
 
-            const isSpacerBlock = (child) => {
-                return child.classList && child.classList.contains('wp-block-spacer');
-            };
+            if (isSectionSync) {
+                // The same sections the desktop engine follows, so each media
+                // sits beside the section it is shown for there.
+                groups = getSections().map((section) => section.members);
+            } else {
+                // Proportional (1.2.0) grouping, unchanged.
+                const contentItems = getContentChildren();
 
-            const hasSectionContent = (child) => {
-                const hasReadableContent = child.textContent && child.textContent.trim().length > 0;
-                const hasInteractiveOrMedia = !!child.querySelector('img, video, picture, button, a, .wp-block-button');
-                return hasReadableContent || hasInteractiveOrMedia;
-            };
+                const sectionGroups = [];
+                let currentGroup = [];
 
-            const sectionGroups = [];
-            let currentGroup = [];
+                contentItems.forEach((child) => {
+                    if (isSpacerBlock(child)) {
+                        if (currentGroup.length) {
+                            sectionGroups.push(currentGroup);
+                            currentGroup = [];
+                        }
 
-            contentItems.forEach((child) => {
-                if (isSpacerBlock(child)) {
-                    if (currentGroup.length) {
-                        sectionGroups.push(currentGroup);
-                        currentGroup = [];
+                        return;
                     }
 
-                    return;
+                    if (hasSectionContent(child)) {
+                        currentGroup.push(child);
+                    }
+                });
+
+                if (currentGroup.length) {
+                    sectionGroups.push(currentGroup);
                 }
 
-                if (hasSectionContent(child)) {
-                    currentGroup.push(child);
-                }
-            });
+                const fallbackItems = contentItems.filter((child) => {
+                    return !isSpacerBlock(child) && hasSectionContent(child);
+                });
 
-            if (currentGroup.length) {
-                sectionGroups.push(currentGroup);
+                groups = sectionGroups.length ? sectionGroups : fallbackItems.map((item) => [item]);
             }
-
-            const fallbackItems = contentItems.filter((child) => {
-                return !isSpacerBlock(child) && hasSectionContent(child);
-            });
-
-            const groups = sectionGroups.length ? sectionGroups : fallbackItems.map((item) => [item]);
 
             if (!groups.length) {
                 wrapper.classList.remove('has-mobile-inline-media');
@@ -482,67 +639,59 @@
             const insertBeforeTarget = mobileDirection !== 'column-reverse';
 
             mediaLayers.forEach((layer, index) => {
+                // Section Sync never shows surplus media, here or on desktop.
+                if (isSectionSync && index >= shownCount) {
+                    return;
+                }
+
                 const sourceMedia = layer.querySelector('img, video');
 
                 if (!sourceMedia) {
                     return;
                 }
 
+                // Presentation lives in the stylesheet (it used to be written
+                // here as inline styles too, which is why the rounded corners
+                // never clipped). The frame clips the media to its corners or
+                // shape and carries the overlay tint; the stage around it is the
+                // pinned-background panel a shaped frame sits on. The caption is
+                // outside that panel, on the page's own background, so it keeps
+                // the theme's text colour readable.
                 const cloneWrap = document.createElement('div');
                 cloneWrap.className = 'kh-ss-mobile-media-clone';
                 cloneWrap.dataset.index = String(index);
 
+                const cloneStage = document.createElement('div');
+                cloneStage.className = 'kh-ss-clone-stage';
+
+                const cloneFrame = document.createElement('div');
+                cloneFrame.className = 'kh-ss-clone-frame';
+
                 const mediaClone = sourceMedia.cloneNode(true);
 
-                    mediaClone.classList.add('kh-ss-mobile-media');
-                    mediaClone.removeAttribute('style');
-                    mediaClone.removeAttribute('width');
-                    mediaClone.removeAttribute('height');
+                mediaClone.classList.add('kh-ss-mobile-media');
+                mediaClone.removeAttribute('style');
+                mediaClone.removeAttribute('width');
+                mediaClone.removeAttribute('height');
 
-                    cloneWrap.style.cssText = [
-                        'display:block',
-                        'position:relative',
-                        'width:100%',
-                        'max-width:100%',
-                        'height:auto',
-                        'margin:24px auto 32px',
-                        'padding:0',
-                        'opacity:1',
-                        'z-index:1',
-                        'overflow:visible',
-                        'border-radius:20px',
-                        'box-sizing:border-box',
-                        'background:transparent',
-                        'clip-path:none',
-                        'transform:none'
-                    ].join(';');
+                if (mediaClone.tagName === 'VIDEO') {
+                    mediaClone.muted = true;
+                    mediaClone.loop = true;
+                    mediaClone.playsInline = true;
+                    // Never self-starting. A clone is reconciled by the same
+                    // per-instance motion owner as the media it was cloned
+                    // from, so a rebuild cannot resurrect motion the user
+                    // paused. Assigning false also drops the attribute.
+                    mediaClone.autoplay = false;
+                    mediaClone.controls = false;
+                }
 
-                    mediaClone.style.cssText = [
-                        'display:block',
-                        'position:static',
-                        'width:100%',
-                        'max-width:100%',
-                        'height:auto',
-                        'max-height:none',
-                        'margin:0 auto',
-                        'object-fit:contain',
-                        'object-position:center center',
-                        'transform:none'
-                    ].join(';');
+                cloneFrame.appendChild(mediaClone);
+                cloneStage.appendChild(cloneFrame);
+                cloneWrap.appendChild(cloneStage);
 
-                    if (mediaClone.tagName === 'VIDEO') {
-                        mediaClone.muted = true;
-                        mediaClone.loop = true;
-                        mediaClone.playsInline = true;
-                        // Never self-starting. A clone is reconciled by the same
-                        // per-instance motion owner as the media it was cloned
-                        // from, so a rebuild cannot resurrect motion the user
-                        // paused. Assigning false also drops the attribute.
-                        mediaClone.autoplay = false;
-                        mediaClone.controls = false;
-                    }
-
-                cloneWrap.appendChild(mediaClone);
+                const cloneCaption = buildCloneCaption(index);
+                if (cloneCaption) cloneWrap.appendChild(cloneCaption);
 
                 const targetIndex = Math.min(index, groups.length - 1);
                 const targetGroup = groups[targetIndex];
@@ -623,7 +772,18 @@
         // Smart Addons State Extraction
         
 
-        // FIX: Dynamic Geometry Recalculation (No Stale Cache when content loads late)
+        // Set whenever something other than scrolling may have moved the block:
+        // a resize of the block itself, a viewport resize, a focus change. The
+        // next frame then recomputes even though the block's position on screen
+        // reads the same.
+        let needsUpdate = true;
+
+        // Position is no longer cached here. A cached page offset went stale
+        // whenever content above the block changed height - a late image, a
+        // cookie banner, an accordion - and the media then followed the wrong
+        // scroll position for good (D2). The render loop reads the block's rect
+        // live instead; this observer only registers the instance and marks a
+        // change in its own size.
         const resizeObserver = new ResizeObserver(() => {
             try {
                 const rect = wrapper.getBoundingClientRect();
@@ -631,12 +791,72 @@
                     absoluteTop: window.scrollY + rect.top,
                     height: rect.height
                 });
+                needsUpdate = true;
             } catch (error) {
                 console.error('ResizeObserver error:', error);
             }
         });
         resizeObserver.observe(wrapper);
         wrapper._kh_ss_observers.push(resizeObserver);
+
+        // The reading area: the part of the viewport where the text column is
+        // seen. Beside the pinned media on desktop it starts at the sticky
+        // offset; under sticky mobile media it starts where that media ends.
+        // A section becomes active when its top crosses the middle of it.
+        const getReadingArea = () => {
+            const height = window.innerHeight;
+            let top = stickyOffset;
+
+            if (isMobile && enableStickyMobile && pinnedCol) {
+                top = Math.max(0, Math.min(height, pinnedCol.getBoundingClientRect().bottom));
+            }
+
+            return { top, bottom: height, line: top + (height - top) / 2 };
+        };
+
+        // Which section is active, from positions read this frame only, so the
+        // answer depends on where things are and never on how the reader got
+        // there: fast, reversed or resized scrolling all land on the same index.
+        const pickSectionIndex = (wrapperRect) => {
+            const sections = getSections();
+            if (!sections.length) return -1;
+
+            const area = getReadingArea();
+            let index = 0;
+
+            for (let i = 0; i < sections.length; i++) {
+                if (sections[i].anchor.getBoundingClientRect().top <= area.line) index = i;
+                else break;
+            }
+
+            // Once the block's end is on screen the pin is releasing, so a last
+            // section too short to reach the line still gets its media.
+            if (wrapperRect.bottom <= area.bottom + 1) index = sections.length - 1;
+
+            // A keyboard user's focus wins while the focused element is in the
+            // reading area: tabbing into a section shows that section's media
+            // without the page being scrolled to make it so.
+            const focused = document.activeElement;
+
+            if (focused && focused !== scrollCol && scrollCol.contains(focused) && isKeyboardFocus(focused)) {
+                const focusRect = focused.getBoundingClientRect();
+
+                if (focusRect.bottom > area.top && focusRect.top < area.bottom) {
+                    const focusIndex = sections.findIndex((section) => section.members.some((member) => member.contains(focused)));
+                    if (focusIndex !== -1) index = focusIndex;
+                }
+            }
+
+            return index;
+        };
+
+        if (isSectionSync) {
+            const focusSignal = wrapper._kh_ss_localAbort.signal;
+            const onFocusChange = () => { needsUpdate = true; };
+
+            scrollCol.addEventListener('focusin', onFocusChange, { signal: focusSignal });
+            scrollCol.addEventListener('focusout', onFocusChange, { signal: focusSignal });
+        }
 
         
 
@@ -664,11 +884,33 @@
         // that is genuinely off screen - isEngineRunning alone cannot say which.
         let isInViewport = false;
         let isEngineRunning = false;
-        let lastActiveIndex = -1; 
+        let lastActiveIndex = -1;
         
-        let lastScrollY = -1; // FIX: CPU Drain tracking
+        let lastTop = NaN; // FIX: CPU Drain tracking
+        let lastHeight = NaN;
 
-        // Technical Note: 60FPS RAF Engine operating STRICTLY on memory-cached geometrics
+        // One media change, whichever mode chose it: layers, dots, caption, then
+        // the motion owner reacts.
+        const applyActiveIndex = (activeIndex) => {
+            if (activeIndex === lastActiveIndex) return;
+
+            mediaLayers.forEach((layer, index) => {
+                if (index === activeIndex) layer.classList.add('is-active');
+                else layer.classList.remove('is-active');
+            });
+
+            
+            lastActiveIndex = activeIndex;
+
+            updateStageCaption(activeIndex);
+
+            // Functional state is settled above and stays untouched by what
+            // follows. The motion owner only reacts to it - no playback call
+            // belongs in this block.
+            reconcileMotion();
+        };
+
+        // Technical Note: 60FPS RAF Engine reading the block's position live each frame
         const renderLoop = () => {
             if (wrapper._kh_ss_isDestroyed) return;
 
@@ -677,24 +919,36 @@
                 return;
             }
 
-            // FIX: Prevent CPU Drain - Halt calculations if scroll position hasn't changed
-            if (window.scrollY === lastScrollY) {
+            // Every read comes first, ahead of the style writes below, so a frame
+            // never forces a second layout.
+            const rect = wrapper.getBoundingClientRect();
+
+            // The viewport height is read live too, not only on resize events:
+            // progress divides by it, and a value left behind by a resize the
+            // listener saw at an intermediate size would hold every later frame
+            // a little off. Shared, so every instance sees the fresh value.
+            const liveViewportHeight = window.innerHeight;
+            if (liveViewportHeight !== viewportHeight) {
+                viewportHeight = liveViewportHeight;
+                needsUpdate = true;
+            }
+
+            // FIX: Prevent CPU Drain - Halt calculations while nothing has moved.
+            if (!needsUpdate && rect.top === lastTop && rect.height === lastHeight) {
                 if (isEngineRunning) wrapper._kh_ss_animFrameId = requestAnimationFrame(renderLoop);
                 return;
             }
-            lastScrollY = window.scrollY;
+            needsUpdate = false;
+            lastTop = rect.top;
+            lastHeight = rect.height;
 
-            const geometry = blockGeometries.get(wrapper);
-            if (!geometry) {
-                if (isEngineRunning) wrapper._kh_ss_animFrameId = requestAnimationFrame(renderLoop);
-                return;
-            }
+            const sectionIndex = isSectionSync ? pickSectionIndex(rect) : -1;
 
-            const currentTop = geometry.absoluteTop - window.scrollY;
+            const currentTop = rect.top;
             const scrollStart = currentTop - stickyOffset;
-            
+
             // FIX: Division by Zero Safeguard
-            const scrollDistance = Math.max(0, geometry.height - viewportHeight);
+            const scrollDistance = Math.max(0, rect.height - viewportHeight);
             let rawProgress = scrollDistance > 0 ? (0 - scrollStart) / scrollDistance : 1;
             const progress = Math.max(0, Math.min(1, rawProgress));
 
@@ -708,24 +962,17 @@
             // section being read is functional state, not decoration; only the
             // trip between them is decorative, and the stylesheet makes that
             // instant under reduced motion.
-            if (mediaCount > 1 && enableSmartSwap) {
+            if (isSectionSync) {
+                
+
+                if (shownCount > 1 && enableSmartSwap && sectionIndex !== -1) {
+                    applyActiveIndex(mediaForSection(sectionIndex, shownCount));
+                }
+            } else if (mediaCount > 1 && enableSmartSwap) {
                 let activeIndex = Math.floor(progress * mediaCount);
                 activeIndex = Math.min(mediaCount - 1, activeIndex);
 
-                if (activeIndex !== lastActiveIndex) {
-                    mediaLayers.forEach((layer, index) => {
-                        if (index === activeIndex) layer.classList.add('is-active');
-                        else layer.classList.remove('is-active');
-                    });
-                    
-                    
-                    lastActiveIndex = activeIndex;
-
-                    // Functional state is settled above and stays untouched by what
-                    // follows. The motion owner only reacts to it - no playback call
-                    // belongs in this block.
-                    reconcileMotion();
-                }
+                applyActiveIndex(activeIndex);
             }
 
             if (isEngineRunning) {
@@ -764,11 +1011,10 @@
         }
 
         const engineResizeHandler = () => {
-            // Geometry and viewport height can both move while the page never
-            // scrolls, and renderLoop short-circuits on an unchanged scrollY. Drop
-            // the cached value so the next frame is allowed to recompute; the loop
-            // itself is unchanged and stays the only thing that calculates. (B5-16)
-            lastScrollY = -1;
+            // Viewport height can move while the block's rect does not, and
+            // renderLoop short-circuits on an unchanged rect. Flag the next frame
+            // to recompute; the loop stays the only thing that calculates. (B5-16)
+            needsUpdate = true;
 
             // The observer only fires when intersection changes, and crossing the
             // mobile breakpoint does not change it. A block that halted for

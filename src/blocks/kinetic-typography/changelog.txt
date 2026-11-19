@@ -1,5 +1,17 @@
 === Kinetic Typography ===
 
+= 1.3.0 =
+* Added Accent Words: select words in the text and click Accent in the block toolbar to draw them in a colour (Color Only) or underline them, with decoration and accented-text colours and an optional draw-in animation. Colours picked from the theme palette follow the theme. PRO adds the Marker Highlight style.
+* Added Rotating Words: one slot per headline whose phrase changes on a timer, with Slide and Fade transitions, time per phrase, and play-once or continuous looping. FREE allows 3 phrases, PRO 8 plus Blur and Flip transitions. The slot keeps the space of its longest phrase, and visitors get a Pause/Resume button while it rotates.
+* Added Quick Presets at the top of the sidebar: Clean Reveal, Soft Focus, Underlined Hero and Rotating Headline, plus Outline + Filled Accent, Marker Statement, Matrix Rotator, Cinematic Glow and Rotating Flip in PRO. A preset sets the animation, effects and accent and rotation styles together in one undo step, and never changes the text, formatting, phrases, heading tag, typography, responsive settings, visibility or colours.
+* Accessibility: accents and rotating phrases stay out of the screen-reader text, which reads the headline once with its first phrase; reduced motion shows decorations already drawn and keeps the first phrase; without JavaScript the text and accents appear after a short delay.
+* Fixed: the no-JavaScript fallback never revealed the text; it now shows the headline after about 3 seconds when the script does not start.
+* Fixed: editing and saving a post in the FREE editor dropped PRO-only settings from every Typography block on that post. FREE now keeps them for data retention only; PRO controls and effects stay unavailable in FREE.
+* Fixed (PRO): Aurora Backlight and Highlight Sweep drew nothing at their default colours on the page; they now show as in the editor.
+* Fixed (PRO): Text Glow disappeared once a Blur In or Cyber entrance finished. It now stays, and also shows with reduced motion and without JavaScript.
+* Fixed (PRO): the Plexus canvas now fades in over half a second as intended instead of appearing at once.
+* Fixed: Easing Mode had no effect on the page; every block animated with Smooth. Bouncy and Snappy now apply, including in the presets that use them (Underlined Hero, Rotating Headline, Marker Statement).
+
 = 1.0.13 =
 * Fixed: full-width Kinetic Typography could overflow or misalign on themes defining root padding when placed outside a padded container; migrated to the same padding-aware full-width technique used by Hero Mesh.
 * Fixed: the hover-triggered Plexus background effect could accumulate duplicate window resize listeners on repeated hover.

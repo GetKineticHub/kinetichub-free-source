@@ -19,6 +19,9 @@ It supports YouTube, YouTube privacy-enhanced embeds, Vimeo, and self-hosted vid
 - Vimeo video URLs
 - Self-hosted video file URLs
 
+### Quick Presets
+- Seven ready-made looks (three in FREE), applied in one click and undone in one step
+
 ### Playback Modes
 - Modal playback
 - Inline playback
@@ -28,12 +31,15 @@ It supports YouTube, YouTube privacy-enhanced embeds, Vimeo, and self-hosted vid
 - Automatic YouTube thumbnail detection
 - Thumbnail fallback handling
 - Image overlay opacity control
+- Optional duration badge
+- Motion Poster: an optional silent preview of up to 5 seconds over the cover (PRO)
 
 ### Aspect Ratios
 - 16:9
 - 4:3
 - 21:9
 - 1:1
+- 9:16 (portrait, for vertical clips such as YouTube Shorts)
 
 ### Play Button Styling
 - Solid button style
@@ -77,15 +83,46 @@ It supports YouTube, YouTube privacy-enhanced embeds, Vimeo, and self-hosted vid
 4. Insert the block into the page.
 5. Add a supported video URL.
 6. Choose modal or inline playback.
-7. Configure the cover image, aspect ratio, button style, overlay, and accessibility labels from the block sidebar.
+7. Pick a Quick Preset, or configure the cover image, aspect ratio, button style, overlay, and accessibility labels from the block sidebar.
 
 ---
 
-## 4. Video URL Setup
+## 4. Quick Presets
+
+The Quick Presets panel sits at the top of the block sidebar. Each tile shows a small picture of the poster it produces and applies a deliberate combination of the block's ordinary design settings in one click.
+
+FREE and PRO:
+
+- Classic Play -- the block's original look: a solid green button (#10b981, white icon, 80px) over a 30% shade, opening into a dark glass dialog. Applying it is also the way back to the defaults.
+- Minimal Editorial -- a white outline button (64px) over a 10% shade, opening onto a solid light backdrop with the close button outside the frame.
+- Bold Preview -- a large white solid button (120px) with a dark navy icon over a 50% shade, opening onto a solid dark backdrop.
+
+PRO:
+
+- Cinematic Entrance -- a white frosted-glass button (96px) over a 50% shade with the Cinematic hover zoom; the dialog slides up onto a solid dark backdrop with the close button outside the frame.
+- Magnetic Play -- an indigo solid button (#6366f1, 88px) with Magnetic Pull and the Idle Pulse, over a 35% shade with the Subtle hover zoom.
+- Ambient Motion -- a small white frosted-glass button (64px) over a 15% shade; the dialog fades in. Made for a Motion Poster: when the block has no preview clip, the panel asks you to choose one. The preset never selects a clip itself.
+- Studio Showcase -- a dark navy solid button (#0f172a, 96px) over a 20% shade with the Subtle hover zoom; the dialog flips up in 3D on a light glass backdrop, with the close button outside the frame.
+
+What a preset sets: the button style, size, background and icon colours, the cover's shade, the dialog backdrop and the outside close button, and in PRO the hover zoom, the dialog entrance, Magnetic Pull and the Idle Pulse. Every preset writes this same set, so switching between presets never leaves an effect of the previous one behind.
+
+What a preset never changes: the video URL, the cover image and auto-extract switch, the aspect ratio, the playback mode and Playback Settings, the duration badge and its text, the teaser badge text, the Motion Poster clip and its trigger, the preload choice, Close on Backdrop Click, and all accessibility labels.
+
+Good to know:
+
+- A preset is a starting point. Every setting stays editable, and Undo reverts a preset in one step.
+- Nothing about the preset is saved. The tile shows as selected while the block's settings still match it, and a new block matches Classic Play.
+- Presets are editor-only: they add nothing to the published page.
+- Presets do change the button colours. Pick your brand colour again after applying one, if you need it.
+- In FREE the three FREE presets are shown, with a short note that PRO adds more. A FREE preset only writes settings that FREE offers; PRO settings already saved on the block are left as they are.
+
+---
+
+## 5. Video URL Setup
 
 The block supports common video sources:
 
-- YouTube
+- YouTube, including Shorts links (youtube.com/shorts/...)
 - YouTube privacy-enhanced embeds
 - Vimeo
 - Direct self-hosted video files
@@ -96,7 +133,7 @@ For self-hosted video, use browser-supported file formats and optimized video fi
 
 ---
 
-## 5. Modal Playback
+## 6. Modal Playback
 
 Modal playback opens the video in an overlay after the visitor activates the play button.
 
@@ -113,7 +150,7 @@ Use modal playback when the video should feel like a focused viewing experience 
 
 ---
 
-## 6. Inline Playback
+## 7. Inline Playback
 
 Inline playback replaces the preview container with the active video.
 
@@ -121,7 +158,7 @@ Use inline playback when the video should remain part of the page flow, such as 
 
 ---
 
-## 7. Cover Images and Thumbnails
+## 8. Cover Images and Thumbnails
 
 You can upload a custom cover image for the preview area.
 
@@ -129,22 +166,67 @@ For YouTube videos, the block can detect the video thumbnail automatically and u
 
 A custom cover image is recommended when you want full control over branding, cropping, or visual consistency.
 
+The automatic YouTube thumbnail is loaded from YouTube's image server when the page is viewed, before anyone presses play. To avoid that request, upload a cover image from your Media Library.
+
+### Duration Badge
+
+Turn on Show Duration Badge to show the running time in the corner of the cover, for example "2:45". It is off by default.
+
+- Type the time in the Duration field for any video. A typed value always wins.
+- For a self-hosted video from the Media Library, the field can stay empty: the published page shows the length WordPress stored when the file was uploaded.
+- YouTube and Vimeo videos need the time typed in. Nothing is looked up from them.
+
+Screen readers hear the duration together with the play button.
+
 ---
 
-## 8. Aspect Ratio
+## 9. Motion Poster (PRO)
 
-The block includes four aspect ratio options:
+A Motion Poster is a short, silent preview that plays over the cover before anyone presses play: up to the first 5 seconds of a clip, once, after which the cover fades back in. It is never the main video, never has sound and never loops. The poster keeps a single visible button, the main Play button. The cover image stays as the fallback, so set one as well.
+
+Setup, in the Motion Poster panel:
+
+1. Click Choose Preview Clip and pick an MP4, WebM or OGG file from the Media Library. Only its first 5 seconds are shown, so trim it to about that length.
+2. Choose Play Preview:
+   - When in View -- the preview plays once when at least a quarter of the poster comes on screen. It plays again only after the poster has left the screen completely and come back, never repeatedly while it stays visible.
+   - On Hover or Focus -- the preview plays when the pointer moves over the poster or the play button gets keyboard focus, and stops (the cover returns) when they leave. It plays again on the next hover or focus, not while the pointer stays on the poster.
+
+How it behaves on the published page:
+
+- The preview always plays muted and inline, from the start of the clip, with no player controls, and it is hidden from screen readers. It stops after 5 seconds at most (sooner if the clip is shorter) and the cover returns.
+- The clip's file is not requested until the preview may actually play, so a visitor who never scrolls to the poster downloads nothing.
+- The preview waits while the browser tab is hidden or the poster is mostly scrolled away, and finishes the rest of its 5 seconds when it returns.
+- Visitors who ask their device for reduced motion, or for data saving (Save-Data, where the browser supports it), always see the still cover.
+- Touch screens cannot hover, so with On Hover or Focus they keep the still cover.
+- If the browser refuses to start the preview (for example in a power-saving mode), or the file cannot be played, the cover simply stays.
+- The preview waits while the video dialog is open and finishes after it closes. Inline playback replaces the poster, so the clip is released for good.
+- If the block is removed from the page by a script, the clip, its observers and its listeners are released.
+
+In the editor, the clip never plays by itself: the panel shows it with ordinary player controls, and the poster in the canvas carries a small "Motion preview" label. The panel points out a clip over 3 MB or longer than about 5 seconds, and a missing cover image.
+
+Only a file from the Media Library is used, and the published page always uses that attachment's current address. If the attachment is deleted or is not a video, the poster simply shows the cover.
+
+In FREE, Motion Poster settings saved by PRO are kept on the block for data retention, but the panel and the preview are not shown.
+
+---
+
+## 10. Aspect Ratio
+
+The block includes five aspect ratio options:
 
 - 16:9 for standard widescreen video
 - 4:3 for classic video layouts
 - 21:9 for cinematic wide layouts
 - 1:1 for square layouts
+- 9:16 for vertical video, such as YouTube Shorts
 
-Choose the aspect ratio that best matches your video source and surrounding layout.
+The ratio sets the shape of the cover, of inline playback, and of the video dialog. Choose the aspect ratio that best matches your video source and surrounding layout. A video whose shape differs from the ratio is letterboxed, never cropped.
+
+A 9:16 cover is kept within the screen height and centred in its column, and the 9:16 dialog takes its size from the screen height so the whole video stays visible on desktop and mobile.
 
 ---
 
-## 9. Button Styling
+## 11. Button Styling
 
 The play button can be styled using:
 
@@ -159,7 +241,7 @@ Use a button style that has enough contrast against the cover image so visitors 
 
 ---
 
-## 10. Local Video Preload
+## 12. Local Video Preload
 
 For self-hosted videos, preload behavior controls how the browser prepares the video file before playback.
 
@@ -167,7 +249,7 @@ Use lighter preload settings when page speed is more important. Use stronger pre
 
 ---
 
-## 11. Accessibility Notes
+## 13. Accessibility Notes
 
 Kinetic Video Modal is built with accessibility in mind.
 
@@ -177,17 +259,19 @@ Use clear labels that describe the video action, such as "Play product demo vide
 
 ---
 
-## 12. Performance Notes
+## 14. Performance Notes
 
-The block avoids loading third-party video iframes during the initial page render. Video embeds are created after visitor interaction.
+The block avoids loading third-party video iframes during the initial page render. The YouTube or Vimeo player is created only when the visitor presses play. The automatic YouTube thumbnail is the one image that loads from YouTube before that; a Media Library cover replaces it.
 
 Self-hosted videos use the configured preload behavior, and local video preload handling can improve readiness when the video preview approaches the viewport.
+
+A Motion Poster clip (PRO) is requested only once its preview may play, and never for visitors who prefer reduced motion or save data. Only the first 5 seconds are shown, but a browser may download more of the file, so trim the clip to about 5 seconds and keep it under about 3 MB.
 
 For best results, use optimized cover images and compressed local video files.
 
 ---
 
-## 13. Developer Hooks
+## 15. Developer Hooks
 
 The block provides server-side extension points for developers.
 
@@ -221,7 +305,7 @@ Parameters:
 
 ---
 
-## 14. CSS Custom Properties
+## 16. CSS Custom Properties
 
 The block uses the following custom properties for frontend styling:
 
@@ -236,14 +320,17 @@ Core classes include:
 - .ratio-4x3
 - .ratio-21x9
 - .ratio-1x1
+- .ratio-9x16
+- .kh-vm-duration (duration badge)
 - .btn-style-solid
 - .btn-style-outline
 - .btn-style-glass
 - .zoom-none
+- .has-motion-poster, .kh-vm-motion-video (Motion Poster, PRO)
 
 ---
 
-## 15. Troubleshooting
+## 17. Troubleshooting
 
 ### Video does not open
 
@@ -257,13 +344,17 @@ Some YouTube videos do not provide every thumbnail size. The block includes fall
 
 Review your site security headers and make sure video frames and thumbnail images are allowed from the video providers you use.
 
+### Motion Poster clip does not play
+
+Check that the clip is an MP4, WebM or OGG file from the Media Library. The still cover is shown on purpose when the visitor prefers reduced motion or saves data, on touch screens with On Hover or Focus, and when the browser refuses to start it. With When in View the preview plays once per visit to the poster: scroll it fully off screen and back to see it again.
+
 ### Local video does not autoplay
 
 Modern browsers may restrict autoplay depending on mute state, user interaction, and browser settings. The block initializes playback after explicit visitor interaction.
 
 ---
 
-## 16. Recommended Usage
+## 18. Recommended Usage
 
 Use Kinetic Video Modal for:
 

@@ -47,7 +47,7 @@ registerBlockType(metadata.name, {
         } = attributes;
 
         const applyPreset = (type) => {
-            const baseReset = { preset: 'custom', animationType: 'lift', hoverIntensity: 20, shadowSoftness: 20, shadowOpacity: 0.1, hoverShadowOpacity: 0.2, hoverBgColor: '', hoverBorderColor: '', hoverTextColor: '' };
+            const baseReset = { preset: 'custom', animationType: 'lift', hoverIntensity: 20, shadowSoftness: 20, shadowOpacity: 0.1, hoverShadowOpacity: 0.2, hoverBgColor: '', hoverBorderColor: '' };
             
             const presets = {
                 reset: { ...baseReset },
@@ -75,8 +75,16 @@ registerBlockType(metadata.name, {
             
         ];
 
+        // Easing Mode, Rotation Angle, Hover Text Color and the mobile shadow softness are
+        // PRO settings: FREE previews their defaults, whatever a PRO edition stored.
+        let previewEasing = 'smooth';
+        let previewRotation = 0;
+        let previewMobileShadowSoftness = 10;
+        let previewHoverTextColor = '';
+        
+
         const hasCustomBg = (hoverBgColor && hoverBgColor.length > 1);
-        const hasCustomText = (hoverTextColor && hoverTextColor.length > 1);
+        const hasCustomText = (previewHoverTextColor && previewHoverTextColor.length > 1);
         const hasCustomBorder = (hoverBorderColor && hoverBorderColor.length > 1);
         
         const flexHAlign = hAlign === 'center' ? 'center' : (hAlign === 'right' ? 'flex-end' : 'flex-start');
@@ -96,17 +104,17 @@ registerBlockType(metadata.name, {
 
         const cssVars = {
             '--kh-box-speed': `${mappedEngineSpeed}s`,
-            '--kh-box-bezier': easing === 'bouncy' ? 'cubic-bezier(0.68, -0.6, 0.32, 1.6)' : (easing === 'snappy' ? 'cubic-bezier(0.25, 1, 0.5, 1)' : 'ease'),
+            '--kh-box-bezier': previewEasing === 'bouncy' ? 'cubic-bezier(0.68, -0.6, 0.32, 1.6)' : (previewEasing === 'snappy' ? 'cubic-bezier(0.25, 1, 0.5, 1)' : 'ease'),
             '--kh-box-intensity': hoverIntensity,
             '--kh-box-m-intensity': mobileIntensity,
-            '--kh-box-rot': `${rotation}deg`,
+            '--kh-box-rot': `${previewRotation}deg`,
             '--kh-box-shadow-blur': `${shadowSoftness}px`,
-            '--kh-box-m-blur': `${mobileShadowSoftness}px`,
+            '--kh-box-m-blur': `${previewMobileShadowSoftness}px`,
             '--kh-box-base-shadow': shadowColor,
             '--kh-box-hover-shadow': hoverShadowColor,
             '--kh-box-hover-bg': hoverBgColor || 'transparent',
             '--kh-box-hover-border': hoverBorderColor || 'transparent',
-            '--kh-box-hover-text': hoverTextColor || 'inherit',
+            '--kh-box-hover-text': previewHoverTextColor || 'inherit',
             '--kh-box-shadow-o': shadowOpacity,
             '--kh-box-hover-o': hoverShadowOpacity,
             '--kh-box-zoom-int': zoomIntensity,
@@ -129,7 +137,7 @@ registerBlockType(metadata.name, {
             'kh-box-wrapper', 'kh-box-editor-preview', 'is-editor-canvas',
             boxWidth > 0 ? 'kh-box-has-custom-width' : '',
             mobileBoxWidth > 0 ? 'kh-box-has-custom-mobile-width' : '',
-            `anim-${animationType}`, `kh-box-ease-${easing}`,
+            `anim-${animationType}`, `kh-box-ease-${previewEasing}`,
             hasCustomBg ? 'kh-box-change-bg' : '',
             hasCustomText ? 'kh-box-change-text' : '',
             hasCustomBorder ? 'kh-box-change-border' : '',

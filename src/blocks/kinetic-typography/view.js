@@ -13,6 +13,10 @@
     const cleanupBlock = (block) => {
         if (!block) return;
 
+        if (block._kh_ty_rot) {
+            block._kh_ty_rot.destroy();
+        }
+
         block._kh_ty_isDestroyed = true;
 
         if (block._kh_ty_timers) {
@@ -137,6 +141,216 @@
         return globalObserver;
     };
 
+    /*
+     * Rotating Words.
+     *
+     * The rotation never touches the entrance engines: it only reads the
+     * block's classes. While an entrance is running (kh-ty-active without
+     * kh-ty-anim-done) or a scroll block waits hidden (no kh-ty-active), phrase
+     * 1 is shown and nothing is scheduled; every such reset arms one more cycle.
+     * Once the entrance has finished -- or for a hover block that is resting
+     * with its text shown -- phrases advance every interval while the block is
+     * on screen, the document is visible and the visitor has not paused it.
+     * A visitor's pause outlives every reset until they resume.
+     *
+     * Reduced motion never starts it, and without this script nothing rotates:
+     * the stylesheet shows phrase 1 and keeps the toggle invisible either way.
+     */
+    const rotInstances = new Set();
+    let rotObserver = null;
+    let rotVisibilityBound = false;
+
+    const rotStateOf = (block) => {
+        if (block.classList.contains('kh-ty-active')) {
+            return block.classList.contains('kh-ty-anim-done') ? 'settled' : 'entrance';
+        }
+
+        return block.classList.contains('kh-ty-trig-scroll') ? 'waiting' : 'settled';
+    };
+
+    const getRotObserver = () => {
+        if (!rotObserver) {
+            rotObserver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    const rot = entry.target._kh_ty_rot;
+
+                    if (rot) {
+                        rot.visible = entry.isIntersecting;
+                        rot.sync();
+                    }
+                });
+            });
+        }
+
+        return rotObserver;
+    };
+
+    const initRotation = (block) => {
+        if (prefersReducedMotion || block._kh_ty_rot || !('IntersectionObserver' in window)) return;
+
+        const slot = block.querySelector('.kh-ty-rot-slot');
+        const toggle = block.querySelector('.kh-ty-rot-toggle');
+
+        if (!slot || !toggle) return;
+
+        const phrases = Array.prototype.filter.call(slot.children, (el) => el.classList.contains('kh-ty-rot-phrase'));
+
+        if (phrases.length < 2) return;
+
+        const interval = Math.min(10, Math.max(1, parseFloat(block.dataset.rotInterval) || 2.5)) * 1000;
+        const loop = block.dataset.rotLoop === 'true';
+        const listeners = new AbortController();
+        const rot = { index: 0, paused: false, done: false, visible: false, timer: 0, state: rotStateOf(block) };
+
+        const show = (next, animate) => {
+            if (!animate) {
+                slot.classList.add('kh-ty-rot-instant');
+                phrases.forEach((phrase, i) => {
+                    phrase.classList.toggle('is-on', i === next);
+                    phrase.classList.remove('is-out');
+                });
+                void slot.offsetWidth;
+                slot.classList.remove('kh-ty-rot-instant');
+            } else {
+                const incoming = phrases[next];
+                const outgoing = phrases[rot.index];
+
+                // Park the incoming phrase at its entry position without a transition.
+                incoming.classList.add('kh-ty-rot-instant');
+                incoming.classList.remove('is-out');
+                void incoming.offsetWidth;
+                incoming.classList.remove('kh-ty-rot-instant');
+
+                outgoing.classList.remove('is-on');
+                outgoing.classList.add('is-out');
+                incoming.classList.add('is-on');
+            }
+
+            rot.index = next;
+        };
+
+        const label = () => {
+            const playing = !rot.paused && !rot.done;
+            const text = playing ? toggle.dataset.labelPause : toggle.dataset.labelResume;
+
+            toggle.classList.toggle('is-paused', !playing);
+
+            if (text) {
+                toggle.setAttribute('aria-label', text);
+            }
+        };
+
+        const clear = () => {
+            if (rot.timer) {
+                clearTimeout(rot.timer);
+                rot.timer = 0;
+            }
+        };
+
+        const canRun = () => !rot.paused && !rot.done && rot.visible && !document.hidden && rot.state === 'settled' && block.isConnected;
+
+        const tick = () => {
+            rot.timer = 0;
+
+            if (!canRun()) return;
+
+            const next = (rot.index + 1) % phrases.length;
+
+            show(next, true);
+
+            // One cycle ends back on phrase 1.
+            if (!loop && next === 0) {
+                rot.done = true;
+                label();
+                return;
+            }
+
+            rot.sync();
+        };
+
+        rot.sync = () => {
+            if (!canRun()) {
+                clear();
+            } else if (!rot.timer) {
+                rot.timer = setTimeout(tick, interval);
+            }
+        };
+
+        const onClass = () => {
+            const state = rotStateOf(block);
+
+            if (state === rot.state) return;
+
+            rot.state = state;
+
+            if (state !== 'settled') {
+                clear();
+
+                if (rot.index !== 0) {
+                    show(0, false);
+                }
+
+                rot.done = false;
+                label();
+            }
+
+            rot.sync();
+        };
+
+        const classWatch = new MutationObserver(onClass);
+
+        toggle.addEventListener('click', () => {
+            if (!rot.paused && !rot.done) {
+                rot.paused = true;
+            } else {
+                rot.paused = false;
+                rot.done = false;
+            }
+
+            label();
+            clear();
+            rot.sync();
+        }, { signal: listeners.signal });
+
+        // The hover trigger replays on focusin/focusout of the block; reaching the toggle must not.
+        const contain = (event) => event.stopPropagation();
+
+        toggle.addEventListener('focusin', contain, { signal: listeners.signal });
+        toggle.addEventListener('focusout', contain, { signal: listeners.signal });
+
+        rot.destroy = () => {
+            clear();
+            classWatch.disconnect();
+            listeners.abort();
+            getRotObserver().unobserve(block);
+            rotInstances.delete(rot);
+            show(0, false);
+            block.classList.remove('kh-ty-rot-live');
+            toggle.classList.remove('is-paused');
+
+            if (toggle.dataset.labelPause) {
+                toggle.setAttribute('aria-label', toggle.dataset.labelPause);
+            }
+
+            block._kh_ty_rot = null;
+        };
+
+        block._kh_ty_rot = rot;
+        rotInstances.add(rot);
+        show(0, false);
+        label();
+        block.classList.add('kh-ty-rot-live');
+        classWatch.observe(block, { attributes: true, attributeFilter: ['class'] });
+        getRotObserver().observe(block);
+
+        if (!rotVisibilityBound) {
+            rotVisibilityBound = true;
+            document.addEventListener('visibilitychange', () => {
+                rotInstances.forEach((instance) => instance.sync());
+            });
+        }
+    };
+
     const initBlock = (block) => {
         if (!block || block.classList.contains('kh-ty-linked')) return;
 
@@ -158,6 +372,8 @@
                 span.style.animationDelay = delay;
             }
         });
+
+        initRotation(block);
 
         
 

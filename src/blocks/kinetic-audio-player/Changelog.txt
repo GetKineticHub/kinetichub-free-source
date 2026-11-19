@@ -1,5 +1,5 @@
 Block Name: Kinetic Audio Player
-Version: 1.2.0
+Version: 1.3.0
 
 ### Added
 - Initial release of Kinetic Audio Player.
@@ -30,3 +30,11 @@ Version: 1.2.0
 - Fixed unused styling rules from the player stylesheet.
 - Fixed render output structure for better compatibility with WordPress coding standards.
 - Fixed the extended player's seek area extending past narrow screens and adding a horizontal scrollbar. The taller touch area for seeking is kept.
+
+### 1.3.0
+
+### Fixed
+- Entrance Delay now reaches the published page; before, WordPress's style filter removed it.
+- Fade In now fades from transparent, and a delayed player stays hidden until its delay has passed.
+- The compact (circle) player now has its compact layout in the editor preview too.
+- Editing a post in the FREE editor no longer drops the player's PRO-only settings. FREE keeps them for data retention only.

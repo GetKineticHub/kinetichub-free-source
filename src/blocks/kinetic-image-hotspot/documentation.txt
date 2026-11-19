@@ -1,0 +1,515 @@
+Block Name: Kinetic Image Hotspot
+Version: 1.3.0 (in development)
+---
+
+## 1. Overview
+
+Kinetic Image Hotspot turns one image into an interactive explanation. Markers sit on the picture; each opens a callout with a title, a description and an optional link. In PRO a callout can also carry a badge, its own picture and a button, in one of four layouts.
+
+Use it for:
+
+- product feature tours
+- technical diagrams and exploded views
+- interiors, architecture and renovations
+- website and design showcases
+- photography and visual storytelling
+- before/after explanations
+
+The block is server-rendered. The image, every marker and every callout's text are in the page's HTML; the small view script only opens and closes callouts.
+
+---
+
+## 2. Adding hotspots
+
+1. Insert the block and choose an image from the Media Library.
+2. Choose "Add hotspot" in the block toolbar (or in the Hotspots panel).
+3. Click the image where the hotspot belongs. The hotspot is created there, selected, and its Title field is focused.
+4. Write a title and/or a description. A hotspot with neither is kept but not shown on the published page; its marker is dashed in the editor.
+
+"Add at center" creates a hotspot in the middle of the image without clicking it, for keyboard-only authoring.
+
+Placing is one-shot: after one click the mode ends. Escape, clicking an existing marker, or deselecting the block cancels it.
+
+---
+
+## 3. Moving and managing hotspots
+
+- Drag a marker to move it. The position is saved once, when you let go, as one undo step.
+- Select a marker and use the arrow keys to nudge it (0.5%), with Shift for 5% steps. Delete or Backspace removes it.
+- The Horizontal and Vertical position sliders give exact values.
+- The Hotspots panel lists every hotspot in order. That order is the order keyboard and screen reader users meet them, and the order Number markers count in. Move up / Move down change it.
+- Duplicate copies a hotspot with a new identity, offset slightly so it is visible.
+
+Positions are stored as percentages of the image (0-100), never in pixels, so they hold at every size. Replacing the image keeps every hotspot.
+
+---
+
+## 3a. Image stage: Natural, Cover and Contain (FREE)
+
+Image panel > Image fit decides how the image fills the block.
+
+- Natural (whole image) -- the default. The whole image at its own shape; the block is as tall as the image. Every block made before this setting existed is Natural and prints exactly what it always printed.
+- Cover (fill and crop) -- the image fills a shape you choose and the parts that do not fit are cropped. Use it to give several blocks one height, or to turn a tall photo into a banner.
+- Contain (fit inside) -- the whole image fits inside the chosen shape, with empty space (the page shows through) where the shapes differ. Nothing is ever cropped.
+
+With Cover or Contain:
+
+- Aspect ratio: the shape of the image area, width to height -- Cinematic 21:9, Wide 16:9, Classic 3:2, Standard 4:3, Square 1:1, Portrait 4:5, Standard portrait 3:4, Classic portrait 2:3. Default 16:9. A shape is a ratio, not a height, so the crop is the same at every screen width and nothing reshuffles as the page resizes.
+- Aspect ratio on narrow screens: used while the block is under 540px wide (phones and narrow columns -- the same line where callouts dock and the Mobile Card Rail appears). "Same as above" (the default), "Whole image (its own shape)", or any other ratio. Wide shapes get short on a phone; a taller shape or the whole image often reads better there.
+- Focal point (Cover only): the part of the photo kept in view when the shape crops it, as in the core Cover block -- drag the dot, or type left/top percentages. The canvas follows while you drag; the setting is stored when you let go. Contain always centres the image (a focal point stored for Cover stays stored but is not applied).
+
+Hotspots always stay on their spot in the photo. Their positions are still percentages of the whole original image, so changing the fit, the shape or the focal point never moves or rewrites a hotspot; it only changes which part of the photo is shown. Switching back to Natural shows everything exactly as before.
+
+Cropped hotspots. A hotspot whose spot is cropped away in a shape has no marker in that shape: it is not drawn at a wrong place or squeezed to the edge, cannot be reached with the keyboard, and cannot widen the page. It is not lost:
+
+- A Linked Legend entry (section 6c) still opens it: its callout shows under the image, as on a phone, and takes keyboard focus; Escape or the close button returns focus to the entry.
+- On narrow screens with the Mobile Card Rail (section 6b) it keeps its card in the row.
+- A hotspot link (section 6a) still opens it, the same way.
+- Without JavaScript every callout is listed under the image anyway.
+
+Which access works where:
+
+- Linked Legend: at every width, or only on wider blocks with Show on narrow screens off (section 6c).
+- Mobile Card Rail: only while the block is under 540px wide. It never makes a hotspot reachable on a wider block, so a hotspot the wide shape crops needs the Linked Legend (or a different focal point or shape).
+- Hotspot links: at every width, but only if you publish such a link somewhere.
+
+The Image panel's crop note says, for each shape, which hotspots the crop hides ("Hidden by the crop", "... on wider screens", "... on narrow screens" -- wider means the block is 540px wide or more) and whether visitors can still open them there. It is a warning while some hidden hotspot cannot be reached at a width, with what to change (the focal point, the shape, or the Linked Legend -- and for the narrow shape also the Mobile Card Rail). When every hidden hotspot is still reachable it is shown as information. The Hotspots list marks the same hotspots. The note never changes a setting: turning on the legend or the rail is your choice, and a crop you intend stays as it is.
+
+Practical guidance: the focal point decides which part of the photo a Cover crop keeps, and the shape decides how much is cut away -- the further the shape is from the photo's own shape, the more is cropped (a landscape photo in a portrait shape keeps only its middle). Move the focal point towards the hotspots that matter, or pick a shape closer to the photo. "Whole image" as the narrow shape never crops on phones. Contain never crops at all.
+
+Editing: the canvas shows the same crop and the same markers as the page, in the shape the canvas is wide enough for (preview at Mobile size, or place the block in a narrow column, to see the narrow shape). Selecting a cropped hotspot previews its callout under the image. Placing, dragging and arrow-key nudging keep a marker inside the visible part of the image, so it never disappears under the pointer; the position sliders still accept any value.
+
+PRO: Reactive Spotlight is drawn on the image itself, so it lights the right spot in a crop and never darkens Contain's empty space; it stays off while a cropped hotspot is open. The connector, rich callouts and Cinematic Glass work unchanged; a cropped hotspot's callout docks with no connector. With Focus Camera on (section 5d), opening a cropped hotspot (from its entry, card or link) brings it into view with its marker, and on a wide block its callout and connector sit beside it instead of docking; the access rules above still decide how visitors can open it.
+
+Images and loading (checked on WordPress 7.1, Chrome 156 and Firefox 153):
+
+- Loading is WordPress's own. The image is printed by wp_get_attachment_image(), and in post content core's content filter treats it like any other content image. The first three content images on a page load at once, and the first large one gets fetchpriority="high" (the likely LCP image). Later ones get loading="lazy" and sizes="auto, ...". The block never forces either. A block high on a page with few images therefore loads eagerly, which is correct, not a fault. Note that core handles identical <img> tags once and gives every copy the first copy's attributes: the same image in two blocks on one page loads like the first of them.
+- Natural keeps core's srcset and sizes untouched.
+- Cover and Contain draw the image larger (Cover) or smaller (Contain) than the image area, so their sizes is core's value scaled to the drawn width: for example 133vw for a 16:9 photo in a 4:3 Cover, 77vw for it in a 21:9 Contain. With a different narrow shape the narrow width applies under 540px of screen, the larger of the two up to 640px (page margins can make the block either shape there), and the wide one above. A crop within 1% of the area keeps core's value. If a theme or plugin changes sizes (the wp_calculate_image_sizes filter), its value is kept as it is.
+- Effect: an image that loads at once now gets a file as sharp as the one the browser picks for the same block further down the page (sizes="auto"). Before, a deep Cover crop above the fold came out soft: a 1536px file for a crop drawn 2384px wide, for example. Contain fetches about half the bytes it used to, at the same visible quality. The cost is a larger file for a deep Cover crop, in proportion to the zoom: a 16:9 photo in a 1:1 Cover may load the 2560px original (about 1 MB for the test photo) where it loaded the 1536px size (about 400 KB). Like core, sizes assumes the block can be as wide as the screen, so on a phone or in a narrow column the browser can pick one size step larger than strictly needed.
+- The image area has its shape before the picture arrives (Natural from the image's width and height, Cover and Contain from the chosen ratio), so nothing moves when it loads. If the picture fails to load, the area keeps its shape and the hotspots keep working.
+- Resolution is bounded by the upload: WordPress's largest file (normally a 2560px scaled original) is the most a deep crop can show. For sharp deep crops on large screens, upload a large original.
+
+Notes: in a container that shrinks to its content (for example a Row group without a set width) a Cover or Contain block asks for the image's own width and shrinks to fit, as a Natural block does. Browsers without container queries (before Safari 16 / Chrome 105) use the wide shape at every width. Image loading and selection were verified in Chrome and Firefox only; Safari and iOS have not been tested.
+
+---
+
+## 4. Markers
+
+Styles: Dot, Pulse, Number, Plus, Info, Icon.
+
+- Pulse adds a soft ripple. It is pure CSS, stops on an open marker, and is replaced by a still ring for visitors who ask for reduced motion.
+- Number shows the hotspot's position among the hotspots that are shown.
+- Plus makes a quarter turn when its callout opens and stays a plus. (Until Phase 2 it turned into a cross, which read as a delete button on red and orange accents.)
+- Icon (FREE) shows a symbol on the marker's badge: Location pin, Home, Price tag, Star, Heart, Camera, Food and drink, Bed, Car, Leaf, Lightning bolt or Gear -- for maps and venues, property, retail, highlights, wellness, tourism, food, hospitality, transport, nature, technology and engineering. The block's icon is chosen in the Markers panel (Icon, shown while the block or any hotspot uses the Icon style; Location pin until one is chosen), and a hotspot drawn as an Icon can choose its own in its panel. Icons take the marker's colours, sizes, presets, active states and Smart Addons like any other badge, and do not turn when opened.
+
+Marker style, colour, size and active state are set for the whole block in the Markers panel. A single hotspot can override its marker style, icon, colour and size. An unset block setting follows the preset.
+
+Block and hotspot settings (FREE). A hotspot's own marker style, icon, size or colour wins over the block's, so changing that setting in the Markers panel does not reach it:
+
+- Under each of those controls the Markers panel says how many hotspots have their own value: "2 hotspots use custom settings and won't be affected." It is not shown while no hotspot has one. (An own icon counts only on a hotspot drawn as an Icon.)
+- In a hotspot's panel each own value carries a "Custom" tag, and the Hotspots list marks such hotspots "(custom marker)".
+- "Use Block Default (Dot)" -- naming what the block uses -- under a custom value removes just that value from that hotspot, so the block's setting reaches it again. Choosing "Block default" in a select does the same. There is deliberately no reset for every hotspot at once.
+- Nothing is rewritten when a block is opened: values are only removed when you choose to.
+
+Icon markers -- technical notes: the icons are an internal whitelist, drawn for this block as single solid paths (icons.js, mirrored by kinetichub_hs_icons() in render.php); they are printed as inline SVG, with no icon font, library or extra request. Authors cannot upload or paste SVG, and a stored icon name that is not on the list draws the default instead, so no other markup can ever be printed. The block stores `markerIcon` (unset = Location pin); a hotspot stores `icon` only when it has its own.
+
+## 4a. Marker labels (FREE)
+
+A hotspot can show a short name beside its marker, the way a map shows a place name beside its pin: Marker label in the hotspot's panel, and once there is one, an optional Label subtitle for an address, opening hours or a brief detail. A subtitle without a label is not shown.
+
+- Label style (Markers panel, block-wide): Floating (default) -- a small card in the callout's colours with a notch pointing at its marker; Outline -- a flatter plate edged in the marker's colour; Minimal -- just the words, white, with a soft shadow that keeps them readable on the photo. Floating and Outline follow the preset and the Callout style overrides (background, text, title, corner radius); Technical labels use its monospaced capitals. Minimal suits calm photos; on busy detail (lettering, strong patterns) choose Floating or Outline.
+- Placement: beside the marker, on the side of the image with more room -- to the right of a marker in the left half, to the left of one in the right half. A label is at most about a third of the image wide (13rem at most) and wraps to two lines, its subtitle to two more. A label at the edge of a full-width image never widens the page.
+- It is part of the marker: clicking the label opens the callout exactly as the marker does, hovering it is hovering the marker, and there is nothing new to select or tab to. The open hotspot keeps its label; a callout drawn over a neighbour's label covers it, as it covers a neighbour's marker.
+- Narrow blocks: under 540px of block width (phones, narrow columns) labels are not shown -- the existing narrow layout takes over: docked callouts, the Mobile Card Rail, the Linked Legend if it is on. These name each hotspot by its title (the legend: its title, or the start of its description), not by its label, so turn on the Linked Legend to keep a name for every hotspot on screen on phones. A Label subtitle is not shown anywhere on a narrow block (screen readers still hear label and subtitle in the marker's name), so put anything phone visitors must see -- an address, opening hours -- in the title or description as well.
+- With other features: the Linked Legend, Mobile Card Rail, Guided Tour, Image stage crops, compact markers, Active Focus (other labels soften with their markers) and Discovery Pulse work unchanged. Focus Camera (PRO): while the camera frames a hotspot the labels step aside, and come back with the whole image. Annotated Mode (PRO) labels markers beside the image instead, so marker labels are not shown while it is on; they are kept and return when it is turned off.
+- Reduced motion: labels never animate. Windows high-contrast mode keeps a Floating label's edge.
+- Editing: the canvas draws the labels as the page does; clicking one selects its hotspot.
+- Storage: a hotspot stores `label` and `labelSub` only when set; the block stores `labelStyle` (unset = Floating). A block with no labels prints exactly what it always did.
+
+Marker size on narrow screens (Markers panel; FREE): Auto (compact) or Same as desktop.
+
+- Auto: while the block is under 540px wide (phones, narrow columns -- measured on the block, like the narrow shape), Medium and Large markers are drawn at a compact 30px, so a small image with several markers stays visible. A hotspot's own size counts the same way, and Small keeps its 26px. Only the face changes. Colours, numbers, icons (which scale with the face; a number stays at least as large as on a Small marker), active states, presets, the 44px touch area and every point stay as they are, so no marker moves and nothing is regrouped.
+- Same as desktop: the size above at every width.
+- Defaults: a block saved before this setting existed has no value and keeps the desktop size, so its look does not change. A new block gets Auto when its first image is chosen. Choose Same as desktop to turn that off, and replacing an image never changes the setting.
+- Crowded markers: smaller faces leave more of the photo visible and more room between faces. Each marker's 44px touch area is centred on its point, so a tap on a marker's own centre selects it whenever each neighbouring point is more than 22px away from it across or down. Markers closer than that overlap on screen at any size.
+
+Every marker is a real button with a touch area of at least 44px, whatever its visible size. Within 22px of the image's left or right edge that area narrows evenly around the point so it never sticks out of the picture, and the marker's face itself also answers taps; the marker never moves off its point.
+
+---
+
+## 5. Presets
+
+A preset restyles the callouts and the markers' treatment. It never changes the image, the hotspots, their positions or their text.
+
+- Clean Editorial: white card, quiet typography, soft shadow; light Dot markers with an ink centre.
+- Dark Glass: dark translucent card; glass Pulse markers that turn solid and glow when opened.
+- Product Features: rounded card with a numbered accent tag; teal Number markers that grow when opened.
+- Technical Callouts: crisp bordered card, monospaced heading and index; square orange Plus markers.
+- Cinematic Glass (PRO): smoked glass card under a heavy blur that darkens rather than tints the photograph, a hairline edge lit in champagne at one corner, a directional shadow, a numbered eyebrow with a short rule, a round close button, and content that follows the card in line by line. Glass Dot markers with a glowing champagne core; Halo opens to a fine ring that locks on at a distance. A block Marker colour recolours the whole accent. In the FREE edition a block saved with Cinematic Glass shows as Dark Glass, and keeps its setting.
+
+---
+
+## 5a. Callout style (FREE)
+
+The "Callout style" panel adjusts the preset's card without leaving it: Background, Text, Title, Accent and Border colours, and Corner radius (0-32px).
+
+- Preset first, overrides on top. Each setting is empty until chosen, and an empty one follows the preset. Choosing one colour changes only that part; clearing it (or "Reset to the preset's style", or the colour panel's Reset all) hands it back.
+- Text colours the description, the close button and, unless Title is set, the title. In Clean Editorial and Dark Glass, whose link is drawn in their text colour, the link follows it too.
+- Accent colours the link and the number tag (in PRO also the badge and the button); a readable colour for text on it is worked out automatically.
+- The radius slider starts at the preset's own radius.
+- When a chosen colour gives small text less than 4.5:1 contrast against the card, the panel says so (only opaque hex colours can be judged; glass presets are judged against their solid card).
+
+Technical notes: the overrides travel as --kh-hs-c-* custom properties on the stage, written only when set; the stylesheet reads each one with the preset token as the fallback. A block with none renders byte-identically to before.
+
+---
+
+## 5b. Rich callouts (PRO)
+
+Per hotspot, in the "Rich callout" panel that follows the selected hotspot's panel:
+
+- Badge: a short label above the title (NEW, FEATURE, STEP 01). Shown in capitals, styled by the preset, read before the title.
+- Image: from the Media Library, per hotspot (independent of the main image). Replace, Remove and alternative text (empty uses the Media Library's text; none there makes the picture decorative). The attachment ID is stored with a Large-size URL and its dimensions as the fallback.
+- Button: text, link, open in a new tab, and style (Block default, Solid, Outline, Text). It appears once it has both text and a link; until then the preview shows it faded. A hotspot that also has the text link shows the button first and the link after it as the quieter action. Existing links are never turned into buttons.
+- Layout: Block default or one of the four below.
+
+Block-wide, under Presentation: Callout layout and (once any hotspot has a button) Button style.
+
+Layouts:
+
+- Classic: the familiar text-first card. An image shows as a small thumbnail at the start, with the text in a column beside it.
+- Media top: the picture across the top of the card (16:10), the content below.
+- Media side: the picture beside the text in a wider card (340 / 420 / 480px for Narrow / Standard / Wide). It goes side by side only while the card itself is at least 320px wide and the block is not docking its callouts; on phones and narrow blocks it stacks into Media top. It follows the reading direction.
+- Editorial feature: led by type - an accent rule, the badge as a tracked eyebrow, a larger balanced title, roomy text, the picture (16:9) after the text, and the actions under a hairline.
+
+Media top and Media side need the hotspot's image; without one that callout uses Classic.
+
+Images load lazily: a closed callout's picture is not fetched at all. Hovering or focusing a marker asks for that marker's picture only, at the size its card draws it, so it is normally there when the callout opens. Picture frames have a fixed shape per layout, so a card never changes size when its picture arrives. While a callout is open, the shared ResizeObserver also watches it, so a late size change (a web font arriving) places it and its connector again.
+
+Smart Addons work unchanged with every layout: the spotlight follows the marker, the connector ends on the card's facing edge, Active Focus and Discovery Pulse are independent of the content.
+
+Edition behaviour: every rich field is stored per hotspot only when set, and the two block settings are declared for both editions. FREE neither reads nor shows them, but keeps them through ordinary edits (including duplicate and reorder), so a block edited in FREE regains its rich content when opened in PRO.
+
+---
+
+## 5c. Smart Addons
+
+Each addon is off until turned on in the "Smart Addons" panel, so a block saved before they existed renders exactly as it did. Each can be combined with every other.
+
+- Active Focus (FREE): the open marker keeps its Active state (Halo, Grow or Invert) and gains a fine ring that settles in around it. "Soften other markers" (on by default) lets the other markers step back to 66% opacity and 86% size while a callout is open; they stay buttons and return to full strength under the pointer or keyboard focus.
+- Discovery Pulse (FREE): once, when a third of the block (or half a screen of a tall image) first comes into view, each marker in turn gives one short bump and sends out one ring. Subtle or Standard. It never opens a callout, never repeats, moves nothing in the layout, and does not start for visitors who ask for reduced motion. The editor plays it when it is turned on, when the intensity changes, and on "Replay on the canvas".
+- Reactive Spotlight (PRO): while a callout is open, a soft circle of light sits on that hotspot and the rest of the photograph dims (Subtle / Balanced / Dramatic). Its size (Small / Medium / Large) is a share of the image width, and its position is the hotspot's percentages, so it stays on the point at every size. The light glides from one hotspot to the next; opening from closed fades it in where it belongs. It is an overlay: the image is never changed. Docked (narrow-block) callouts keep it. It is not used while Focus Camera is on (section 5d).
+- Focus Camera (PRO): the photograph glides in to frame the open hotspot (section 5d).
+- Connector Draw (PRO): a fine line draws itself from just outside the open marker to the edge of its callout facing the marker, whichever side the callout opened on. The callout sits a little further from its marker to give the line room. Solid or Dashed; Accent (follows the open marker, including a marker with its own colour) or one Custom colour. It never takes pointer input. Narrow blocks, whose callouts dock under the image, draw no line.
+
+Reduced motion: every addon shows its end state without animation (a static ring, a static light, a static line); Discovery Pulse does not run.
+
+Technical notes: Active Focus and Discovery Pulse are CSS on classes the view script already sets (one shared IntersectionObserver adds the discovery class once). The spotlight is a radial gradient over the image, positioned by two registered custom properties; the connector is one SVG per block whose end points are computed from the callout placement. Nothing runs while idle: no animation frame loop, no pointer tracking. The rings are outlines, so a marker at the very edge of a full-width image never widens the page.
+
+---
+
+## 5d. Focus Camera (PRO)
+
+Setting: Smart Addons > "Focus Camera", off by default. A block with it off renders and behaves exactly as before; with it on, nothing changes until a hotspot opens.
+
+What visitors see: when a hotspot opens -- from its marker, its Linked Legend entry, its Mobile Card Rail card or a hotspot link -- the photograph glides in to frame it in about 0.7 s: it zooms in, and the hotspot comes to the middle of the part of the image that is on screen. The markers stay on their spots in the photograph all the way; markers the new view leaves outside the image are hidden until the camera brings them back. The callout appears at its final place at once and stays still while the photograph moves in under it. Choosing another hotspot glides on from wherever the photograph is, also in the middle of a move. Closing the hotspot (close button, Escape, the marker again, a click elsewhere) glides back to the whole image. Marker faces are never enlarged.
+
+Zoom: 1.75x on a block 540px or wider, 1.5x on a narrower one (phones, narrow columns, the Mobile Card Rail). Never further than the image's resolution allows: the largest file the upload offers must still give at least one image pixel per screen (CSS) pixel at the zoomed size. A smaller image zooms less, and one that could not zoom by at least 1.15x does not zoom at all -- a Cover crop then only pans, a Natural or Contain image stays as it is, and the hotspot opens normally. For example, an 800px-wide upload shown 600px wide zooms about 1.33x; shown 1200px wide it does not zoom.
+
+Image files: the page loads the file it always did. The first time a zoom would make that file look soft, the block asks once for a larger file of the same upload, from the sizes WordPress lists for it (the smallest one sharp enough for the zoom, counting up to twice the screen's pixel density, or the largest there is). The current file stays on screen until the new one has loaded, and nothing on the page moves or resizes. Nothing extra is fetched on page load or on hover, and nothing larger than the upload's listed sizes is ever requested. Images used by URL only (no Media Library sizes) are zoomed within their own resolution and never replaced.
+
+Image fits (section 3a):
+
+- Natural: the camera zooms into the photograph and never shows past its edges.
+- Cover: it starts from the crop and focal point you set, and may pan into the parts the crop hides. A hotspot the resting crop hides is brought into view with its marker, and its callout opens beside it instead of docking under the image; when it closes, the image returns and the marker is cropped away again.
+- Contain: the empty bands stay even and shrink as the image grows; no new empty space ever appears.
+- A hotspot near an edge is framed as close to the middle as the photograph allows.
+
+Narrow blocks: the same, at 1.5x. With the Mobile Card Rail, the selected card and the camera always show the same hotspot (swiping the row moves the camera too); docked callouts stay under the image.
+
+Hotspot links (section 6a): arriving on a page with a hotspot link (also a reload, or Back / Forward to the page) shows the hotspot already framed, without movement. Following a link on the page afterwards glides like any other choice.
+
+Resizing: within one shape nothing moves. Crossing 540px (rotating a phone) or resizing during a move re-frames at once, without animation.
+
+Reduced motion: no camera movement. The new view appears at once when a hotspot opens, and the whole image returns at once when it closes. Selection, callouts and the keyboard work the same.
+
+Reactive Spotlight: the two never run together. While Focus Camera is on, the Spotlight is not shown, and its toggle in the panel is unavailable with a note saying why. Its settings are kept, and it works again as soon as Focus Camera is turned off.
+
+Annotated Mode (section 6e): the two never run together either. While Annotated Mode is on the camera is not used -- its toggle is unavailable with a note saying why, and its setting is kept -- so the Spotlight works again meanwhile.
+
+Guided Tour + Focus Camera (both on, PRO): a cinematic guided tour. There is nothing extra to set -- turn on Guided Tour (Presentation, section 6d, FREE) and Focus Camera (Smart Addons, PRO) and the tour uses the camera:
+
+- Start tour opens step 1 and the photograph glides in to frame it, exactly as when that hotspot is opened by its marker. Previous and Next glide on from wherever the photograph is to the next step's hotspot, also in the middle of a move; pressing quickly several times always ends on the step the bar shows, never on an older one.
+- The bar ("Step 2 of 6", the progress line, Previous / Next / Finish), the open hotspot, its Linked Legend entry, its Mobile Card Rail card and the camera always show the same hotspot. Choosing a marker, an entry or a card, or following a hotspot link, during the tour moves the tour and the camera to it.
+- Callouts are placed where the marker will stop, stay still while the photograph moves, and stay above the bar, as without the camera.
+- The page moves for a step only when the camera cannot frame its hotspot on screen from where the page is; most steps of a block that fits on screen move only the photograph. On an image taller than the screen the bar floats at the foot of the screen (section 6d, Tall images) and the camera frames each step in the part of the image above it.
+- Cropped hotspots (Cover): a step whose marker the resting crop hides is brought into view by the camera with its callout beside it, instead of docking under the image; when there is no room beside it -- narrow blocks under 540px -- the callout docks under the image as usual.
+- Finish, End tour, Escape (once to close the open hotspot, again to end the tour) and closing the hotspot glide back to the whole image; focus returns as without the camera, and never to a marker the camera is hiding. Restart tour begins at step 1 from the whole image.
+- Reduced motion: every step's view appears at once, without movement; the tour works the same.
+- Nothing starts by itself: no autoplay, no timers, and a hotspot link never starts the tour (a link the page arrives with still shows its hotspot framed, without movement).
+- Images too small to zoom at their displayed size (see Zoom above) behave as without the camera: Natural and Contain stay as they are, a Cover crop only pans.
+
+With Focus Camera off, or in FREE, the tour behaves exactly as described in section 6d.
+
+Other addons: Active Focus rings, softened markers, Discovery Pulse, rich callouts and Cinematic Glass work unchanged. A connector is drawn once the camera stops.
+
+Browsers: the camera needs the CSS translate and scale properties and container queries (all current browsers). Where they are missing, hotspots open as without the camera.
+
+Edition behaviour: PRO only. FREE neither offers the setting nor moves the image, and keeps the stored setting through edits, so PRO finds it again.
+
+In the editor the canvas always shows the whole image, so markers stay easy to place and drag; preview the page to see the camera. The panel notes say when the Spotlight is paused and, with the Guided Tour on, that the tour uses the camera.
+
+---
+
+## 6. On the published page
+
+- Click or tap a marker (or press Enter / Space on it) to open its callout; repeat to close it. Opening another marker switches to it.
+- Escape closes the callout and returns focus to its marker. The callout also has a close button.
+- Wide blocks: the callout floats beside its marker, on the side with the most room, staying on the image where it can and inside the screen. A click elsewhere, or moving focus away, closes it; a click on another marker of the same block switches straight to it.
+- Narrow blocks (under 540px wide, which includes phones): the callout becomes a full-width card under the image, so text is never clipped and the page never scrolls sideways. A tall rich card simply makes the page longer; it is never clipped and never becomes a modal. With the Mobile Card Rail on, a row of cards takes its place (section 6b).
+- Markers at the very edge of a full-width image (1% / 99%) no longer widen the page.
+- Without JavaScript, every callout is listed under the image.
+- With the Linked Legend on, a list of the hotspots under the image opens them too (section 6c).
+- With the Guided Tour on, a Start tour button under the image steps through the hotspots in order (section 6d).
+- With Annotated Mode on (PRO), every hotspot is labelled beside the image with a leader line to its marker (section 6e).
+
+---
+
+## 6a. Linking to a hotspot (FREE)
+
+A link can open the page at one hotspot, with its callout open.
+
+Copy hotspot link: select a hotspot; the end of its panel has a "Hotspot link" section with a "Copy hotspot link" button. It copies the post's address followed by the hotspot's fragment and confirms with a message. Copying never changes the block.
+
+Two forms of fragment:
+
+- `#hs-k3x9q2` -- the hotspot's own ID. Offered when the block has no HTML anchor and no other hotspot in the post has the same ID.
+- `#gallery/hs-k3x9q2` -- the block's HTML anchor (Advanced > HTML anchor), then the hotspot's ID. Offered whenever the block has an anchor no other block in the post uses. This form keeps working when the block is duplicated, so it is preferred.
+
+The ID is the hotspot's permanent identity: it does not change when the hotspot is edited, moved or reordered, or when the edition changes.
+
+When no reliable link can be made, the section says why instead of offering one:
+
+- The hotspot has no title or description (it is not shown), or the block has no image.
+- Another Image Hotspot block in the post has a hotspot with the same ID -- usually a duplicated block. "Add HTML anchor" gives this block a unique anchor (image-hotspot, image-hotspot-2, ...); it is offered only to a block that has no anchor, so an anchor you set is never replaced.
+- Another block uses the same HTML anchor. Change one of them.
+- Two hotspots in the block share an ID (hand-edited content). Editing any hotspot in the block gives the copy a new ID.
+
+A draft has no lasting address, so a link is offered once the post is published (private posts too). Until then the section shows the fragment, which links on the same page can already use. If the post has unsaved changes that the link depends on (a new anchor, a new hotspot), the confirmation asks you to update the post.
+
+On the same page, any link can point at a hotspot: put the fragment (`#hs-k3x9q2` or `#gallery/hs-k3x9q2`) in a button's or a text link's URL.
+
+What visitors get:
+
+- Opening an address with a hotspot fragment scrolls the page straight to the block (the whole block centred when it fits on screen, otherwise the marker), opens that hotspot's callout and moves keyboard focus to its marker. The scroll is instant, never animated, also for visitors who prefer reduced motion. On a narrow block the docked card is brought into view with its marker (with the Mobile Card Rail, its card is selected instead; section 6b).
+- A link on the page to a hotspot does the same; Back and Forward move between the hotspots that links opened, and Back to the address without a fragment closes it again. Using a link to the hotspot that is already in the address opens it again.
+- Opening and closing markers never changes the address and adds nothing to the browser history.
+- With the Linked Legend on, a link also marks its hotspot's entry (section 6c).
+- A fragment that matches anything else on the page -- a heading's anchor, the comments section, "top" -- works exactly as it always did. A link that cannot be matched to exactly one hotspot (an unknown or repeated ID, an anchor two blocks share) opens nothing and leaves the page where it is.
+- A hotspot whose block is not displayed (a closed tab or details section, a hidden block) is never scrolled to or focused.
+- Reload, and Back to the page from another page, leave the page where the visitor was, as for any other fragment; the hotspot opens only if its marker is on screen there.
+- Without JavaScript the page opens at the top, with every callout listed under its image.
+
+---
+
+## 6b. Mobile Card Rail (FREE)
+
+An optional presentation for phones and narrow columns: every hotspot gets a card in a row under the image, one card at a time, with the next one peeking in at the edge. Available in both editions.
+
+Setting: Presentation > "Mobile Card Rail", off by default. A block with it off renders exactly as before, at every width.
+
+When it shows: only while the block is under 540px wide, the same line at which callouts otherwise dock under the image. The block's width decides, not the screen's, so it also works in a narrow column on a wide screen; wider blocks keep their callouts beside the markers. The stylesheet makes the switch, so the row is right on the first paint. In the editor the row appears in the Mobile preview and in narrow columns (on a wide canvas a note under the toggle says so); there it is a preview: clicking a card, Previous / Next or swiping selects that hotspot, and the Inspector stays the place to edit.
+
+Using the row:
+
+- Swipe or scroll it sideways; it snaps to each card. Previous / Next under the row move one card, and a counter ("02 / 05") with a fine line shows the position. A block with one hotspot shows its card without these controls.
+- The selected card has a clear edge; the peeking next card shows that more follow.
+- All cards are as tall as the tallest, so the page under the block never jumps as the row moves. Nothing is cut off: long text and tall Editorial cards make the row taller.
+- Keyboard: Tab goes through the markers, then the links in the cards, then Previous and Next, then out of the block (no trap). On a card, the Left / Right arrow keys move to the previous / next card (mirrored on right-to-left pages), Home / End to the first / last. Escape closes the selection and returns focus to the marker.
+
+Markers and cards stay in step:
+
+- A marker (click, tap, Enter or Space) brings its card to rest in the row, selects it and moves focus to it. Repeating it closes the selection; the card stays in the row.
+- Swiping to another card, tapping the peeking card, Previous / Next and the arrow keys select that card's marker once the row comes to rest. A short swipe that springs back changes nothing.
+- A block has one open hotspot, shared by markers, cards, Smart Addons and links, so they never disagree. The row's own scrolling never counts as a new choice.
+- Crossing 540px (rotating a phone, resizing a window or a column) carries the open hotspot across: its callout opens where its card was selected, and the other way round; focus follows.
+- With the Linked Legend on as well, its entries select the same cards, and the selected card's entry is marked (section 6c).
+
+Hotspot links (section 6a): while the row is displayed, a link selects the hotspot's card, brings the image and the row into view and moves focus to the card. Wider blocks open the callout as before. Links and fragments are the same with or without the rail.
+
+Content: a card shows exactly what its hotspot's callout shows, built by the same renderer: title, description and link in FREE; in PRO also the badge, picture, button and layout (Media side stacks, as on phones). The preset, Callout style colours and radius, and a hotspot's own marker colour (on its card's edge) apply as they do to callouts. A block saved in FREE keeps its rich content for PRO. Card pictures load lazily, at the size the card draws them, as the row comes near the screen; the closed callouts' pictures are not fetched.
+
+Reduced motion: the row moves to a card at once instead of gliding, and the card and ring transitions are off.
+
+Without JavaScript: under 540px the row is still shown and scrolls sideways (without Previous / Next); on a wider block the cards are listed under the image in place of the callouts, so every hotspot stays readable.
+
+Accessibility: the row is a list named "Hotspot details"; each card is a group named by its title and announced with its position ("2 of 5"). While the row is displayed the callouts stay closed and markers point to their cards (aria-current on the selected one); on a wider block the row is not displayed at all, so it is neither announced nor reachable with the keyboard. Only one of the two exists at any width. Previous / Next are real buttons, marked aria-disabled at the ends.
+
+Technical notes: render.php prints the row after the last callout, only for blocks with the setting on, from the same content builder as the callouts. A container query on the row draws the 540px line (COMPACT_BELOW in placement.js; change both together). Native CSS scroll snapping, no carousel library. rail.js measures the row on screen for view.js and the editor preview alike, so both reading directions are served. The view script adds one scroll-end listener per rail (a short timer where the browser has no `scrollend`) and no observers, frames or timers while the row is still. If a theme hides the row, the block falls back to the docked callout.
+
+---
+
+## 6c. Linked Legend (FREE)
+
+An optional list of the image's hotspots under the picture: one entry per hotspot, numbered, named by its title. Choosing an entry opens that hotspot; opening a hotspot any other way marks its entry. Available in both editions.
+
+Setting: Presentation > "Linked Legend", off by default (under Mobile Card Rail). A block with it off renders exactly as before.
+
+Show on narrow screens (with the legend on; on by default): turn it off to keep the legend on wider blocks only. While the block is under 540px wide -- the same line where the narrow shape, the Mobile Card Rail and docked callouts take over, measured on the block, not the screen, so a narrow column counts -- the list is not displayed. Its buttons then leave the Tab order and the accessibility tree. Markers, the Mobile Card Rail and hotspot links work as before, and the open hotspot's entry is marked again when the block widens. This is meant for blocks that already have the Mobile Card Rail and need no second list under the image on phones. If the crop then hides hotspots on narrow screens with no rail to reach them, a warning under the toggle names them, and the Image panel's crop note says so too (section 3a). Nothing is switched on for you.
+
+What it lists: exactly the hotspots the page shows (a hotspot needs a title or a description), in the Hotspots panel order, numbered as Number markers count them. Each entry shows the hotspot's title. A hotspot without a title is listed by the first line of its description, cut at a word before 60 characters with an ellipsis; the panel notes how many entries this applies to. Long titles wrap; nothing is cut off. A hotspot with its own marker colour colours its number, and the block's Marker colour colours the rest, so an entry matches its marker.
+
+Layout: under the image, and under the docked callout or the Mobile Card Rail when they show. The entries take as many equal columns as fit (about 13rem each): one column on phones and in narrow columns, several on wide blocks. A full-width block keeps the page's side padding around the list. The list is drawn in the page's own text colour (a hairline frame per entry, a faint wash under the pointer, a firm frame on the open hotspot's entry), so it reads on light and dark pages; the number takes the accent and the preset's marker shape, and the label the preset's title font, case and tracking. There are no further design settings in this version.
+
+Using it:
+
+- Click, tap, Enter or Space on an entry opens its hotspot exactly as its marker does: another open hotspot switches to it, and Smart Addons follow. Choosing the entry of the hotspot that is already open shows it again; it does not close it. Escape, the close button, the marker and (on wide blocks) a click elsewhere close it as before.
+- Focus moves to where the hotspot's content follows: its marker, whose callout comes next for Tab, or with the Mobile Card Rail showing, its card. Escape then returns focus to the marker as always; Escape pressed on an entry closes the hotspot and leaves focus on the entry.
+- When what opens is not on screen, the page is brought to it. On a wide block the page glides until the marker is in view (the whole block when it fits on screen, otherwise the marker with room around it) and the callout opens when the page comes to rest -- so it is placed beside its marker, not against the screen edge. Docked callouts and rail cards open at once and the page glides just enough to show them, with their marker when both fit. Nothing scrolls when the hotspot is already in view. Reduced motion makes these moves instant.
+- Pointing at an entry, or focusing it with the keyboard, highlights its marker on the image (slightly larger, with a soft ring), so the list shows where each hotspot is before anything opens. A tap does not leave a highlight behind.
+- Entries never change the address or add to the browser history.
+
+Markers, cards, links and entries share one open hotspot per block, so they always agree: a marker, a card swipe, Previous / Next, a hotspot link (section 6a), Back and Forward all mark the matching entry, and crossing 540px keeps it marked. Several blocks on a page each keep their own.
+
+Without JavaScript the list is not shown, since every callout is then listed under the image anyway, so there are no buttons that do nothing.
+
+Accessibility: the list is named "Hotspots"; each entry is a button named like a Number marker ("2. Tractor cab") and the open hotspot's entry is marked aria-current, so it is announced as current without extra wording. Entries are ordinary Tab stops after the markers (and the rail), with a visible focus ring; there is no trap. Windows high-contrast mode marks the open entry in Highlight.
+
+In the editor the canvas shows the same list, with the selected hotspot's entry marked; clicking an entry selects that hotspot. Like the rail it is a preview, hidden from assistive technology; the Hotspots panel is the keyboard way to the same choice.
+
+Technical notes: render.php prints the list as the stage's last child, only for blocks with the setting on; each entry is tied to its marker by position (one per shown hotspot, same order), so no IDs are added. The view script opens and closes through the same open() and close() a marker click uses, and marks the entry there. Cost: two pointer listeners per list; while the page glides to a marker before its callout opens, one scroll-end listener (a short timer where the browser has none) and a 1.5 s limit, gone once it rests. No observers, frames or timers while idle. When a marker is not displayed, its entry opens nothing -- the same rule hotspot links follow (linkTarget()) -- except for a marker the image stage crops away, whose callout then docks under the image (section 3a).
+
+---
+
+## 6d. Guided Tour (FREE)
+
+An optional guided presentation: visitors press Start tour and step through the image's hotspots one at a time, back and forth, and finish when they like. Available in both editions.
+
+Setting: Presentation > "Guided Tour", off by default (under Linked Legend). A block with it off renders exactly as before. There is nothing else to set: no autoplay, timing, looping or tour text of its own.
+
+Steps: exactly the hotspots the page shows (a hotspot needs a title or a description), in the Hotspots panel order -- the order Number markers count. To change a hotspot's step, move it up or down in that list. The tour uses each hotspot's own callout or card; it adds no content. The panel says how many steps the tour has.
+
+The bar: under the image, above anything that shows there (a docked callout, the Mobile Card Rail, the Linked Legend), so its buttons stay in place while callouts and cards of different heights come and go.
+
+- At rest: one button, "Start tour", with a play badge in the accent and the number of steps ("6 steps"). The tour never starts by itself -- not on page load, and not when a hotspot link opens a hotspot.
+- Running: "Step 2 of 6" with a progress line, End tour, and round Previous / Next buttons. Previous is shown dimmed on the first step (it does nothing there). On the last step a Finish button in the accent takes the place of Next and End tour.
+- After Finish the button reads "Restart tour"; every start begins at step 1.
+- The bar is drawn in the page's own text colour, like the rail's bar and the legend, so it reads on light and dark pages; the play badge and Finish take the block's accent, ringed in the page colour, and the badge takes the preset's marker shape. Under 400px of block width the progress line is left out, so the bar fits a 320px phone in one row. In a block narrower still (a tight Row or column), the buttons move under "Step 2 of 6" as one group instead of running off the edge, and under 220px Start tour leaves out the step count. A full-width block keeps the page's side padding around it. On an image too tall to fit on the screen with it, the running bar floats over the image as a card (Tall images, below).
+
+What each control does:
+
+- Start tour opens step 1 and moves keyboard focus to Next (to Finish for a one-step tour).
+- Previous / Next open the step before or after. Focus stays on the button, so repeated presses keep moving; arriving on the last step moves focus from Next to Finish.
+- Each step opens its hotspot exactly as its legend entry would: on a wide block its callout beside the marker; on a narrow block the docked card under the image; with the Mobile Card Rail showing, its card in the row. Smart Addons follow (in PRO the spotlight glides and the connector draws, and rich callouts show in full).
+- When the step is not on screen the page is brought to it -- the whole block when it fits on screen, otherwise the marker with room around it, together with the bar whenever both fit -- and an anchored callout opens once the page comes to rest, beside its marker. Nothing scrolls when the step is already in view. Docked callouts and cards open at once and the page glides just enough to show them (with the bar when the marker does not fit). Reduced motion makes every move instant.
+- Finish and End tour close the open hotspot, stop the tour and move focus back to the Start tour button.
+- An anchored callout is placed so that it stays above the bar wherever it can, so it never covers Next.
+
+During a tour, everything still works as usual, and there is one open hotspot per block:
+
+- Choosing a marker, a legend entry or a card (swipe, tap, the arrow keys), or following a hotspot link, opens that hotspot and moves the tour to its step ("Step 4 of 6"), so the bar, the legend and the rail always agree.
+- Closing the open hotspot (its close button, Escape, the marker again, or on a wide block a click elsewhere) does not end the tour; the bar stays on its step and Next carries on from there.
+- Escape pressed on the bar closes the open hotspot first and keeps focus on the bar; pressed again with nothing open, it ends the tour.
+- A press on the bar never closes the open callout.
+- With the Mobile Card Rail showing, the rail's own counter and Previous / Next step aside while the tour runs, so only one set of controls shows; swiping still works and moves the tour. They return when the tour ends.
+- Crossing 540px (rotating a phone, resizing) keeps the tour on its step; the open hotspot moves between callout and card as usual.
+- Several blocks on a page each have their own tour.
+
+Cropped hotspots (Cover, section 3a): a step whose marker the crop hides still opens -- its callout docks under the image, as from the legend or a link, or with the Mobile Card Rail its card is selected. The tour itself never pans or zooms the image (with Focus Camera on in PRO the camera does, see below), and stored positions, the focal point, the aspect ratio and the legend and rail settings are never changed. The Image panel's crop note counts the tour as a way to reach those hotspots.
+
+Without JavaScript the bar is not shown, so there are no buttons that do nothing; every callout is listed under the image as before.
+
+Accessibility: the bar is a group named "Guided tour". Its controls are real buttons with visible focus rings, in a logical Tab order after the markers (End tour, Previous, Next or Finish); Previous and Next are named "Previous step" / "Next step", and Previous is marked aria-disabled on the first step rather than removed, so focus never gets lost. "Step 2 of 6" is plain text on the bar. A polite live region says "Step 2 of 6: Tractor cab" (the step and its title) when the visitor moves with Start tour, Previous or Next, and "Tour complete." after Finish -- nothing is announced for other changes. Focus is never moved off the bar by a step and never moved to anything that is not displayed. A floating bar (Tall images, below) never hides keyboard focus: a marker or callout control that takes focus under it is scrolled clear of it. Windows high-contrast mode draws the controls in system colours, and outlines a floating bar. Right-to-left pages mirror the arrows and the play badge, and the bar follows the reading direction.
+
+In the editor the canvas shows the bar: Start tour while no shown hotspot is selected, otherwise the selected hotspot's step with its controls, so the author sees the order. Clicking Start tour, Previous / Next selects those hotspots; End tour and Finish clear the selection. Like the legend it is a preview, hidden from assistive technology.
+
+Focus Camera (PRO, section 5d): with both on, every step is framed by the camera -- the photograph glides in to the step's hotspot and on to the next one with Previous / Next, cropped steps open beside their markers, and Finish or End tour glide back to the whole image. Starting a tour while the camera frames a hotspot glides straight on to step 1. Reduced motion shows each step's view at once. Everything above -- steps, controls, focus, Escape, links, the legend and the rail -- works the same. Section 5d has the details.
+
+Tall images: when the image and the bar under it can never be on the screen together (a portrait photo, a tall Cover shape, a short laptop or landscape phone screen), the bar floats while the tour runs. Whenever its own place under the image is below the screen, it rides at the foot of the screen, over the image, as a card in the block's callout style (the preset's, or the Callout style colours), so End tour, Previous, Next and Finish are always at hand for a mouse, a finger or the keyboard, wherever a step takes the page. It stays inside the block -- it never covers anything above or below the block -- and settles back into its own place under the image as the page reaches it. Where the KineticHub Scroll to Top button sits at that corner of the screen, the bar floats just above it rather than under it, so a tap meant for Next does not land on the button; another fixed control at the foot of the screen (a chat or cookie button) is cleared the same way when the site sets a bottom scroll padding (scroll-padding-bottom on the page). The page is never scrolled just to show the bar: what each step shows (its marker, its callout and, with Focus Camera, the camera's framing) is kept clear of the floating bar like the edge of the screen, and a callout never opens under it. When the tour ends the bar returns to its place and its usual look. Blocks that fit on the screen with their bar, and blocks under 540px wide (where each step's card shows under the bar and the tour keeps the bar in view with it), never float and behave exactly as before.
+
+Annotated Mode (PRO, section 6e): steps open their hotspots as usual; the open step's label and leader are marked. The bar sits under the image, which is narrower beside its labels.
+
+Technical notes: one block attribute, `tour` (boolean, default false), adds the root class kh-hs-guided-tour and the bar (kinetichub_hs_tour() in render.php, printed after the last callout). All of the bar's words are printed by the server, the script's own as templates on the bar (data-kh-hs-step, -step-title, -done, -again), so the view script needs no translations. The view script keeps only the step index and whether the tour runs; a step opens through chooseEntry(), the legend's path, with focus left on the bar, and open() moves the tour to whatever hotspot opens. placeCallout() takes an optional floor, the bar's top, which it treats like the screen's bottom edge (and as the bottom of the part of the image a callout may slide along); without it placement is unchanged. Tall images: showStep() first calls floatTour(), which -- on a block that is not compact, when the bar's bottom less the image's top exceeds viewBounds()' height -- adds the root class is-tour-floating until endTour() (or a compact width) and writes --kh-hs-tour-below (the page's scroll-padding-bottom; at each step, when the box of the KineticHub Scroll to Top button, #khstt, meets the band the floating bar takes, how far up from the screen's bottom that box reaches instead -- one rect read, the box being the same in every reveal state) and --kh-hs-tour-dock (how far up from the screen's bottom the floating bar reaches) on the root. The stylesheet makes the bar `position: sticky; bottom` inside the stage, so it never leaves the block, with the callout card's surface; its padding is given back by its margins, so its row keeps its height. While it floats, viewBounds() ends above it, so chooseAnchored(), showWithMarker(), cameraCenter() and cameraLanding() keep what a step shows clear of it, and markers and callout controls carry a matching scroll-margin-bottom so focus moved to one under the bar scrolls it clear. Cost: no listener of its own (the block's click and key listeners handle the bar), no observers, frames or timers; while the page glides to a step, the legend's scroll-end wait.
+
+---
+
+## 6e. Annotated Mode (PRO)
+
+An annotated presentation: every hotspot is labelled beside the image with its number and title, and a fine leader line joins each label to its marker. Labels stay on screen; nothing has to be hovered or opened to read them.
+
+Setting: Presentation > "Annotated Mode", off by default (under Guided Tour). A block with it off renders exactly as before. There is nothing else to set.
+
+What it shows:
+
+- Each hotspot the page shows (a title or a description) gets a label in a column beside the image, on the side its marker is on: a marker in the left half of the image is labelled on the left, one in the right half on the right. A column opens only for a side that has labels, so with every hotspot on one side the image keeps the rest of the width.
+- A label says what the hotspot's Linked Legend entry says (section 6c): its number and its title, or for an untitled hotspot the start of its description, wrapped to at most three lines (the callout has the whole text).
+- Every marker shows its number, so a marker and its label match. The block's marker style and each hotspot's own style are kept and come back when Annotated Mode is turned off; while it is on, the Markers panel's style controls are unavailable and say why. Marker colour, size, active state and preset work as before.
+- Labels run down each side in the order of their markers down the image, each level with its marker where there is room; labels that would touch are moved apart, as little as possible, and always stay beside the image.
+- A leader runs level from its marker to the image's edge, across the gap to its label, and level again into the label, so lines never cross one another. Two markers at the same height on one side share part of a line, and a line may pass under another marker on its way to the edge.
+- The labels sit on the page, like the legend, in the page's own text colour; the number takes the marker's colour. The lines take the marker's colour over a soft edge in its contrast colour, so they read on the photograph and on light and dark pages.
+- A hotspot whose marker a Cover crop hides on wider screens (section 3a) has no label there; its legend entry, card or link still opens it.
+
+Using it: a click or tap on a label is a click on its marker -- it opens the hotspot (or closes it when it is open), switches from another one directly, and moves keyboard focus to the marker, so Tab goes on into the callout. The open hotspot's label and line are marked, whichever way it was opened (marker, label, legend entry, card, tour step or link). Everything else works as before: callouts, Escape, the legend, the rail, the tour, hotspot links, Smart Addons and rich callouts.
+
+When there is no room: labels need width, so they show only while the block is at least 640px wide, or 880px when there are hotspots on both sides -- in practice a Wide or Full width block, or a content column with every hotspot on one side. The block's width decides, not the screen's, so a narrow column counts as narrow. They also need height: when the labels of a side cannot all fit beside the image (many hotspots on one side of a short image), the columns close. In both cases visitors see the numbered markers, with the Linked Legend under the image and, under 540px, the Mobile Card Rail when those are on; that is why the panel suggests turning one of them on. Phones and narrow columns always get this presentation. The panel says when the canvas is too narrow for labels or they do not fit, and what gives them room (a taller image shape, a wider block, fewer hotspots on one side).
+
+Focus Camera: the two never run together. While Annotated Mode is on, Focus Camera is not used (it would move the markers away from their labels); its toggle in Smart Addons is unavailable with a note saying why, its setting is kept, and it works again once Annotated Mode is turned off. Reactive Spotlight, which the camera pauses, works with Annotated Mode.
+
+Without JavaScript there are no labels or columns: every callout is listed under the image as before, and the markers are numbered.
+
+Accessibility: the labels repeat what each marker is called ("3. Rotary mower"), so they are hidden from assistive technology and are not Tab stops; the marker stays the hotspot's one control, announced with its number and title. No interaction depends on hover. Windows high-contrast mode draws the lines in the text colour and outlines the open hotspot's label in Highlight. Right-to-left pages keep each label on the side of its marker, and a title follows its own reading direction.
+
+Edition behaviour: PRO only. FREE neither offers the setting nor changes the markers, and keeps the stored setting through edits, so PRO finds it again.
+
+In the editor the canvas shows the labels and lines as the page does, at the canvas's width, with the selected hotspot's label marked; clicking a label selects that hotspot.
+
+Technical notes: one block attribute, `annotated` (boolean, default false, declared for both editions). render.php (kinetichub_hs_annotations()) adds kh-hs-annotated and kh-hs-ann-left / kh-hs-ann-right for the sides with labels, writes the image's width (--kh-hs-iw) on the block, prints the markers as Number markers and, right after the image, one SVG with a leader (two paths) per label and a column per side; labels and leaders carry data-kh-hs-ann, the marker's position. resolveAnnotations() in hotspot-model.js is its twin. style.scss ANNOTATED MODE makes the block the size container (under the stage's container name, so every 540px query keeps measuring the block, as the view script does) and opens a column as padding on the stage, so markers, callouts and the connector, placed in the image's grid cell, follow the narrower image unchanged; the column's width is clamp(10.5rem, 22% of the block, 15rem), a 36px lane between labels and image included. annotate.js holds the layout, shared by the page and the editor: per side, labels in marker order, placed by stackLabels() (each wants to sit level with its marker; overlapping ones are moved as a group to the mean of where they want to be, inside the image's height), and leaderPath(). The view script runs it at the frame after the block's ResizeObserver reports a size, and once fonts have loaded -- not inside the observer's report, where opening the columns to measure them would itself count as a resize; it adds is-ann-ready once placed, and is-ann-off when a side does not fit. Cost: no listener, observer or timer of its own; one frame per resize; nothing while idle.
+
+---
+
+## 7. Accessibility
+
+- Markers are buttons with names (their titles), aria-expanded and aria-controls. While a Mobile Card Rail is displayed they control their cards and mark the selected one with aria-current instead (section 6b).
+- Each callout follows its marker in the page, so Tab moves from a marker into its open callout.
+- Closed callouts are hidden from the keyboard and from assistive technology.
+- Focus rings are visible on light and dark photographs; Windows high-contrast mode is supported.
+- Callouts are not dialogs: there is no focus trap.
+- A hotspot link moves focus to its marker once the callout is open, so it is announced once, with its name and expanded state. Focus is never moved to a marker that is not displayed, and on arrival only while nothing else on the page has focus yet.
+- Linked Legend entries are buttons named "N. title"; the open hotspot's entry carries aria-current, and choosing one moves focus to the hotspot's marker or card (section 6c).
+- With the Linked Legend's Show on narrow screens off, the list is display: none under 540px (not focusable, not announced). Closing a cropped hotspot there cannot return focus to its hidden entry, so, as on a block without a legend, focus is not moved to it.
+- Compact markers on narrow screens keep the 44px touch area and the focus ring around the smaller face.
+- A callout's close button sits at the reading end, using logical CSS. Right-to-left content on a left-to-right site keeps it clear of the title, as on a right-to-left site.
+- A marker cropped away by Cover is display: none -- not focusable, not announced. Opened from its legend entry or a link, its callout docks under the image and takes focus itself (it is a named group); closing returns focus to the entry (section 3a).
+- The Guided Tour bar is a group of real buttons; a step never moves focus off the bar, a polite live region names the step the visitor moved to, and Finish / End tour return focus to Start tour (section 6d).
+- Marker labels (section 4a) are inside their marker buttons and hidden from assistive technology; the marker's name starts with the words its label shows (label in name), then its subtitle and its title where that says something else: "Gate B, Level 2: Departures hall", or "2. Gate B, Level 2: Departures hall" on a Number marker. Its callout and card keep their own names.
+- Icon markers' symbols are decorative (inside the hidden face); a marker is named by its title as before.
+- Annotated Mode (PRO, section 6e): its labels and leader lines are hidden from assistive technology and are not Tab stops -- each repeats its marker's name, and the marker stays the one control. A label's click moves focus to its marker.
+- Focus Camera (PRO, section 5d): markers the camera's view leaves outside the image are hidden from everyone -- not shown, not clickable, not reached with Tab, not announced -- until the view returns; the legend, the rail, the tour and Escape stay the ways to them. Focus is never left on a marker that is being hidden (it moves to the open hotspot), and is never returned to one that is hidden. Opening a hotspot keeps focus on its marker; Escape closes it, the image returns, and focus goes back to the marker (to its legend entry for a hotspot the crop hides). Focus moving to a marker the camera brought out of the crop keeps the view. The movement itself is not announced.
+
+---
+
+## 8. Not in this version
+
+Separate desktop/mobile positions and a docked information panel are planned as later additions. The Guided Tour has no autoplay, timing, looping or transition presets; with Focus Camera on it uses the camera's own movement, with no per-step zoom, pacing or camera paths. The Focus Camera has no presets, easing or zoom choices, paths, gestures or pinch-to-zoom, and the editor canvas does not preview it. A connector for docked (narrow-block) callouts is not drawn. Annotated Mode has no label positions, sides, styles or widths to set, no icon markers or location labels, and no per-hotspot override of where a label goes; labels never sit on the image itself. Rich callouts deliberately have no galleries, video, multiple images, arbitrary blocks or per-callout typography controls. Icon markers use the twelve built-in icons only: no icon library, uploaded or pasted SVG. Marker labels have one block-wide style, no per-hotspot style, side or width, and are not shown under 540px. Block versus hotspot settings have no "reset every hotspot" action.
+
+---
+
+## 9. Developer notes: geometry, the internal open/close API and deep links
+
+The geometry below is what the Image stage (section 3a) is drawn with. The open/close API is what deep links (section 6a) are built on.
+
+- geometry.js holds the pure image geometry: aspect ratios, the image plane for natural / cover / contain with a focal point, image-to-frame projection and its inverse, the visible part of the image, and off-crop detection. Its header documents the coordinate spaces and formulas. render.php has twins (kinetichub_hs_aspect_ratio, _image_plane, _image_to_frame, _is_off_crop), computed in the same order so both sides agree bit for bit. For a Natural block projection is an exact identity.
+- Image stage: kinetichub_hs_stage() (render.php) and resolveStage() (hotspot-model.js) turn the four attributes (imageFit, stageRatio, stageRatioNarrow, focalPoint) into a kh-hs-fit-cover / -contain class, custom properties on the stage (--kh-hs-ir image shape, --kh-hs-iw image width -- the stage's contain-intrinsic-inline-size, so a staged block in a shrink-to-fit container sizes like a Natural one --, --kh-hs-ratio and --kh-hs-ratio-n frame shapes, --kh-hs-focal-x/-y) and the two planes. style.scss (IMAGE STAGE) draws the same maths in CSS: the <img> box is the image plane (no object-fit), markers and callouts are projected onto it through --kh-hs-fx/-fy, and a container query on the stage switches to the narrow shape under 540px. No script runs for it. Natural blocks get no class, no property and no marker class, and the projected properties fall back to the stored percentages, so their output and layout are unchanged.
+- Narrow blocks: legendNarrow (boolean, default true) and markerSizeNarrow ('auto' or unset) add kh-hs-legend-wide and kh-hs-markers-compact to the root, only when set (render.php and resolveDesign()). style.scss NARROW BLOCKS hides the legend and caps --kh-hs-size on the markers inside the stage's 540px container query. A Natural block using either makes its stage that container too, writing --kh-hs-iw (the image width) as its contain-intrinsic-inline-size, so in a shrink-to-fit container it sizes exactly as before. The view script returns focus only to a legend entry that is displayed.
+- Image sizes: kinetichub_hs_plane_sizes() (render.php) rewrites the main image's sizes for a staged block from the two planes' widths (section 3a). It only replaces core's own value, "(max-width: Wpx) 100vw, Wpx", optionally after "auto, ", and leaves anything else untouched. There is no editor twin, because the editor shows the stored URL. Loading attributes are core's (wp_get_attachment_image() plus wp_filter_content_tags()).
+- Crop: the server marks each marker is-off-crop (wide shape) and/or is-off-crop-narrow; the stylesheet hides it in that shape and docks its callout. Ratios make the crop width-independent, which is why the server can decide it. The view script treats such a marker as docked (isCropped()), and linkTarget() returns the image (or, while railing, the rail) for it.
+- Stored coordinates are unchanged: percentages of the whole natural image, physical (never flipped in RTL).
+- Callouts and the connector are placed from the open marker's measured centre on screen (markerAnchor() in placement.js), not from its stored percentages, so they follow a marker wherever it is drawn. While the marker sits where its percentages say, the exact percentage point is used, so placement is unchanged to the pixel.
+- The editor's add and drag maths go through the same projection with the natural plane, so they also compute exactly what they did.
+- The view script can open and close a hotspot by its stored ID (data-kh-hs-id), never by DOM ID, through the same code a click uses. No control or global exposes it; deep links (section 6a) are its only caller. Linked Legend entries (section 6c) call the same open() and close() directly, by position, and so does the Guided Tour (section 6d), through the legend's chooseEntry() with focus kept on its bar.
+- Selection is one state per block (`current`), set only by open() and cleared only by close(). Markers, cards, legend entries, links, tour steps and (PRO) Annotated Mode labels all go through them, and the tour follows open() rather than keeping a selection of its own. Anything that must react to the selected hotspot belongs there; the Focus Camera does (below).
+- Focus Camera (PRO): one attribute, `focusCamera` (boolean, default false, declared for both editions), adds kh-hs-camera; render.php then prints no Spotlight. camera.js holds the maths (pure, on geometry.js): the camera is a similarity in frame percent, q' = z * q + t, so the camera applied to the plane is another plane and every geometry.js function applies to it; the target t is clamped per axis so the zoomed plane keeps covering the frame (centred along an axis it does not cover), and the zoom is capped by the largest srcset candidate. view.js aims it from open() and sends it home from close() before focus returns -- `camera.marker` is only what it frames, never a selection. open() aims it before the new callout is shown: shown first, the callout is drawn at its marker as the outgoing camera draws it -- after a zoom on another hotspot, far outside the frame and the page -- and that overflow widens a phone's layout viewport (innerWidth / innerHeight) just as frameCamera() measures the screen, which framed hotspots too low on landscape phones. moveCamera() returns whether it moved focus off a marker it hid; open() gives that focus to the hotspot's content again once the callout is shown, so a docked callout can take it. Per change it writes --kh-hs-cam-z/-x/-y (the target), --kh-hs-cam-w/-h (the frame's laid-out size) on the stage and, per shape, each marker's resting point (--kh-hs-cam-rx/-ry); style.scss FOCUS CAMERA turns them into the <img>'s individual translate and scale and each marker's translate in px, with transitions on those properties only while is-cam-moving. Every move's values are kept a hair (1e-4) apart from the last so that all transitions restart together. Markers out of the view get is-cam-out (visibility hidden, parked at their resting point); cropped markers it frames get is-cam-shown. placeCallout() takes an optional `at` point, the camera's target for the marker, so the callout is placed where the marker will stop. Cost: no listener, observer or frame loop of its own -- the block's ResizeObserver reports sizes -- and one timer while it moves. No will-change, so the photo is sharp at rest.
+- Guided Tour + Focus Camera: the tour adds no camera state. A step opens through chooseEntry() and open(), which aims the camera at `current` like any other opening, so the tour index, `current`, `camera.marker`, the legend entry and the rail card cannot disagree; a newer step retargets the camera through the same token and mid-move read-back (cameraNow()) as any quick second choice. The only tour-specific camera code is cameraLanding(): while a tour runs, chooseAnchored() and showWithMarker() judge whether the page must move from where the camera will show the marker (cameraAim(), the same maths frameCamera() uses), not from where the marker is drawn on its way, and the glide-then-open path checks that same point once the page rests. Outside a tour those paths are unchanged. moveCamera() also treats a marker still waiting unseen at the end of an abandoned move (is-cam-wait) as parked, so a quick Next never lets it glide in from the wrong place. While the camera is away from home (is-cam-on) the stage has overflow-anchor: none: Firefox otherwise picked the moving photo as the page's scroll anchor and scrolled the page after it, so a step on a photo that fills the screen glided off it (Chrome leaves the page still). Anchoring works as before at home and for everything outside the stage.
+- Deep links: deep-link.js holds the fragment format and the resolution rules, shared by view.js (which resolves against the page) and the editor's Copy hotspot link (which runs the same rules over the post's blocks before offering a link). The rules: a fragment the browser itself scrolls to (an element ID, a named <a>, "top") is left alone; a scoped link needs its anchor on exactly one element of the page, an Image Hotspot block, with exactly one marker carrying the ID; an unscoped link needs exactly one marker on the page carrying the ID. A hotspot's DOM IDs come from wp_unique_id() and are never part of a link.
+- Following a link: resolve, scroll instantly into view, wait for loading fonts and two frames (layout and the compact-layout measurement settle), align again, then open through openHotspot() only if the marker is on screen, and focus it. An anchored callout is placed against the visible viewport, so it is never opened for a marker off screen. A wheel, touch, press or key from the visitor meanwhile stops all further scrolling. The view script's linkTarget() is the one place that decides what a link shows, so a hotspot without a visible marker can later be given another representation there.
+- Cost: one hashchange and one click listener per page (the click listener only acts on a link to the fragment already in the address), plus four passive input listeners while a link is being followed. No frames, timers or requests while idle; no history entries.

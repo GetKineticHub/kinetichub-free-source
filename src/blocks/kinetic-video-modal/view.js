@@ -131,7 +131,8 @@
         }
 
         if (url.includes('youtube.com') || url.includes('youtu.be')) {
-            const ytId = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i)?.[1];
+            // shorts/ID is a YouTube Shorts link; the ID embeds like any other video.
+            const ytId = url.match(/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i)?.[1];
             if (ytId) {
                 src = `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&modestbranding=1&playsinline=1`;
                 if (autoplay) src += '&autoplay=1';
@@ -157,6 +158,8 @@
 
         return { src, isIframe };
     };
+
+    
 
     /**
      * Initialize a single video modal block
@@ -208,6 +211,8 @@
         }
 
         if (!triggerZone) return;
+
+        
 
         // ========================================
         // EXTRACT DATA ATTRIBUTES
@@ -326,11 +331,17 @@
             // setting and must not silently mute a remote embed.
             const parsed = parseVideoUrl(rawUrl, startSec, isAutoplay, isLoop, isAutoplay);
             if (!parsed.src) {
-                console.error('Kinetic Video Modal: Invalid or unsupported video URL');
+                console.warn('Kinetic Video Modal: Invalid or unsupported video URL');
                 return;
             }
 
-            originalFocus = document.activeElement;
+            // Focus returns to the control that opened the dialog. Safari does not
+            // focus a button when it is clicked, so activeElement can still be <body>
+            // (or whatever had focus before): the play button is the target then.
+            const activeEl = triggerZone.ownerDocument.activeElement;
+            originalFocus = triggerZone.contains(activeEl) ? activeEl : playBtn;
+
+            
 
             const dialogOverlay = document.createElement('div');
             dialogOverlay.className = `kh-vm-dialog-overlay bd-${triggerZone.getAttribute('data-backdrop')} kh-vm-modal-${triggerZone.getAttribute('data-entrance')}`;
@@ -391,6 +402,14 @@
                         // and the embed's navigation begins on the next one. If the modal
                         // was closed in between, the embed is never loaded at all.
                         requestAnimationFrame(() => {
+                            // Focus moves into the dialog only now. Until .is-open has
+                            // applied for a frame the overlay is still visibility:
+                            // hidden, and a hidden element cannot take focus: the old
+                            // call at open time left focus on the play button, so the
+                            // first Tab went to the page behind the dialog.
+                            if (!isClosing && document.body.contains(dialogOverlay)) {
+                                contentWrap.focus({ preventScroll: true });
+                            }
                             const deferred = mediaEl && mediaEl._khVmDeferredIframe;
                             if (!isClosing && deferred && document.body.contains(mediaEl)) {
                                 mediaEl._khVmDeferredIframe = null;
@@ -400,8 +419,6 @@
                     }
                 });
             });
-
-            contentWrap.focus({ preventScroll: true });
 
             /**
              * Focus trap and keyboard controls
@@ -437,8 +454,16 @@
                 }
                 dialogOverlay.removeEventListener('transitionend', onCloseTransitionEnd);
                 if (document.body.contains(dialogOverlay)) document.body.removeChild(dialogOverlay);
+                // Removing a <video> pauses it, but the browser may keep buffering a
+                // file the preload observer switched to "auto". Dropping the source
+                // and reloading aborts that download and releases the decoder.
+                if (mediaEl.tagName === 'VIDEO' && mediaEl.hasAttribute('src')) {
+                    mediaEl.removeAttribute('src');
+                    mediaEl.load();
+                }
                 if (activeDialog === dialogOverlay) activeDialog = null;
                 if (originalFocus && typeof originalFocus.focus === 'function') originalFocus.focus();
+                
             };
 
             /**
@@ -452,6 +477,12 @@
             const closeModal = () => {
                 if (isClosing) return;
                 isClosing = true;
+
+                // Silence a self-hosted video as soon as closing starts; its picture
+                // stays for the fade-out and finalizeClose releases the file.
+                if (mediaEl.tagName === 'VIDEO') {
+                    mediaEl.pause();
+                }
 
                 dialogOverlay.classList.remove('is-open');
                 document.removeEventListener('keydown', trapFocus);
@@ -495,26 +526,45 @@
             // local <video> element, not a YouTube/Vimeo embed.
             const parsed = parseVideoUrl(rawUrl, startSec, true, isLoop, false);
             if (!parsed.src) {
-                console.error('Kinetic Video Modal: Invalid or unsupported video URL');
+                console.warn('Kinetic Video Modal: Invalid or unsupported video URL');
                 return;
             }
+
+            
 
             const mediaEl = buildVideoElement(parsed, 'auto'); // Force preload for inline
             mediaEl.classList.add('kh-vm-inline-frame');
 
             const previewLayer = container.querySelector('.kh-vm-preview-layer');
-            
+            // The play button is about to be hidden. If it had focus, focus would
+            // drop to <body>, so it moves on to the player that takes its place.
+            const hadFocus = triggerZone.contains(triggerZone.ownerDocument.activeElement);
+
             triggerZone.style.pointerEvents = 'none';
             triggerZone.setAttribute('aria-hidden', 'true');
             
             container.appendChild(mediaEl);
             previewLayer.classList.add('is-inline-hidden');
-            
+
+            if (hadFocus) {
+                const focusTarget = mediaEl.tagName === 'VIDEO' ? mediaEl : mediaEl.querySelector('iframe');
+                if (focusTarget) {
+                    focusTarget.focus({ preventScroll: true });
+                }
+            }
+
             // Auto-play for native video with fallback muting
             if (mediaEl.tagName === 'VIDEO') {
-                mediaEl.play().catch(() => { 
-                    mediaEl.muted = true; 
-                    mediaEl.play(); 
+                mediaEl.play().catch(() => {
+                    mediaEl.muted = true;
+                    // A file the browser cannot play at all (NotSupportedError) or a
+                    // refused autoplay rejects this retry too. The player and its
+                    // native controls stay in place either way, so nothing is left
+                    // to do but keep the rejection out of the console.
+                    const retry = mediaEl.play();
+                    if (retry && typeof retry.catch === 'function') {
+                        retry.catch(() => {});
+                    }
                 });
             }
         };

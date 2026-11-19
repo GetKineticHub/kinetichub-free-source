@@ -1,0 +1,67 @@
+{
+    "apiVersion": 3,
+    "name": "kinetichub/image-hotspot",
+    "version": "1.3.0",
+    "title": "Kinetic Image Hotspot",
+    "category": "kinetic-suite",
+    "icon": "location",
+    "description": "An image with positioned markers that open accessible information callouts, for product features, diagrams, interiors and visual stories.",
+    "keywords": ["hotspot", "image map", "annotated image", "callout", "tooltip", "product tour", "markers"],
+    "attributes": {
+        "image": { "type": "object" },
+        "hotspots": { "type": "array", "default": [], "items": { "type": "object" } },
+
+        "imageFit": { "type": "string", "default": "natural" },
+        "stageRatio": { "type": "string", "default": "16:9" },
+        "stageRatioNarrow": { "type": "string", "default": "" },
+        "focalPoint": { "type": "object" },
+
+        "preset": { "type": "string", "default": "clean-editorial" },
+        "calloutWidth": { "type": "string", "default": "standard" },
+        "cardRail": { "type": "boolean", "default": false },
+        "legend": { "type": "boolean", "default": false },
+        "legendNarrow": { "type": "boolean", "default": true },
+        "tour": { "type": "boolean", "default": false },
+        "annotated": { "type": "boolean", "default": false },
+
+        "markerStyle": { "type": "string" },
+        "markerColor": { "type": "string" },
+        "markerIcon": { "type": "string" },
+        "labelStyle": { "type": "string" },
+        "markerSize": { "type": "string", "default": "medium" },
+        "markerSizeNarrow": { "type": "string" },
+        "activeStyle": { "type": "string" },
+
+        "activeFocus": { "type": "boolean", "default": false },
+        "focusSoften": { "type": "boolean", "default": true },
+        "discoveryPulse": { "type": "boolean", "default": false },
+        "discoveryIntensity": { "type": "string", "default": "subtle" },
+        "spotlight": { "type": "boolean", "default": false },
+        "spotlightSize": { "type": "string", "default": "medium" },
+        "spotlightStrength": { "type": "string", "default": "balanced" },
+        "connector": { "type": "boolean", "default": false },
+        "connectorStyle": { "type": "string", "default": "solid" },
+        "connectorColor": { "type": "string" },
+        "focusCamera": { "type": "boolean", "default": false },
+
+        "calloutBgColor": { "type": "string" },
+        "calloutTextColor": { "type": "string" },
+        "calloutTitleColor": { "type": "string" },
+        "calloutAccentColor": { "type": "string" },
+        "calloutBorderColor": { "type": "string" },
+        "calloutRadius": { "type": "number" },
+        "calloutLayout": { "type": "string" },
+        "ctaStyle": { "type": "string" }
+    },
+    "supports": {
+        "align": ["wide", "full"],
+        "anchor": true,
+        "html": false,
+        "spacing": { "margin": true, "padding": true }
+    },
+    "textdomain": "kinetichub",
+    "editorScript": "file:./index.js",
+    "style": "file:./index.css",
+    "editorStyle": "file:./index.css",
+    "render": "file:./render.php"
+}

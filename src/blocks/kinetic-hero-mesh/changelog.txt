@@ -1,5 +1,5 @@
 Block Name: Kinetic Hero Mesh
-Version: 1.0.13
+Version: 1.3.0
 
 ### Added
 - Initial release of Kinetic Hero Mesh.
@@ -45,3 +45,8 @@ Version: 1.0.13
 - Fixed classic background grain animation visibility.
 - Fixed dynamic content output for nested blocks inside the hero container.
 - Fixed lazy initialization behavior for dynamically loaded hero sections.
+
+### 1.3.0
+
+### Fixed
+- Editing a post in the FREE editor no longer drops the block's PRO-only settings. FREE keeps them for data retention only.

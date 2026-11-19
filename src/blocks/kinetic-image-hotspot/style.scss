@@ -1,0 +1,2597 @@
+/**
+ * Kinetic Image Hotspot - Stylesheet
+ *
+ * Every selector is scoped to .kh-hs, so nothing here reaches another block
+ * or the theme.
+ *
+ * Geometry: .kh-hs-stage is a one-column grid. Row 1 is the image; markers
+ * and anchored callouts are absolutely placed in that same grid area, so
+ * their `inset` percentages measure the image box whatever size the block
+ * is. Row 2 is where a compact (narrow block) callout docks, in the normal
+ * flow under the image. Every row-1 item names all four lines
+ * (1 / 1 / 2 / 2): for an absolutely positioned grid child an `auto` end
+ * line is the container's own edge, so `1 / 1` alone would stretch the
+ * markers' frame over the docked card and push them down the picture.
+ *
+ * PICTURE COORDINATES are physical on purpose: a hotspot 30% from the left
+ * of a photograph is there in a right-to-left page too. The generated RTL
+ * stylesheet swaps `left` for `right` and flips one-sided margins, and the
+ * build strips every comment, so no rtl:ignore directive survives to stop
+ * it. Positions therefore use only forms it leaves alone -- the `inset`
+ * shorthand, a symmetric margin, translate() of custom properties, and the
+ * individual `translate` / `scale` properties -- and the two stylesheets
+ * carry them unchanged. For the same reason the link arrow is mirrored with
+ * [dir="rtl"] here rather than by the generator.
+ *
+ * Presets are token blocks: the base .kh-hs block below is Clean Editorial,
+ * and each other preset overrides tokens only. Tokens that follow a marker's
+ * own colour (--kh-hs-accent can be set per marker) are defined on the
+ * marker, so they re-resolve there.
+ *
+ * Callout style overrides (Callout style panel) arrive as --kh-hs-c-*
+ * custom properties on the stage, and only when the author set them. No
+ * rule here ever declares one; each is read where it is used, with the
+ * preset's token as the fallback -- var(--kh-hs-c-bg, var(--kh-hs-card-bg))
+ * -- so an unset override computes exactly the preset's value. Where a
+ * preset draws a part from its text colour (Clean Editorial's and Dark
+ * Glass's link) that part follows a Text override; where it draws it from
+ * its accent (Product Features, Technical, Cinematic Glass) it does not.
+ *
+ * Motion: the Pulse ring is the only repeating animation, transform and
+ * opacity only, and it stops on an open marker. The callout entrance is one
+ * short animation. Smart Addons never loop: each runs once per change of
+ * state. Reduced motion removes every animation and transition, leaving the
+ * end states.
+ */
+
+/* ==========================================================================
+   TOKENS -- Clean Editorial is the base
+   ========================================================================== */
+.kh-hs {
+    --kh-hs-accent: #111827;
+    --kh-hs-on-accent: #fff;
+    --kh-hs-size: 34px;
+    --kh-hs-callout-w: 300px;
+    --kh-hs-media-radius: 4px;
+
+    // Marker surfaces.
+    --kh-hs-disc: rgba(255, 255, 255, 0.96);
+    --kh-hs-line: #fff;
+    --kh-hs-marker-radius: 50%;
+    --kh-hs-marker-shadow: 0 0 0 1px rgba(15, 23, 42, 0.16), 0 3px 10px rgba(15, 23, 42, 0.35);
+    --kh-hs-marker-blur: none;
+
+    // Callout card.
+    --kh-hs-card-bg: #fff;
+    --kh-hs-card-fg: #111827;
+    --kh-hs-card-muted: #4b5563;
+    --kh-hs-card-line: rgba(17, 24, 39, 0.09);
+    --kh-hs-card-radius: 10px;
+    --kh-hs-card-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.45), 0 2px 8px rgba(15, 23, 42, 0.08);
+    --kh-hs-card-blur: none;
+    --kh-hs-card-pad: 18px 20px;
+    --kh-hs-title-font: inherit;
+    --kh-hs-title-size: 1.0625rem;
+    --kh-hs-title-weight: 600;
+    --kh-hs-title-case: none;
+    --kh-hs-title-tracking: -0.005em;
+    --kh-hs-text-size: 0.9375rem;
+    --kh-hs-link: var(--kh-hs-card-fg);
+    --kh-hs-link-decoration: underline;
+    --kh-hs-index-display: none;
+    --kh-hs-index-color: var(--kh-hs-card-muted);
+    --kh-hs-index-bg: transparent;
+    --kh-hs-close-hover: rgba(17, 24, 39, 0.06);
+
+    
+
+    position: relative;
+    box-sizing: border-box;
+}
+
+.kh-hs *,
+.kh-hs *::before,
+.kh-hs *::after {
+    box-sizing: border-box;
+}
+
+/* Marker size and callout width. */
+.kh-hs-size-small {
+    --kh-hs-size: 26px;
+}
+
+.kh-hs-size-large {
+    --kh-hs-size: 42px;
+}
+
+.kh-hs-callout-narrow {
+    --kh-hs-callout-w: 240px;
+
+    
+}
+
+.kh-hs-callout-wide {
+    --kh-hs-callout-w: 380px;
+
+    
+}
+
+/* --- Dark Glass ---------------------------------------------------------- */
+.kh-hs-preset-dark-glass {
+    --kh-hs-accent: #fff;
+    --kh-hs-on-accent: #0b0d12;
+    --kh-hs-media-radius: 14px;
+    --kh-hs-disc: rgba(12, 14, 20, 0.46);
+    --kh-hs-line: rgba(255, 255, 255, 0.78);
+    --kh-hs-marker-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 4px 14px rgba(0, 0, 0, 0.45);
+    --kh-hs-marker-blur: blur(6px) saturate(1.4);
+    --kh-hs-card-bg: rgba(15, 17, 23, 0.8);
+    --kh-hs-card-fg: #f5f7fb;
+    --kh-hs-card-muted: rgba(234, 238, 246, 0.76);
+    --kh-hs-card-line: rgba(255, 255, 255, 0.14);
+    --kh-hs-card-radius: 14px;
+    --kh-hs-card-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --kh-hs-card-blur: blur(18px) saturate(1.5);
+    --kh-hs-link: #fff;
+    --kh-hs-close-hover: rgba(255, 255, 255, 0.1);
+
+    
+}
+
+/* --- Product Features ---------------------------------------------------- */
+.kh-hs-preset-product-features {
+    --kh-hs-accent: #0f766e;
+    --kh-hs-on-accent: #fff;
+    --kh-hs-media-radius: 18px;
+    --kh-hs-marker-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12), 0 6px 16px rgba(15, 23, 42, 0.32);
+    --kh-hs-card-fg: #0f172a;
+    --kh-hs-card-muted: #475569;
+    --kh-hs-card-line: transparent;
+    --kh-hs-card-radius: 16px;
+    --kh-hs-card-shadow: 0 28px 56px -20px rgba(15, 23, 42, 0.5), 0 4px 14px rgba(15, 23, 42, 0.1);
+    --kh-hs-card-pad: 20px 22px;
+    --kh-hs-title-size: 1.125rem;
+    --kh-hs-title-weight: 700;
+    --kh-hs-title-tracking: -0.015em;
+    --kh-hs-link: var(--kh-hs-accent);
+    --kh-hs-link-decoration: none;
+    --kh-hs-index-display: inline-flex;
+    --kh-hs-index-color: var(--kh-hs-on-accent);
+    --kh-hs-index-bg: var(--kh-hs-accent);
+
+    
+}
+
+/* --- Technical Callouts -------------------------------------------------- */
+.kh-hs-preset-technical {
+    --kh-hs-accent: #c2410c;
+    --kh-hs-on-accent: #fff;
+    --kh-hs-media-radius: 2px;
+    --kh-hs-marker-radius: 6px;
+    --kh-hs-marker-shadow: 0 0 0 1px rgba(15, 23, 42, 0.3), 0 2px 6px rgba(15, 23, 42, 0.35);
+    --kh-hs-card-fg: #0f172a;
+    --kh-hs-card-muted: #334155;
+    --kh-hs-card-line: #cbd5e1;
+    --kh-hs-card-radius: 4px;
+    --kh-hs-card-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.45);
+    --kh-hs-card-pad: 16px 18px;
+    --kh-hs-title-font: ui-monospace, sfmono-regular, "Cascadia Mono", menlo, consolas, "Liberation Mono", monospace;
+    --kh-hs-title-size: 0.8125rem;
+    --kh-hs-title-weight: 700;
+    --kh-hs-title-case: uppercase;
+    --kh-hs-title-tracking: 0.06em;
+    --kh-hs-text-size: 0.875rem;
+    --kh-hs-link: var(--kh-hs-accent);
+    --kh-hs-index-display: block;
+    --kh-hs-index-color: var(--kh-hs-accent);
+
+    
+}
+
+
+
+/* ==========================================================================
+   STAGE + IMAGE
+   ========================================================================== */
+.kh-hs-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.kh-hs-media {
+    grid-area: 1 / 1 / 2 / 2;
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--kh-hs-media-radius);
+    line-height: 0;
+}
+
+.kh-hs .kh-hs-img {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* Visually hidden, still read. Own class, so no dependency on the theme's. */
+.kh-hs .kh-hs-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ==========================================================================
+   MARKERS
+   The <button> is a transparent hit area of at least 44px centred on the
+   point; the visible face inside it can be smaller. Theme button styles are
+   reset at a specificity above a bare `button:hover`.
+
+   Edges: within half a hit area of the image's left or right edge the
+   button narrows evenly around the point (width and margin are
+   percentages of the image cell, so `2 * x` is twice the distance to the
+   left edge), so its box never leaves the image. The face, its rings and
+   its motion may still reach past the edge; `contain: layout` makes that
+   ink overflow -- painted, never clipped, but never scrollable -- so a
+   marker at 1% or 99% of a full-width image no longer widens the page.
+   The face takes pointer input too, so where the button narrows the face
+   is still a target. The point itself never moves.
+
+   The point is --kh-hs-fx / --kh-hs-fy: where the image stage draws the
+   stored image point in the frame (IMAGE STAGE below). Unset -- a Natural
+   block, the image's own shape -- they fall back to the stored
+   percentages themselves, which is exactly what this rule always used.
+   ========================================================================== */
+.kh-hs .kh-hs-marker {
+    --kh-hs-hit: max(44px, var(--kh-hs-size));
+    --kh-hs-hit-w: min(var(--kh-hs-hit), 2 * var(--kh-hs-fx, var(--kh-hs-x)), 200% - 2 * var(--kh-hs-fx, var(--kh-hs-x)));
+    --kh-hs-face-bg: var(--kh-hs-accent);
+    --kh-hs-face-fg: var(--kh-hs-on-accent);
+    --kh-hs-halo: color-mix(in srgb, var(--kh-hs-accent) 32%, transparent);
+    --kh-hs-pulse: color-mix(in srgb, var(--kh-hs-accent) 60%, #fff);
+
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    z-index: 2;
+    inset: var(--kh-hs-fy, var(--kh-hs-y)) auto auto var(--kh-hs-fx, var(--kh-hs-x));
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    width: var(--kh-hs-hit-w);
+    min-width: 0;
+    height: var(--kh-hs-hit);
+    min-height: 0;
+    margin: calc(var(--kh-hs-hit) / -2) calc(var(--kh-hs-hit-w) / -2);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    text-decoration: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    contain: layout;
+}
+
+/* Dark Glass: badges are glass with an accent glyph until opened. */
+.kh-hs-preset-dark-glass .kh-hs-marker {
+    --kh-hs-face-bg: var(--kh-hs-disc);
+    --kh-hs-face-fg: var(--kh-hs-accent);
+    --kh-hs-halo: color-mix(in srgb, var(--kh-hs-accent) 22%, transparent);
+    --kh-hs-pulse: var(--kh-hs-accent);
+}
+
+.kh-hs .kh-hs-marker:hover,
+.kh-hs .kh-hs-marker:focus,
+.kh-hs .kh-hs-marker:active {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    outline: none;
+}
+
+.kh-hs .kh-hs-marker.is-size-small {
+    --kh-hs-size: 26px;
+}
+
+.kh-hs .kh-hs-marker.is-size-medium {
+    --kh-hs-size: 34px;
+}
+
+.kh-hs .kh-hs-marker.is-size-large {
+    --kh-hs-size: 42px;
+}
+
+.kh-hs-marker-face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--kh-hs-size);
+    height: var(--kh-hs-size);
+    border: 2px solid var(--kh-hs-line);
+    border-radius: var(--kh-hs-marker-radius);
+    background: var(--kh-hs-face-bg);
+    color: var(--kh-hs-face-fg);
+    box-shadow: var(--kh-hs-marker-shadow);
+    font-size: calc(var(--kh-hs-size) * 0.42);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    backdrop-filter: var(--kh-hs-marker-blur);
+    transition:
+        transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.24s ease;
+}
+
+.kh-hs-glyph {
+    display: block;
+    width: 48%;
+    height: 48%;
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kh-hs-marker-number {
+    display: block;
+    transform: translateY(0.02em);
+}
+
+/* Dot and Pulse: a light disc with the accent at its centre. */
+.kh-hs .kh-hs-marker--dot,
+.kh-hs .kh-hs-marker--pulse {
+    --kh-hs-face-bg: var(--kh-hs-disc);
+}
+
+.kh-hs-marker--dot .kh-hs-marker-face::after,
+.kh-hs-marker--pulse .kh-hs-marker-face::after {
+    content: "";
+    width: 44%;
+    height: 44%;
+    border-radius: inherit;
+    background: var(--kh-hs-accent);
+    transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s ease;
+}
+
+.kh-hs-marker--pulse .kh-hs-marker-face::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    border: 2px solid var(--kh-hs-pulse);
+    opacity: 0;
+    pointer-events: none;
+    animation: kh-hs-pulse 2.6s cubic-bezier(0.22, 0.61, 0.36, 1) infinite;
+    animation-delay: calc(var(--kh-hs-i, 0) * -0.45s);
+}
+
+@keyframes kh-hs-pulse {
+
+    0% {
+        transform: scale(1);
+        opacity: 0.75;
+    }
+
+    70%,
+    100% {
+        transform: scale(2.05);
+        opacity: 0;
+    }
+}
+
+.kh-hs-marker.is-active .kh-hs-marker-face::before {
+    animation: none;
+    opacity: 0;
+}
+
+/* Hover enhances; it never opens anything. */
+@media (hover: hover) {
+
+    .kh-hs .kh-hs-marker:hover .kh-hs-marker-face {
+        transform: scale(1.1);
+    }
+}
+
+/* --- Active treatments --------------------------------------------------- */
+.kh-hs-marker.is-active {
+    z-index: 4;
+}
+
+/*
+ * An opening Plus makes a quarter turn and stays a plus. Turning it into a
+ * cross read as a delete button on red and orange accents; the active
+ * treatment below is what says "open".
+ */
+.kh-hs-marker.is-active .kh-hs-glyph {
+    transform: rotate(90deg);
+}
+
+.kh-hs-marker--info.is-active .kh-hs-glyph {
+    transform: none;
+}
+
+.kh-hs-active-halo .kh-hs-marker.is-active .kh-hs-marker-face {
+    box-shadow: 0 0 0 7px var(--kh-hs-halo), var(--kh-hs-marker-shadow);
+}
+
+.kh-hs-active-grow .kh-hs-marker.is-active .kh-hs-marker-face {
+    transform: scale(1.22);
+    box-shadow: 0 0 0 4px var(--kh-hs-halo), var(--kh-hs-marker-shadow);
+}
+
+.kh-hs-active-grow .kh-hs-marker.is-active .kh-hs-marker-face::after {
+    transform: scale(1.15);
+}
+
+.kh-hs-active-invert .kh-hs-marker.is-active .kh-hs-marker-face {
+    border-color: var(--kh-hs-accent);
+    background: var(--kh-hs-on-accent);
+    color: var(--kh-hs-accent);
+    box-shadow: 0 0 0 5px var(--kh-hs-halo), var(--kh-hs-marker-shadow);
+}
+
+.kh-hs-active-invert .kh-hs-marker--dot.is-active .kh-hs-marker-face,
+.kh-hs-active-invert .kh-hs-marker--pulse.is-active .kh-hs-marker-face {
+    background: var(--kh-hs-accent);
+}
+
+.kh-hs-active-invert .kh-hs-marker--dot.is-active .kh-hs-marker-face::after,
+.kh-hs-active-invert .kh-hs-marker--pulse.is-active .kh-hs-marker-face::after {
+    background: var(--kh-hs-on-accent);
+}
+
+/* Dark Glass opens to a solid accent face with a soft glow. */
+.kh-hs-preset-dark-glass.kh-hs-active-invert .kh-hs-marker.is-active .kh-hs-marker-face {
+    border-color: var(--kh-hs-accent);
+    background: var(--kh-hs-accent);
+    color: var(--kh-hs-on-accent);
+    box-shadow: 0 0 0 5px var(--kh-hs-halo), 0 0 26px color-mix(in srgb, var(--kh-hs-accent) 55%, transparent), var(--kh-hs-marker-shadow);
+}
+
+.kh-hs-preset-dark-glass.kh-hs-active-invert .kh-hs-marker--dot.is-active .kh-hs-marker-face::after,
+.kh-hs-preset-dark-glass.kh-hs-active-invert .kh-hs-marker--pulse.is-active .kh-hs-marker-face::after {
+    background: var(--kh-hs-on-accent);
+}
+
+
+
+/*
+ * Focus: a white-then-ink double ring reads on any photograph. After the
+ * active treatments and above their specificity, so an open marker that has
+ * focus still shows it.
+ */
+.kh-hs .kh-hs-marker:focus-visible {
+    outline: 2px solid transparent;
+}
+
+.kh-hs .kh-hs-stage .kh-hs-marker:focus-visible .kh-hs-marker-face {
+    box-shadow: 0 0 0 3px #fff, 0 0 0 5px #111827, var(--kh-hs-marker-shadow);
+}
+
+/* ==========================================================================
+   CALLOUT
+   Anchored by default: placed at its marker's point and offset by the
+   --kh-hs-tx / --kh-hs-ty the placement code writes (top-centre until then).
+   The point is projected exactly as the marker's is (see MARKERS).
+   ========================================================================== */
+.kh-hs-callout {
+    --kh-hs-enter: 0 6px;
+
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    z-index: 5;
+    inset: var(--kh-hs-fy, var(--kh-hs-y)) auto auto var(--kh-hs-fx, var(--kh-hs-x));
+    width: min(var(--kh-hs-callout-w), calc(100vw - 32px));
+    margin: 0;
+    border: 1px solid var(--kh-hs-c-line, var(--kh-hs-card-line));
+    border-radius: var(--kh-hs-c-radius, var(--kh-hs-card-radius));
+    background: var(--kh-hs-c-bg, var(--kh-hs-card-bg));
+    color: var(--kh-hs-c-text, var(--kh-hs-card-fg));
+    box-shadow: var(--kh-hs-card-shadow);
+    backdrop-filter: var(--kh-hs-card-blur);
+    font-size: var(--kh-hs-text-size);
+    line-height: 1.55;
+    text-align: start;
+    transform: translate(var(--kh-hs-tx, -50%), var(--kh-hs-ty, -100%));
+    animation: kh-hs-callout-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.kh-hs .kh-hs-callout[hidden] {
+    display: none;
+}
+
+.kh-hs-callout[data-placement="bottom"] {
+    --kh-hs-enter: 0 -6px;
+}
+
+.kh-hs-callout[data-placement="right"] {
+    --kh-hs-enter: -6px 0;
+}
+
+.kh-hs-callout[data-placement="left"] {
+    --kh-hs-enter: 6px 0;
+}
+
+@keyframes kh-hs-callout-in {
+
+    from {
+        opacity: 0;
+        translate: var(--kh-hs-enter);
+    }
+}
+
+.kh-hs-callout-body {
+    padding: var(--kh-hs-card-pad);
+    padding-inline-end: 46px;
+}
+
+.kh-hs .kh-hs-callout-index {
+    display: var(--kh-hs-index-display);
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    margin: 0 0 10px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    background: var(--kh-hs-index-bg);
+    color: var(--kh-hs-c-text, var(--kh-hs-index-color));
+    font-family: ui-monospace, sfmono-regular, "Cascadia Mono", menlo, consolas, "Liberation Mono", monospace;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+}
+
+/* An index drawn in the accent takes the Accent override. */
+.kh-hs-preset-product-features .kh-hs-callout-index {
+    background: var(--kh-hs-c-accent, var(--kh-hs-index-bg));
+    color: var(--kh-hs-c-on-accent, var(--kh-hs-index-color));
+}
+
+.kh-hs-preset-technical .kh-hs-callout-index {
+    min-width: 0;
+    margin-bottom: 6px;
+    padding: 0;
+    color: var(--kh-hs-c-accent, var(--kh-hs-index-color));
+}
+
+.kh-hs-preset-technical .kh-hs-callout-index::after {
+    content: " \2014";
+}
+
+.kh-hs .kh-hs-callout-title {
+    margin: 0 0 6px;
+    padding: 0;
+    color: var(--kh-hs-c-title, var(--kh-hs-c-text, var(--kh-hs-card-fg)));
+    font-family: var(--kh-hs-title-font);
+    font-size: var(--kh-hs-title-size);
+    font-weight: var(--kh-hs-title-weight);
+    line-height: 1.3;
+    letter-spacing: var(--kh-hs-title-tracking);
+    text-transform: var(--kh-hs-title-case);
+    overflow-wrap: anywhere;
+}
+
+.kh-hs .kh-hs-callout-title:last-child {
+    margin-bottom: 0;
+}
+
+.kh-hs .kh-hs-callout-text {
+    color: var(--kh-hs-c-text, var(--kh-hs-card-muted));
+    overflow-wrap: anywhere;
+}
+
+.kh-hs .kh-hs-callout-text p {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+}
+
+.kh-hs .kh-hs-callout-text p + p {
+    margin-top: 0.65em;
+}
+
+.kh-hs .kh-hs-callout-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    color: var(--kh-hs-c-accent, var(--kh-hs-c-text, var(--kh-hs-link)));
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: var(--kh-hs-link-decoration);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.kh-hs .kh-hs-callout-link:hover {
+    color: var(--kh-hs-c-accent, var(--kh-hs-c-text, var(--kh-hs-link)));
+    text-decoration: underline;
+}
+
+/* A link drawn in the accent stays there under a Text override. */
+.kh-hs-preset-product-features .kh-hs-callout-link,
+.kh-hs-preset-product-features .kh-hs-callout-link:hover,
+.kh-hs-preset-technical .kh-hs-callout-link,
+.kh-hs-preset-technical .kh-hs-callout-link:hover {
+    color: var(--kh-hs-c-accent, var(--kh-hs-link));
+}
+
+.kh-hs .kh-hs-callout-link:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+.kh-hs-link-arrow {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    transition: translate 0.2s ease;
+}
+
+/* The arrow follows the reading direction (see PICTURE COORDINATES). */
+[dir="rtl"] .kh-hs-link-arrow {
+    scale: -1 1;
+}
+
+.kh-hs .kh-hs-callout-link:hover .kh-hs-link-arrow {
+    translate: 3px 0;
+}
+
+[dir="rtl"] .kh-hs .kh-hs-callout-link:hover .kh-hs-link-arrow {
+    translate: -3px 0;
+}
+
+// At the reading end, where the body keeps its room (padding-inline-end),
+// also in right-to-left content on a left-to-right site.
+.kh-hs .kh-hs-callout-close {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    min-width: 0;
+    height: 32px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    box-shadow: none;
+    color: var(--kh-hs-c-text, var(--kh-hs-card-muted));
+    cursor: pointer;
+    appearance: none;
+}
+
+.kh-hs .kh-hs-callout-close:hover {
+    background: var(--kh-hs-c-hover, var(--kh-hs-close-hover));
+    color: var(--kh-hs-c-text, var(--kh-hs-card-fg));
+}
+
+.kh-hs .kh-hs-callout-close:focus {
+    outline: none;
+}
+
+.kh-hs .kh-hs-callout-close:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 0;
+}
+
+.kh-hs-callout-close svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+
+
+/* ==========================================================================
+   COMPACT -- a narrow block docks the open callout under the image
+   ========================================================================== */
+.kh-hs.is-compact .kh-hs-callout {
+    --kh-hs-enter: 0 -4px;
+
+    position: relative;
+    grid-area: 2 / 1;
+    inset: auto;
+    width: auto;
+    margin-top: 12px;
+    transform: none;
+}
+
+/* Without a photograph behind it, the glass card needs its full body. */
+.kh-hs-preset-dark-glass.is-compact .kh-hs-callout {
+    --kh-hs-card-bg: #141821;
+}
+
+
+
+/* ==========================================================================
+   MOBILE CARD RAIL
+   A block with the rail turned on prints every hotspot a second time, as a
+   card in a row under the image (render.php). The row is displayed only
+   while the block is under 540px wide -- the line COMPACT_BELOW draws in
+   placement.js; change both together -- and the view script then selects
+   cards instead of opening callouts. The width is read by a container
+   query on the rail itself, so the row is right on the first paint, before
+   any script runs, and nothing moves when the script arrives. At any other
+   width the frame is not displayed, so nothing in it is announced or
+   reachable with the keyboard.
+
+   The rail box is the container: it fills the stage's one column, so it is
+   exactly the block's width, and its own size never depends on what is in
+   it, as a size container's must not. It has no margin, padding or border,
+   so with its frame hidden it takes no room.
+
+   The cards wear the callout's classes, so every preset, layout, Callout
+   style override and rich part reaches them as it reaches a callout. This
+   section only takes away what belongs to a floating callout (its
+   position, width, entrance, glass blur and the close button's room) and
+   adds the row, the selected card's edge and the bar under the row.
+
+   All cards in the row are as tall as the tallest: the row's height never
+   changes as it is swiped, so nothing under the block moves.
+   ========================================================================== */
+.kh-hs-rail {
+    --kh-hs-rail-gap: 12px;
+    --kh-hs-rail-peek: 28px;
+    --kh-hs-rail-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 10px 22px -16px rgba(15, 23, 42, 0.42);
+    --kh-hs-rail-shadow-on: 0 1px 2px rgba(15, 23, 42, 0.08), 0 14px 26px -16px rgba(15, 23, 42, 0.55);
+
+    grid-area: 2 / 1 / 3 / 2;
+    min-width: 0;
+    container: kh-hs-rail / inline-size;
+}
+
+/* Without a photograph behind it a glass card needs its full body, as when docked. */
+.kh-hs-preset-dark-glass .kh-hs-rail {
+    --kh-hs-card-bg: #141821;
+    --kh-hs-rail-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.7);
+    --kh-hs-rail-shadow-on: 0 14px 28px -16px rgba(0, 0, 0, 0.8);
+}
+
+
+
+.kh-hs .kh-hs-rail-frame {
+    display: none;
+}
+
+@container kh-hs-rail (width < 540px) {
+
+    .kh-hs .kh-hs-rail-frame {
+        display: block;
+    }
+}
+
+/*
+ * The row: one card at a time, the next one peeking in at the end. A swipe
+ * moves one card. The scroll container clips, so its padding under the
+ * cards is where their shadow is drawn; the negative margin gives that room
+ * back to the bar.
+ */
+.kh-hs .kh-hs-rail-track {
+    display: flex;
+    gap: var(--kh-hs-rail-gap);
+    margin: 14px 0 -6px;
+    padding: 0 0 18px;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.kh-hs .kh-hs-rail-track::-webkit-scrollbar {
+    display: none;
+}
+
+.kh-hs .kh-hs-rail-item {
+    display: flex;
+    flex: 0 0 calc(100% - var(--kh-hs-rail-peek) - var(--kh-hs-rail-gap));
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+.kh-hs .kh-hs-rail-item::before {
+    content: none;
+}
+
+.kh-hs .kh-hs-rail-item:only-child {
+    flex-basis: 100%;
+}
+
+/* A card is a callout set into the row. */
+.kh-hs .kh-hs-rail .kh-hs-card {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    box-shadow: var(--kh-hs-rail-shadow);
+    backdrop-filter: none;
+    transform: none;
+    animation: none;
+    cursor: pointer;
+    transition: box-shadow 0.3s ease, opacity 0.3s ease;
+}
+
+.kh-hs .kh-hs-rail .kh-hs-card.is-current {
+    box-shadow: var(--kh-hs-rail-shadow-on);
+    cursor: auto;
+}
+
+// No close button, so no room kept for one.
+.kh-hs .kh-hs-rail .kh-hs-card .kh-hs-callout-body {
+    padding: var(--kh-hs-card-pad);
+}
+
+.kh-hs .kh-hs-rail .kh-hs-card .kh-hs-callout-eyebrow,
+.kh-hs .kh-hs-rail .kh-hs-card .kh-hs-callout-title {
+    margin-inline-end: 0;
+}
+
+// The content is already there when a card is selected; nothing follows it in.
+.kh-hs .kh-hs-rail .kh-hs-card .kh-hs-callout-body > * {
+    animation: none;
+}
+
+
+
+/*
+ * The selected card: a ring just inside its edge, following its corners,
+ * in the colour of its own marker when that has one, otherwise the callout
+ * Accent, otherwise the preset's accent -- each chosen to read on the card,
+ * whatever the page behind it. It is drawn over the card's picture, and the
+ * other cards step back while one is selected.
+ */
+.kh-hs .kh-hs-rail .kh-hs-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--kh-hs-cap, var(--kh-hs-c-accent, var(--kh-hs-accent)));
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.kh-hs .kh-hs-rail .kh-hs-card.is-current::after {
+    opacity: 1;
+}
+
+.kh-hs.has-open .kh-hs-rail .kh-hs-card:not(.is-current) {
+    opacity: 0.6;
+}
+
+// Drawn inside the card in its own text colour, so it reads on every preset and page.
+.kh-hs .kh-hs-rail .kh-hs-card:focus {
+    outline: none;
+}
+
+.kh-hs .kh-hs-rail .kh-hs-card:focus-visible {
+    outline: 2px solid var(--kh-hs-c-text, var(--kh-hs-card-fg));
+    outline-offset: -5px;
+}
+
+/*
+ * The bar: the card in view as "02 / 05", a fine line showing where it is
+ * in the row, and Previous / Next. It sits on the page, not on a card, so
+ * it is drawn in the page's own text colour.
+ */
+.kh-hs .kh-hs-rail-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+}
+
+.kh-hs .kh-hs-rail-count {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.kh-hs .kh-hs-rail-total {
+    opacity: 0.55;
+}
+
+.kh-hs .kh-hs-rail-progress {
+    flex: 1 1 auto;
+    min-width: 24px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: color-mix(in srgb, currentcolor 16%, transparent);
+}
+
+.kh-hs .kh-hs-rail-progress::before {
+    content: "";
+    display: block;
+    width: calc(100% / var(--kh-hs-rail-n, 1));
+    height: 100%;
+    margin-inline-start: calc(100% * var(--kh-hs-rail-i, 0) / var(--kh-hs-rail-n, 1));
+    border-radius: inherit;
+    background: currentcolor;
+    transition: margin-inline-start 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kh-hs .kh-hs-rail-nav {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+.kh-hs .kh-hs-rail-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    min-width: 0;
+    height: 36px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentcolor 26%, transparent);
+    border-radius: 50%;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.kh-hs .kh-hs-rail-btn:hover,
+.kh-hs .kh-hs-rail-btn:focus,
+.kh-hs .kh-hs-rail-btn:active {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    outline: none;
+}
+
+@media (hover: hover) {
+
+    .kh-hs .kh-hs-rail-btn:hover {
+        border-color: color-mix(in srgb, currentcolor 48%, transparent);
+        background: color-mix(in srgb, currentcolor 9%, transparent);
+    }
+}
+
+.kh-hs .kh-hs-rail-btn[aria-disabled="true"] {
+    border-color: color-mix(in srgb, currentcolor 26%, transparent);
+    background: none;
+    opacity: 0.32;
+    cursor: default;
+}
+
+.kh-hs .kh-hs-rail-btn:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 2px;
+}
+
+.kh-hs .kh-hs-rail-btn svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+/* The arrows follow the reading direction (see PICTURE COORDINATES). */
+[dir="rtl"] .kh-hs .kh-hs-rail-btn svg {
+    scale: -1 1;
+}
+
+// A finger needs the full 44px.
+@media (pointer: coarse) {
+
+    .kh-hs .kh-hs-rail-btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+/*
+ * Without scripting the row is the presentation at every width: the
+ * callouts it repeats are not listed as well, and the bar, which needs the
+ * script, is not shown. A wide block lists the cards one under another.
+ */
+@media (scripting: none) {
+
+    .kh-hs.kh-hs-card-rail .kh-hs-stage > .kh-hs-callout {
+        display: none;
+    }
+
+    .kh-hs .kh-hs-rail-frame {
+        display: block;
+    }
+
+    .kh-hs .kh-hs-rail-bar {
+        display: none;
+    }
+
+    .kh-hs .kh-hs-rail .kh-hs-card {
+        cursor: auto;
+    }
+
+    @container kh-hs-rail (width >= 540px) {
+
+        .kh-hs .kh-hs-rail-track {
+            flex-direction: column;
+            margin-bottom: 0;
+            padding: 0;
+            overflow: visible;
+            scroll-snap-type: none;
+        }
+
+        .kh-hs .kh-hs-rail-item {
+            flex: none;
+        }
+    }
+}
+
+/* ==========================================================================
+   LINKED LEGEND
+   A block with the legend turned on ends its stage with a list of its
+   hotspots (render.php): one button per marker, numbered as the markers
+   count them. The list has its own row under the image -- under a docked
+   callout or the Mobile Card Rail when there is one -- and lays its
+   entries out in as many columns as fit: one on a phone, several on a wide
+   block, every entry the same width so the list reads in order.
+
+   The entries sit on the page, not on the photograph or a card, so like
+   the rail's bar they are drawn in the page's own text colour: a hairline
+   frame, a faint wash under the pointer, and a firm frame for the open
+   hotspot's entry. Only the number takes the accent (the block's Marker
+   colour, or a hotspot's own), ringed in the page colour so it reads on
+   light and dark pages alike, and shaped like the preset's markers. Long
+   titles wrap; nothing is cut off.
+   ========================================================================== */
+.kh-hs .kh-hs-legend {
+    --kh-hs-legend-line: color-mix(in srgb, currentcolor 18%, transparent);
+
+    grid-area: 3 / 1 / 4 / 2;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+// A full-width block's list keeps the page's side padding, off the edge.
+.kh-hs.alignfull .kh-hs-legend {
+    padding-inline: var(--wp--style--root--padding-left, 16px) var(--wp--style--root--padding-right, 16px);
+}
+
+.kh-hs .kh-hs-legend-item {
+    display: flex;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+.kh-hs .kh-hs-legend-item::before {
+    content: none;
+}
+
+.kh-hs .kh-hs-legend-btn {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding-block: 8px;
+    padding-inline: 10px 14px;
+    border: 1px solid var(--kh-hs-legend-line);
+    border-radius: min(var(--kh-hs-c-radius, var(--kh-hs-card-radius)), 22px);
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    letter-spacing: normal;
+    text-align: start;
+    text-transform: none;
+    text-decoration: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kh-hs .kh-hs-legend-btn:hover,
+.kh-hs .kh-hs-legend-btn:focus,
+.kh-hs .kh-hs-legend-btn:active {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    outline: none;
+}
+
+@media (hover: hover) {
+
+    .kh-hs .kh-hs-legend-btn:hover {
+        border-color: color-mix(in srgb, currentcolor 36%, transparent);
+        background: color-mix(in srgb, currentcolor 6%, transparent);
+    }
+}
+
+// The open hotspot's entry: a firm frame in the page's text colour.
+.kh-hs .kh-hs-legend-btn.is-active {
+    border-color: currentcolor;
+    background: color-mix(in srgb, currentcolor 8%, transparent);
+    box-shadow: inset 0 0 0 1px currentcolor;
+}
+
+.kh-hs .kh-hs-legend-btn:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 2px;
+}
+
+.kh-hs .kh-hs-legend-num {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: var(--kh-hs-marker-radius);
+    background: var(--kh-hs-accent);
+    color: var(--kh-hs-on-accent);
+    box-shadow: 0 0 0 1px var(--kh-hs-legend-line);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition: box-shadow 0.2s ease;
+}
+
+.kh-hs .kh-hs-legend-btn.is-active .kh-hs-legend-num {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--kh-hs-accent) 32%, transparent), 0 0 0 4px var(--kh-hs-legend-line);
+}
+
+// The label takes the preset's title voice: its font, case and tracking.
+.kh-hs .kh-hs-legend-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--kh-hs-title-font);
+    font-weight: 500;
+    letter-spacing: var(--kh-hs-title-tracking);
+    text-transform: var(--kh-hs-title-case);
+    overflow-wrap: anywhere;
+}
+
+// Monospaced capitals need a smaller size to sit at the same weight.
+.kh-hs-preset-technical .kh-hs-legend-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+/*
+ * An entry under the pointer or with keyboard focus lifts its marker on the
+ * picture (`is-hinted`, set by the view script): a little larger, with a
+ * soft ring in the marker's edge colour, at full strength when Soften other
+ * markers has dimmed it. An open marker keeps its active treatment, and a
+ * marker with focus keeps its focus ring.
+ */
+.kh-hs .kh-hs-marker.is-hinted:not(.is-active):not(:focus-visible) .kh-hs-marker-face {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--kh-hs-line) 55%, transparent), var(--kh-hs-marker-shadow);
+}
+
+.kh-hs-focus-soft.has-open .kh-hs-marker.is-hinted:not(.is-active) .kh-hs-marker-face {
+    opacity: 1;
+    scale: 1;
+}
+
+// Without scripting every callout is listed under the image: no entries.
+@media (scripting: none) {
+
+    .kh-hs .kh-hs-legend {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   NO SCRIPTING -- every callout listed under the image
+   ========================================================================== */
+@media (scripting: none) {
+
+    .kh-hs .kh-hs-callout[hidden] {
+        display: block;
+    }
+
+    .kh-hs .kh-hs-callout {
+        position: relative;
+        grid-area: auto / 1;
+        inset: auto;
+        width: auto;
+        margin-top: 12px;
+        transform: none;
+        animation: none;
+    }
+
+    
+
+    .kh-hs .kh-hs-callout-index {
+        display: inline-flex;
+    }
+
+    .kh-hs .kh-hs-callout-close {
+        display: none;
+    }
+
+    .kh-hs .kh-hs-marker {
+        cursor: default;
+    }
+}
+
+/* ==========================================================================
+   SMART ADDON -- ACTIVE FOCUS
+   Builds on the active treatment (Halo, Grow or Invert) and never replaces
+   it: the open marker gains a fine ring that settles in around it. With
+   Soften on, the other markers step back while a callout is open -- still
+   visible, still buttons, and back to full strength under the pointer or
+   keyboard focus. Pure CSS on `has-open`, which the editor sets too.
+
+   The ring is the outline of the marker button's ::after, a box the size of
+   the face. An outline is painted outside layout, so a marker at the edge of
+   a full-width image never widens the page, and it follows the marker's
+   radius. The box is centred with the `inset` shorthand and `translate`,
+   which the RTL stylesheet leaves alone.
+   ========================================================================== */
+.kh-hs-focus .kh-hs-marker {
+    --kh-hs-focus-ring: var(--kh-hs-line);
+}
+
+.kh-hs-focus .kh-hs-marker::after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--kh-hs-size);
+    height: var(--kh-hs-size);
+    border-radius: var(--kh-hs-marker-radius);
+    outline: 1.5px solid transparent;
+    outline-offset: 22px;
+    translate: -50% -50%;
+    filter: drop-shadow(0 0 1px rgba(15, 23, 42, 0.55));
+    pointer-events: none;
+    transition: outline-color 0.22s ease, outline-offset 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kh-hs-focus .kh-hs-marker.is-active::after {
+    outline-color: var(--kh-hs-focus-ring);
+    outline-offset: 13px;
+}
+
+// A block narrow enough to dock its callouts has little picture to spare.
+.kh-hs-focus.is-compact .kh-hs-marker.is-active::after {
+    outline-offset: 10px;
+}
+
+.kh-hs-focus .kh-hs-marker-face {
+    transition:
+        transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.24s ease,
+        opacity 0.3s ease,
+        scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active) .kh-hs-marker-face {
+    opacity: 0.66;
+    scale: 0.86;
+}
+
+.kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active):hover .kh-hs-marker-face,
+.kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active):focus-visible .kh-hs-marker-face {
+    opacity: 1;
+    scale: 1;
+}
+
+/* ==========================================================================
+   SMART ADDON -- DISCOVERY PULSE
+   When the block first comes into view the view script adds `is-discovering`
+   for one pass: each marker in turn gives one short bump and sends out one
+   ring, then everything is still. The ring is the outline of the marker
+   button's ::before, growing by its offset -- an outline never widens the
+   page -- and the Pulse marker's own ripple lives on its face, so the two
+   never touch. The bump is the face's `scale`, inside the 44px button. No
+   fill mode, so nothing lingers after the pass. The stagger stops growing
+   after 11 markers. Timing mirrors DISCOVERY_* in view.js.
+   ========================================================================== */
+.kh-hs-discover {
+    --kh-hs-discover-run: 0.8s;
+    --kh-hs-discover-bump: 1.14;
+    --kh-hs-discover-reach: 16px;
+    --kh-hs-discover-alpha: 0.65;
+}
+
+.kh-hs-discover-standard {
+    --kh-hs-discover-run: 1s;
+    --kh-hs-discover-bump: 1.24;
+    --kh-hs-discover-reach: 26px;
+    --kh-hs-discover-alpha: 0.95;
+}
+
+.kh-hs-discover .kh-hs-marker::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--kh-hs-size);
+    height: var(--kh-hs-size);
+    border-radius: var(--kh-hs-marker-radius);
+    outline: 2px solid var(--kh-hs-pulse);
+    outline-offset: -2px;
+    opacity: 0;
+    translate: -50% -50%;
+    pointer-events: none;
+}
+
+.kh-hs-discover.is-discovering .kh-hs-marker:not(.is-active)::before {
+    animation: kh-hs-discover-ring var(--kh-hs-discover-run) cubic-bezier(0.22, 0.61, 0.36, 1);
+    animation-delay: min(calc(var(--kh-hs-i, 0) * 0.14s), 1.54s);
+}
+
+.kh-hs-discover.is-discovering .kh-hs-marker:not(.is-active) .kh-hs-marker-face {
+    animation: kh-hs-discover-bump var(--kh-hs-discover-run) cubic-bezier(0.33, 0, 0.2, 1);
+    animation-delay: min(calc(var(--kh-hs-i, 0) * 0.14s), 1.54s);
+}
+
+@keyframes kh-hs-discover-bump {
+
+    0%,
+    100% {
+        scale: 1;
+    }
+
+    28% {
+        scale: var(--kh-hs-discover-bump);
+    }
+
+    56% {
+        scale: 0.97;
+    }
+}
+
+@keyframes kh-hs-discover-ring {
+
+    0% {
+        opacity: var(--kh-hs-discover-alpha);
+        outline-offset: -2px;
+    }
+
+    100% {
+        opacity: 0;
+        outline-offset: var(--kh-hs-discover-reach);
+    }
+}
+
+
+
+/* ==========================================================================
+   REDUCED MOTION, FORCED COLOURS
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+
+    .kh-hs-marker--pulse .kh-hs-marker-face::before {
+        animation: none;
+        opacity: 0.4;
+        transform: scale(1.45);
+    }
+
+    .kh-hs-marker-face,
+    .kh-hs-marker-face::after,
+    .kh-hs-glyph,
+    .kh-hs-link-arrow {
+        transition: none;
+    }
+
+    .kh-hs .kh-hs-marker:hover .kh-hs-marker-face {
+        transform: none;
+    }
+
+    .kh-hs-callout {
+        animation: none;
+    }
+
+    /* The Dot and Pulse centre's own rule outranks the one above. */
+    .kh-hs .kh-hs-marker-face::after {
+        transition: none;
+    }
+
+    /* Smart Addons: the same end states, reached without motion. */
+    .kh-hs-focus .kh-hs-marker-face,
+    .kh-hs-focus .kh-hs-marker::after {
+        transition: none;
+    }
+
+    .kh-hs-discover.is-discovering .kh-hs-marker::before,
+    .kh-hs-discover.is-discovering .kh-hs-marker .kh-hs-marker-face {
+        animation: none;
+    }
+
+    /* Mobile Card Rail: the selected edge and the bar change without easing; the view script scrolls instantly. */
+    .kh-hs .kh-hs-rail .kh-hs-card,
+    .kh-hs .kh-hs-rail .kh-hs-card::after,
+    .kh-hs .kh-hs-rail-progress::before,
+    .kh-hs .kh-hs-rail-btn {
+        transition: none;
+    }
+
+    /* Linked Legend: no easing; a lifted marker only gains its ring. */
+    .kh-hs .kh-hs-legend-btn,
+    .kh-hs .kh-hs-legend-num {
+        transition: none;
+    }
+
+    .kh-hs .kh-hs-marker.is-hinted:not(.is-active):not(:focus-visible) .kh-hs-marker-face {
+        transform: none;
+    }
+
+    
+}
+
+@media (forced-colors: active) {
+
+    .kh-hs-marker-face {
+        border-color: ButtonText;
+        background: ButtonFace;
+        color: ButtonText;
+        forced-color-adjust: none;
+    }
+
+    .kh-hs-marker--dot .kh-hs-marker-face::after,
+    .kh-hs-marker--pulse .kh-hs-marker-face::after {
+        background: ButtonText;
+    }
+
+    .kh-hs-marker.is-active .kh-hs-marker-face {
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    .kh-hs .kh-hs-marker:focus-visible {
+        outline: 3px solid Highlight;
+    }
+
+    .kh-hs-callout {
+        border-color: CanvasText;
+    }
+
+    .kh-hs-focus .kh-hs-marker.is-active::after {
+        outline-color: Highlight;
+        filter: none;
+    }
+
+    .kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active) .kh-hs-marker-face {
+        opacity: 1;
+    }
+
+    .kh-hs .kh-hs-rail .kh-hs-card::after {
+        border-color: Highlight;
+    }
+
+    .kh-hs.has-open .kh-hs-rail .kh-hs-card:not(.is-current) {
+        opacity: 1;
+    }
+
+    .kh-hs .kh-hs-rail-progress {
+        background: GrayText;
+    }
+
+    .kh-hs .kh-hs-rail-progress::before {
+        background: CanvasText;
+    }
+
+    .kh-hs .kh-hs-rail-btn {
+        border-color: ButtonText;
+        color: ButtonText;
+    }
+
+    .kh-hs .kh-hs-rail-btn[aria-disabled="true"] {
+        border-color: GrayText;
+        color: GrayText;
+        opacity: 1;
+    }
+
+    // Forced colours remove the number's fill: a frame, Highlight when open.
+    .kh-hs .kh-hs-legend-btn {
+        border-color: ButtonText;
+    }
+
+    .kh-hs .kh-hs-legend-num {
+        border: 1px solid currentcolor;
+    }
+
+    .kh-hs .kh-hs-legend-btn.is-active {
+        border-color: Highlight;
+    }
+
+    .kh-hs .kh-hs-legend-btn.is-active .kh-hs-legend-num {
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
+    }
+
+    
+}
+
+/* ==========================================================================
+   EDITOR
+   Classes only the editor canvas adds (index.js); nothing on the published
+   page carries them.
+   ========================================================================== */
+.kh-hs.is-editor .kh-hs-stage {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.kh-hs.is-editor .kh-hs-marker {
+    cursor: grab;
+    touch-action: none;
+}
+
+.kh-hs.is-editor .kh-hs-marker.is-dragging {
+    z-index: 6;
+    cursor: grabbing;
+}
+
+.kh-hs.is-editor .kh-hs-marker.is-dragging .kh-hs-marker-face {
+    transform: scale(1.15);
+    transition: none;
+}
+
+.kh-hs.is-editor .kh-hs-marker.is-selected .kh-hs-marker-face {
+    outline: 2px solid var(--wp-admin-theme-color, #3858e9);
+    outline-offset: 4px;
+}
+
+/* A hotspot with nothing to show yet: dashed, and no number. */
+.kh-hs.is-editor .kh-hs-marker.is-empty .kh-hs-marker-face {
+    border-style: dashed;
+    opacity: 0.88;
+}
+
+.kh-hs.is-editor .kh-hs-callout {
+    pointer-events: none;
+}
+
+.kh-hs.is-editor.is-dragging-any .kh-hs-callout {
+    display: none;
+}
+
+.kh-hs.is-editor .kh-hs-callout .is-placeholder {
+    opacity: 0.55;
+    font-style: italic;
+}
+
+/* Rail cards are the editor's way to pick a hotspot too, and stay put while a marker is dragged. */
+.kh-hs.is-editor .kh-hs-rail .kh-hs-card {
+    pointer-events: auto;
+}
+
+.kh-hs.is-editor.is-dragging-any .kh-hs-rail .kh-hs-card {
+    display: block;
+}
+
+.kh-hs.is-editor .kh-hs-rail-btn {
+    pointer-events: auto;
+}
+
+.kh-hs.is-adding .kh-hs-media {
+    cursor: crosshair;
+}
+
+.kh-hs.is-adding .kh-hs-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px dashed var(--wp-admin-theme-color, #3858e9);
+    border-radius: inherit;
+    background: rgba(56, 88, 233, 0.08);
+    pointer-events: none;
+}
+
+.kh-hs-editor-hint {
+    position: absolute;
+    grid-area: 1 / 1 / 2 / 2;
+    z-index: 7;
+    top: 12px;
+    left: 50%;
+    max-width: calc(100% - 24px);
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(17, 24, 39, 0.88);
+    color: #fff;
+    font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-align: center;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.kh-hs-placeholder .components-placeholder__fieldset {
+    justify-content: flex-start;
+}
+
+/* ==========================================================================
+   IMAGE STAGE
+   Natural fit (the default) is everything above: the image at its own
+   shape, the frame as tall as the image, and nothing in this section
+   applies. Cover and Contain (a kh-hs-fit-* class) draw the image in a frame
+   of a chosen shape instead; geometry.js has the maths in numbers, this is
+   the same maths in CSS.
+
+   The stage carries the shapes (render.php): --kh-hs-ir is the image's,
+   --kh-hs-ratio the frame's, --kh-hs-ratio-n the frame's while the block is
+   under 540px wide (a container query on the stage -- the line
+   COMPACT_BELOW draws -- so it is right before any script runs). Browsers
+   without container queries keep the wide shape at every width.
+
+   The image plane -- the box the whole image covers -- is the <img> box
+   itself: scaled by --kh-hs-sx / --kh-hs-sy (Cover overflows the frame,
+   Contain sits inside it) and offset the way object-position would, by the
+   focal point. The frame clips it. Markers and callouts stay where they
+   are in the stage and are projected onto the same plane, so a hotspot
+   keeps its spot in the photograph whatever the shape and width; the image
+   itself is never stretched.
+
+   The plane is worked out on the frame, the markers and the callouts --
+   the stage's children, where the shape in use is known: a custom property
+   inherits as worked out where it was declared, so working it out on the
+   stage would freeze the wide shape. Positions use the `inset` shorthand
+   only, which the RTL stylesheet leaves alone (see PICTURE COORDINATES).
+   This section comes last so that no earlier rule outranks it by order.
+   ========================================================================== */
+// The container query makes the stage's width independent of its content,
+// so where the block's container shrinks to fit (a Row, a grid track) the
+// stage asks for the image's width (--kh-hs-iw) and the block may shrink
+// below it -- a Natural image's max-width: 100% does the same.
+.kh-hs.kh-hs-fit-cover,
+.kh-hs.kh-hs-fit-contain {
+    min-width: 0;
+}
+
+.kh-hs.kh-hs-fit-cover .kh-hs-stage,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage {
+    container: kh-hs-stage / inline-size;
+    contain-intrinsic-inline-size: var(--kh-hs-iw);
+}
+
+// The frame, the markers and the callouts each work out the plane.
+// The image and a spotlight inherit it from the frame.
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-media,
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-marker,
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-callout,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-media,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-marker,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-callout {
+    --kh-hs-shape: var(--kh-hs-ratio);
+    --kh-hs-pl-x: calc((1 - var(--kh-hs-sx)) * var(--kh-hs-focal-x, 0.5) * 100%);
+    --kh-hs-pl-y: calc((1 - var(--kh-hs-sy)) * var(--kh-hs-focal-y, 0.5) * 100%);
+}
+
+// Cover fills the frame: the relatively longer side overflows it.
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-media,
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-marker,
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-callout {
+    --kh-hs-sx: max(1, (var(--kh-hs-ir)) / (var(--kh-hs-shape)));
+    --kh-hs-sy: max(1, (var(--kh-hs-shape)) / (var(--kh-hs-ir)));
+}
+
+// Contain fits inside it: the relatively shorter side leaves empty space.
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-media,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-marker,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-callout {
+    --kh-hs-sx: min(1, (var(--kh-hs-ir)) / (var(--kh-hs-shape)));
+    --kh-hs-sy: min(1, (var(--kh-hs-shape)) / (var(--kh-hs-ir)));
+}
+
+@container kh-hs-stage (width < 540px) {
+
+    .kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-media,
+    .kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-marker,
+    .kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-callout,
+    .kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-media,
+    .kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-marker,
+    .kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-callout {
+        --kh-hs-shape: var(--kh-hs-ratio-n, var(--kh-hs-ratio));
+    }
+}
+
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-media,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-media {
+    aspect-ratio: var(--kh-hs-shape);
+}
+
+.kh-hs.kh-hs-fit-cover .kh-hs-img,
+.kh-hs.kh-hs-fit-contain .kh-hs-img {
+    position: absolute;
+    inset: var(--kh-hs-pl-y) auto auto var(--kh-hs-pl-x);
+    width: calc(100% * var(--kh-hs-sx));
+    height: calc(100% * var(--kh-hs-sy));
+    max-height: none;
+    object-fit: fill;
+}
+
+// A contained image keeps the preset's rounded corners.
+// The empty space around it shows the page.
+.kh-hs.kh-hs-fit-contain .kh-hs-img {
+    border-radius: var(--kh-hs-media-radius);
+}
+
+// Markers and their callouts: the stored image point, drawn on the plane.
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-marker,
+.kh-hs.kh-hs-fit-cover .kh-hs-stage > .kh-hs-callout,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-marker,
+.kh-hs.kh-hs-fit-contain .kh-hs-stage > .kh-hs-callout {
+    --kh-hs-fx: calc(var(--kh-hs-pl-x) + var(--kh-hs-x) * var(--kh-hs-sx));
+    --kh-hs-fy: calc(var(--kh-hs-pl-y) + var(--kh-hs-y) * var(--kh-hs-sy));
+}
+
+/*
+ * Cropped hotspots. A marker whose point a shape crops away (render.php
+ * marks it: is-off-crop for the wide shape, is-off-crop-narrow for the
+ * narrow one) is not displayed in that shape: never drawn at a wrong place
+ * or clamped to an edge, never reachable with the keyboard, never widening
+ * the page. Its hotspot stays reachable from a Linked Legend entry, a Mobile
+ * Card Rail card or a hotspot link, and its callout then docks under the
+ * image, as on a narrow block (COMPACT): with no marker there is nothing
+ * to float beside. Under 540px every callout docks anyway.
+ */
+.kh-hs .kh-hs-stage > .kh-hs-marker.is-off-crop {
+    display: none;
+}
+
+@container kh-hs-stage (width < 540px) {
+
+    .kh-hs .kh-hs-stage > .kh-hs-marker.is-off-crop {
+        display: grid;
+    }
+
+    .kh-hs .kh-hs-stage > .kh-hs-marker.is-off-crop-narrow {
+        display: none;
+    }
+}
+
+.kh-hs .kh-hs-stage > .kh-hs-marker.is-off-crop + .kh-hs-callout {
+    --kh-hs-enter: 0 -4px;
+
+    position: relative;
+    grid-area: 2 / 1;
+    inset: auto;
+    justify-self: start;
+    width: 100%;
+    // A card, not a banner: full width on a phone, card-sized under a wide image.
+    max-width: max(var(--kh-hs-callout-w) * 2, 540px);
+    margin-top: 12px;
+    transform: none;
+}
+
+// Without a photograph behind it a glass card needs its full body.
+.kh-hs-preset-dark-glass .kh-hs-stage > .kh-hs-marker.is-off-crop + .kh-hs-callout {
+    --kh-hs-card-bg: #141821;
+}
+
+// Without scripting it is listed with the others (NO SCRIPTING).
+@media (scripting: none) {
+
+    .kh-hs .kh-hs-stage > .kh-hs-marker.is-off-crop + .kh-hs-callout {
+        grid-area: auto / 1;
+        justify-self: stretch;
+        max-width: none;
+    }
+}
+
+
+
+/* ==========================================================================
+   NARROW BLOCKS (FREE)
+   Two settings for a block under 540px wide -- the stage's container line,
+   where the narrow shape, the rail and docked callouts take over:
+   - kh-hs-legend-wide: the Linked Legend is not shown there. Hidden with
+     display: none, so its buttons leave the tab order and the
+     accessibility tree; markers, rail and links are untouched.
+   - kh-hs-markers-compact: Medium and Large markers are drawn at a compact
+     30px there (Small keeps its 26px). Only the face shrinks: the tap area
+     keeps its 44px, the point never moves, numbers and icons scale with
+     the face as they always do.
+   A Cover or Contain stage already answers to the line. A Natural stage
+   does only for a block using one of these, and then, like a staged one,
+   asks for the image's width (--kh-hs-iw, render.php) where it shrinks
+   to fit. Blocks using neither print and draw exactly as before.
+   ========================================================================== */
+.kh-hs.kh-hs-legend-wide,
+.kh-hs.kh-hs-markers-compact {
+    min-width: 0;
+}
+
+.kh-hs.kh-hs-legend-wide .kh-hs-stage,
+.kh-hs.kh-hs-markers-compact .kh-hs-stage {
+    container: kh-hs-stage / inline-size;
+    contain-intrinsic-inline-size: var(--kh-hs-iw, none);
+}
+
+@container kh-hs-stage (width < 540px) {
+
+    .kh-hs.kh-hs-legend-wide .kh-hs-stage > .kh-hs-legend {
+        display: none;
+    }
+
+    .kh-hs.kh-hs-markers-compact .kh-hs-stage > .kh-hs-marker {
+        --kh-hs-size: 30px;
+    }
+
+    .kh-hs.kh-hs-markers-compact.kh-hs-size-small .kh-hs-stage > .kh-hs-marker:not(.is-size-medium, .is-size-large),
+    .kh-hs.kh-hs-markers-compact .kh-hs-stage > .kh-hs-marker.is-size-small {
+        --kh-hs-size: 26px;
+    }
+}
+
+/* ==========================================================================
+   GUIDED TOUR (FREE)
+   A block with the tour turned on (kh-hs-guided-tour) prints a bar after
+   the callouts (render.php). It takes the row right under the image, so
+   its buttons stay put while callouts and cards of different heights come
+   and go under it; what docks under the image, the Mobile Card Rail and the
+   Linked Legend each move one row down. Blocks without the tour keep their
+   rows exactly.
+
+   At rest the bar is one button, Start tour, with the number of steps.
+   Running, it shows where the tour is ("Step 2 of 6") with a progress line,
+   End tour, Previous and Next -- and on the last step Finish instead of
+   Next and End tour. Like the rail's bar and the legend it sits on the
+   page, not on the photograph, so it is drawn in the page's own text
+   colour; only the play badge and Finish take the accent, ringed in the
+   page colour so they read on light and dark pages alike. The bar is a
+   container: under 400px it drops the progress line, so it never runs
+   wider than a phone. Running, it hides the rail's own bar, so one set of
+   Previous / Next is shown. Without scripting it is not shown at all.
+   ========================================================================== */
+.kh-hs .kh-hs-stage > .kh-hs-tour {
+    --kh-hs-tour-line: color-mix(in srgb, currentcolor 18%, transparent);
+
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 44px;
+    margin: 14px 0 0;
+    padding: 0;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    container: kh-hs-tour / inline-size;
+}
+
+// A full-width block's bar keeps the page's side padding, off the edge.
+.kh-hs.alignfull .kh-hs-stage > .kh-hs-tour {
+    padding-inline: var(--wp--style--root--padding-left, 16px) var(--wp--style--root--padding-right, 16px);
+}
+
+.kh-hs.kh-hs-guided-tour .kh-hs-stage > .kh-hs-tour {
+    grid-area: 2 / 1 / 3 / 2;
+}
+
+.kh-hs.kh-hs-guided-tour.is-compact .kh-hs-stage > .kh-hs-callout,
+.kh-hs.kh-hs-guided-tour .kh-hs-stage > .kh-hs-marker.is-off-crop + .kh-hs-callout {
+    grid-area: 3 / 1;
+}
+
+.kh-hs.kh-hs-guided-tour .kh-hs-stage > .kh-hs-rail {
+    grid-area: 3 / 1 / 4 / 2;
+}
+
+.kh-hs.kh-hs-guided-tour .kh-hs-stage > .kh-hs-legend {
+    grid-area: 4 / 1 / 5 / 2;
+}
+
+.kh-hs.is-touring .kh-hs-rail-bar {
+    display: none;
+}
+
+// Every control resets what a theme gives buttons.
+.kh-hs .kh-hs-tour-start,
+.kh-hs .kh-hs-tour-end,
+.kh-hs .kh-hs-tour-btn,
+.kh-hs .kh-hs-tour-finish {
+    flex: none;
+    min-width: 0;
+    margin: 0;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1.2;
+    letter-spacing: normal;
+    text-transform: none;
+    text-decoration: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+// Start tour: framed like a legend entry, led by a marker-shaped play badge.
+.kh-hs .kh-hs-tour-start {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    min-height: 44px;
+    padding-block: 7px;
+    padding-inline: 7px 16px;
+    border: 1px solid var(--kh-hs-tour-line);
+    border-radius: min(var(--kh-hs-c-radius, var(--kh-hs-card-radius)), 22px);
+    background: none;
+    text-align: start;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.kh-hs .kh-hs-tour-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--kh-hs-marker-radius);
+    background: var(--kh-hs-accent);
+    color: var(--kh-hs-on-accent);
+    box-shadow: 0 0 0 1px var(--kh-hs-tour-line);
+}
+
+.kh-hs .kh-hs-tour .kh-hs-tour-icon svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+    margin-inline-start: 1px;
+}
+
+// The label takes the preset's title voice, as legend entries do.
+.kh-hs .kh-hs-tour-label {
+    font-family: var(--kh-hs-title-font);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: var(--kh-hs-title-tracking);
+    text-transform: var(--kh-hs-title-case);
+}
+
+.kh-hs-preset-technical .kh-hs-tour-label {
+    font-size: 0.8125rem;
+}
+
+.kh-hs .kh-hs-tour-total {
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid var(--kh-hs-tour-line);
+    opacity: 0.68;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+// Running: where the tour is, the progress line, then End tour and the steps.
+// Controls that do not fit beside the words move under them, as one group.
+.kh-hs .kh-hs-tour-nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    min-width: 0;
+}
+
+.kh-hs .kh-hs-tour-controls {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    margin-inline-start: auto;
+}
+
+.kh-hs .kh-hs-tour-status {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-family: var(--kh-hs-title-font);
+    font-size: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--kh-hs-title-tracking);
+    line-height: 1.2;
+    text-transform: var(--kh-hs-title-case);
+    white-space: nowrap;
+}
+
+.kh-hs .kh-hs-tour-progress {
+    flex: 1 1 auto;
+    min-width: 24px;
+    height: 2px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: color-mix(in srgb, currentcolor 16%, transparent);
+}
+
+.kh-hs .kh-hs-tour-progress::before {
+    content: "";
+    display: block;
+    width: calc(100% * var(--kh-hs-tour-i, 1) / var(--kh-hs-tour-n, 1));
+    height: 100%;
+    border-radius: inherit;
+    background: currentcolor;
+    transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+// End tour: a quiet text button, kept apart from Next.
+.kh-hs .kh-hs-tour-end {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    background: none;
+    font-weight: 600;
+    opacity: 0.72;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: opacity 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+// Previous and Next: the rail's round buttons.
+.kh-hs .kh-hs-tour-btn {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentcolor 26%, transparent);
+    border-radius: 50%;
+    background: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.kh-hs .kh-hs-tour-next {
+    margin-inline-start: -4px;
+}
+
+.kh-hs .kh-hs-tour .kh-hs-tour-btn svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+}
+
+.kh-hs .kh-hs-tour-btn[aria-disabled="true"] {
+    border-color: color-mix(in srgb, currentcolor 26%, transparent);
+    background: none;
+    opacity: 0.32;
+    cursor: default;
+}
+
+// Finish: the accent, so the end of the tour is unmistakable.
+.kh-hs .kh-hs-tour-finish {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    min-height: 0;
+    padding-block: 0;
+    padding-inline: 12px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--kh-hs-accent);
+    box-shadow: 0 0 0 1px var(--kh-hs-tour-line);
+    color: var(--kh-hs-on-accent);
+    font-weight: 700;
+    white-space: nowrap;
+    transition: box-shadow 0.2s ease;
+}
+
+.kh-hs .kh-hs-tour-finish:hover,
+.kh-hs .kh-hs-tour-finish:focus,
+.kh-hs .kh-hs-tour-finish:active {
+    background: var(--kh-hs-accent);
+    color: var(--kh-hs-on-accent);
+    outline: none;
+}
+
+.kh-hs .kh-hs-tour .kh-hs-tour-finish svg {
+    display: block;
+    flex: none;
+    width: 16px;
+    height: 16px;
+}
+
+.kh-hs .kh-hs-tour-start:hover,
+.kh-hs .kh-hs-tour-start:focus,
+.kh-hs .kh-hs-tour-start:active,
+.kh-hs .kh-hs-tour-end:hover,
+.kh-hs .kh-hs-tour-end:focus,
+.kh-hs .kh-hs-tour-end:active,
+.kh-hs .kh-hs-tour-btn:hover,
+.kh-hs .kh-hs-tour-btn:focus,
+.kh-hs .kh-hs-tour-btn:active {
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    outline: none;
+}
+
+@media (hover: hover) {
+
+    .kh-hs .kh-hs-tour-start:hover {
+        border-color: color-mix(in srgb, currentcolor 36%, transparent);
+        background: color-mix(in srgb, currentcolor 6%, transparent);
+    }
+
+    .kh-hs .kh-hs-tour-end:hover {
+        opacity: 1;
+        text-decoration-color: currentcolor;
+    }
+
+    .kh-hs .kh-hs-tour-btn:not([aria-disabled="true"]):hover {
+        border-color: color-mix(in srgb, currentcolor 48%, transparent);
+        background: color-mix(in srgb, currentcolor 9%, transparent);
+    }
+
+    .kh-hs .kh-hs-tour-finish:hover {
+        box-shadow: 0 0 0 1px var(--kh-hs-tour-line), 0 0 0 4px color-mix(in srgb, var(--kh-hs-accent) 28%, transparent);
+    }
+}
+
+.kh-hs .kh-hs-tour-start:focus-visible,
+.kh-hs .kh-hs-tour-end:focus-visible,
+.kh-hs .kh-hs-tour-btn:focus-visible,
+.kh-hs .kh-hs-tour-finish:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 2px;
+}
+
+.kh-hs .kh-hs-tour-end:focus-visible {
+    opacity: 1;
+}
+
+// The finish ring is drawn in the page colour, outside the accent.
+.kh-hs .kh-hs-tour-finish:focus-visible {
+    outline-offset: 3px;
+}
+
+// The arrows and play badge follow the reading direction (PICTURE COORDINATES).
+[dir="rtl"] .kh-hs .kh-hs-tour .kh-hs-tour-btn svg,
+[dir="rtl"] .kh-hs .kh-hs-tour .kh-hs-tour-icon svg {
+    scale: -1 1;
+}
+
+// A finger needs the full 44px.
+@media (pointer: coarse) {
+
+    .kh-hs .kh-hs-tour-btn {
+        width: 44px;
+        height: 44px;
+    }
+
+    .kh-hs .kh-hs-tour-finish {
+        height: 44px;
+    }
+}
+
+// Phone-width bars keep words and buttons, a little closer; the line goes.
+@container kh-hs-tour (width < 400px) {
+
+    .kh-hs .kh-hs-tour-progress {
+        display: none;
+    }
+
+    .kh-hs .kh-hs-tour .kh-hs-tour-nav {
+        column-gap: 8px;
+    }
+
+    .kh-hs .kh-hs-tour .kh-hs-tour-controls {
+        gap: 8px;
+    }
+
+    .kh-hs .kh-hs-tour .kh-hs-tour-next {
+        margin-inline-start: -2px;
+    }
+
+    .kh-hs .kh-hs-tour .kh-hs-tour-end {
+        padding-inline: 2px;
+    }
+}
+
+// A very narrow block (a tight Row or column): Start tour leaves out the count.
+@container kh-hs-tour (width < 220px) {
+
+    .kh-hs .kh-hs-tour-total {
+        display: none;
+    }
+}
+
+// Shown and hidden by the view script; no control's own display undoes that.
+.kh-hs .kh-hs-tour [hidden] {
+    display: none;
+}
+
+/*
+   Floating: on an image too tall to be on screen together with the bar
+   under it, the running bar floats (is-tour-floating, set by the view
+   script; never on a compact block). Whenever its own place is below the
+   screen it rides at the foot of the screen, over the image, so Previous /
+   Next stay at hand wherever a step takes the page; `sticky` keeps it
+   inside the stage, so it never leaves the block or covers anything outside
+   it, and it settles back into its place as the page reaches it. Over the
+   photograph it wears a callout card's material -- the preset's (or
+   Callout style's) surface, glass blur, edge, corners, shadow and text
+   colour -- flush with the image. The room around its controls stays
+   inside its own row (the margins give back the padding's height), so the
+   rows keep their height and nothing else moves; a floating block is at
+   least 540px wide, so the controls never wrap for it. It sits above
+   markers and callouts; the script keeps what a step shows clear of it,
+   and markers and callout controls that take focus are scrolled clear of
+   it (scroll-margin), so it never hides focus.
+*/
+.kh-hs.kh-hs-guided-tour.is-tour-floating .kh-hs-stage > .kh-hs-tour {
+    position: sticky;
+    bottom: calc(var(--kh-hs-tour-below, 0px) + env(safe-area-inset-bottom, 0px) + 12px);
+    z-index: 6;
+    margin-block: 8px -6px;
+    padding-block: 6px;
+    border-radius: var(--kh-hs-c-radius, var(--kh-hs-card-radius));
+    background: var(--kh-hs-c-bg, var(--kh-hs-card-bg));
+    box-shadow: inset 0 0 0 1px var(--kh-hs-c-line, var(--kh-hs-card-line)), var(--kh-hs-card-shadow);
+    color: var(--kh-hs-c-title, var(--kh-hs-c-text, var(--kh-hs-card-fg)));
+    backdrop-filter: var(--kh-hs-card-blur);
+}
+
+// A full-width block's bar keeps the page's side padding.
+.kh-hs.kh-hs-guided-tour.is-tour-floating:not(.alignfull) .kh-hs-stage > .kh-hs-tour {
+    padding-inline: 14px;
+}
+
+.kh-hs.is-tour-floating .kh-hs-stage > .kh-hs-marker,
+.kh-hs.is-tour-floating .kh-hs-stage > .kh-hs-callout * {
+    scroll-margin-bottom: calc(var(--kh-hs-tour-dock, 0px) + 24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .kh-hs .kh-hs-tour-start,
+    .kh-hs .kh-hs-tour-end,
+    .kh-hs .kh-hs-tour-btn,
+    .kh-hs .kh-hs-tour-finish,
+    .kh-hs .kh-hs-tour-progress::before {
+        transition: none;
+    }
+}
+
+@media (forced-colors: active) {
+
+    .kh-hs .kh-hs-tour-start,
+    .kh-hs .kh-hs-tour-btn {
+        border-color: ButtonText;
+        color: ButtonText;
+    }
+
+    .kh-hs .kh-hs-tour-btn[aria-disabled="true"] {
+        border-color: GrayText;
+        color: GrayText;
+        opacity: 1;
+    }
+
+    .kh-hs .kh-hs-tour-icon,
+    .kh-hs .kh-hs-tour-finish {
+        border: 1px solid ButtonText;
+    }
+
+    .kh-hs .kh-hs-tour-progress {
+        background: GrayText;
+    }
+
+    .kh-hs .kh-hs-tour-progress::before {
+        background: CanvasText;
+    }
+
+    .kh-hs.kh-hs-guided-tour.is-tour-floating .kh-hs-stage > .kh-hs-tour {
+        outline: 1px solid CanvasText;
+        background: Canvas;
+    }
+}
+
+// Without scripting nothing answers the buttons: no bar, rows as without it.
+@media (scripting: none) {
+
+    .kh-hs .kh-hs-stage > .kh-hs-tour {
+        display: none;
+    }
+
+    .kh-hs.kh-hs-guided-tour .kh-hs-stage > .kh-hs-marker.is-off-crop + .kh-hs-callout {
+        grid-area: auto / 1;
+    }
+
+    .kh-hs.kh-hs-guided-tour .kh-hs-stage > .kh-hs-rail {
+        grid-area: 2 / 1 / 3 / 2;
+    }
+}
+
+
+
+/* ==========================================================================
+   ICON MARKERS
+   The Icon marker is a badge like Number, Plus and Info: the accent face
+   (glass on the glass presets) with one solid glyph from the block's own
+   whitelist (icons.js, kinetichub_hs_icons()). A solid 24px drawing needs a
+   little more of the face than the stroked Plus to read at the same weight.
+   It never turns when opened: the active treatment says "open".
+   ========================================================================== */
+.kh-hs .kh-hs-marker--icon .kh-hs-glyph {
+    width: 58%;
+    height: 58%;
+}
+
+.kh-hs .kh-hs-marker--icon.is-active .kh-hs-glyph {
+    transform: none;
+}
+
+/* ==========================================================================
+   MARKER LABELS
+   A hotspot's label (and its optional subtitle) sits beside its marker, as
+   a place name sits beside a pin on a map. It is part of the marker button
+   -- the same target, the same hover, nothing new to select -- and is
+   hidden from assistive technology, as the marker's name starts with the
+   same words (render.php).
+
+   It is placed from the marker's point: the button is centred on it and
+   only its face is ever transformed, so 50% of the button is the point
+   wherever the stage projects it. The label takes the side with more room
+   (is-label-left for a point in the right half of the frame, render.php),
+   with the `inset` shorthand and `translate`, which the RTL stylesheet
+   leaves alone: a label stays on its side of the photograph on a
+   right-to-left page too. The button's `contain: layout` (MARKERS) makes
+   the label ink overflow, so one near the image's edge never widens the
+   page.
+
+   The block becomes a size container (as NARROW BLOCKS does, asking for the
+   image's width where it shrinks to fit), so labels measure the image:
+   at most about a third of it wide, and none under 540px, where the
+   callouts dock or the card rail takes over and a row of labels would
+   cover a small photograph.
+
+   Three styles: Floating, a small card in the callout's colours with a
+   notch towards its marker; Outline, a flatter plate edged in the marker's
+   accent; Minimal, just the words, held off the photograph by a soft halo.
+   Callout style overrides reach Floating and Outline as they reach the
+   callout (--kh-hs-c-*).
+   ========================================================================== */
+.kh-hs.kh-hs-labels {
+    min-width: 0;
+}
+
+.kh-hs.kh-hs-labels .kh-hs-stage {
+    container: kh-hs-stage / inline-size;
+    contain-intrinsic-inline-size: var(--kh-hs-iw, none);
+}
+
+.kh-hs .kh-hs-marker-label {
+    --kh-hs-label-gap: 10px;
+    --kh-hs-label-align: left;
+
+    position: absolute;
+    inset: 50% auto auto calc(50% + var(--kh-hs-size) / 2 + var(--kh-hs-label-gap));
+    display: block;
+    width: max-content;
+    max-width: min(13rem, 34cqi);
+    padding: 5px 9px 6px;
+    border-radius: min(var(--kh-hs-c-radius, var(--kh-hs-card-radius)), 8px);
+    color: var(--kh-hs-c-title, var(--kh-hs-card-fg));
+    line-height: 1.25;
+    text-align: var(--kh-hs-label-align);
+    white-space: normal;
+    translate: 0 -50%;
+    transition: opacity 0.3s ease, visibility 0s;
+}
+
+.kh-hs .kh-hs-marker.is-label-left .kh-hs-marker-label {
+    --kh-hs-label-align: right;
+
+    inset: 50% calc(50% + var(--kh-hs-size) / 2 + var(--kh-hs-label-gap)) auto auto;
+}
+
+.kh-hs .kh-hs-marker-label-text,
+.kh-hs .kh-hs-marker-label-sub {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+// The label in the preset's title voice: its font, case and tracking.
+.kh-hs .kh-hs-marker-label-text {
+    font-family: var(--kh-hs-title-font);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: var(--kh-hs-title-tracking);
+    text-transform: var(--kh-hs-title-case);
+}
+
+// Monospaced capitals need a smaller size to sit at the same weight.
+.kh-hs-preset-technical .kh-hs-marker-label-text {
+    font-size: 0.75rem;
+}
+
+.kh-hs .kh-hs-marker-label-sub {
+    margin-top: 1px;
+    color: var(--kh-hs-c-text, var(--kh-hs-card-muted));
+    font-size: 0.75rem;
+    font-weight: 400;
+}
+
+// A hovered or focused marker's label comes up over its neighbours.
+.kh-hs .kh-hs-marker.has-label:hover,
+.kh-hs .kh-hs-marker.has-label:focus-visible {
+    z-index: 3;
+}
+
+/* --- Floating: a small card with a notch towards its marker ------------ */
+.kh-hs.kh-hs-labels-floating .kh-hs-marker-label {
+    background: var(--kh-hs-c-bg, var(--kh-hs-card-bg));
+    box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.55), 0 1px 3px rgba(15, 23, 42, 0.16);
+    backdrop-filter: var(--kh-hs-card-blur);
+}
+
+.kh-hs.kh-hs-labels-floating .kh-hs-marker-label::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 6px) auto auto -5px;
+    width: 6px;
+    height: 12px;
+    background: inherit;
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.kh-hs.kh-hs-labels-floating .kh-hs-marker.is-label-left .kh-hs-marker-label::before {
+    inset: calc(50% - 6px) -5px auto auto;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* --- Outline: a flat plate edged in the marker's accent ----------------- */
+.kh-hs.kh-hs-labels-outline .kh-hs-marker-label {
+    --kh-hs-label-gap: 8px;
+
+    border: 1.5px solid var(--kh-hs-accent);
+    background: color-mix(in srgb, var(--kh-hs-c-bg, var(--kh-hs-card-bg)) 88%, transparent);
+    backdrop-filter: var(--kh-hs-card-blur);
+}
+
+/* --- Minimal: the words alone, held off the photograph by a halo -------- */
+// The halo, and a soft pool of shade with no edge, keep the words off busy
+// detail (lettering, foliage) without turning them into a plate.
+.kh-hs.kh-hs-labels-minimal .kh-hs-marker-label {
+    --kh-hs-label-gap: 2px;
+
+    padding: 5px 6px;
+    background: radial-gradient(closest-side, rgba(8, 10, 14, 0.42), rgba(8, 10, 14, 0.22) 62%, rgba(8, 10, 14, 0));
+    color: #fff;
+    text-shadow:
+        0 0 1px rgba(8, 10, 14, 0.95),
+        0 0 3px rgba(8, 10, 14, 0.9),
+        0 1px 5px rgba(8, 10, 14, 0.8),
+        0 0 14px rgba(8, 10, 14, 0.6);
+}
+
+.kh-hs.kh-hs-labels-minimal .kh-hs-marker-label-text {
+    font-weight: 700;
+}
+
+.kh-hs.kh-hs-labels-minimal .kh-hs-marker-label-sub {
+    color: #fff;
+    font-weight: 500;
+}
+
+// Active Focus: the other markers' labels step back with their markers.
+.kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active) .kh-hs-marker-label {
+    opacity: 0.66;
+}
+
+.kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active):hover .kh-hs-marker-label,
+.kh-hs-focus-soft.has-open .kh-hs-marker:not(.is-active):focus-visible .kh-hs-marker-label {
+    opacity: 1;
+}
+
+@container kh-hs-stage (width < 540px) {
+
+    .kh-hs.kh-hs-labels .kh-hs-stage > .kh-hs-marker > .kh-hs-marker-label {
+        display: none;
+    }
+}
+
+
+
+@media (prefers-reduced-motion: reduce) {
+
+    .kh-hs .kh-hs-marker-label {
+        transition: none;
+    }
+}
+
+// Forced colours drop shadows and backgrounds: a plate keeps an edge.
+@media (forced-colors: active) {
+
+    .kh-hs.kh-hs-labels-floating .kh-hs-marker-label {
+        border: 1px solid CanvasText;
+    }
+
+    .kh-hs.kh-hs-labels-floating .kh-hs-marker-label::before {
+        display: none;
+    }
+}
+
+/*
+ * Mobile Card Rail: a row of more than one card is a tab stop (render.php),
+ * so a keyboard can reach the scrolling list. Its ring matches the bar's
+ * Previous and Next buttons: the rail's text colour, which stands out on the
+ * background the rail sits on, light or dark. The track's own outline sits
+ * outside the cards and their clipped shadows. Keyboard only.
+ */
+.kh-hs .kh-hs-rail-track:focus {
+    outline: none;
+}
+
+.kh-hs .kh-hs-rail-track:focus-visible {
+    outline: 2px solid currentcolor;
+    outline-offset: 2px;
+}

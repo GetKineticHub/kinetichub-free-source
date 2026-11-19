@@ -1,5 +1,5 @@
 Block Name: Kinetic Scroll Divider
-Version: 1.2.0
+Version: 1.3.0
 
 ### Added
 - Initial release of Kinetic Scroll Divider.
@@ -45,3 +45,8 @@ Version: 1.2.0
 - Fixed decorative output handling for assistive technologies.
 - Fixed browser fallback behavior for color rendering.
 - Fixed version consistency across block files.
+
+### 1.3.0
+
+### Fixed
+- Editing a post in the FREE editor no longer drops the divider's PRO-only settings. FREE keeps them for data retention only.

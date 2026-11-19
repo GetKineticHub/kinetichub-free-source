@@ -169,12 +169,17 @@ input[type="range"].kh-ap-vol-slider { width: 0; }
 
 
 .kh-ap-wrapper[data-entrance]:not(.kh-animated) { opacity: 0; }
-.kh-ap-wrapper[data-entrance="fade"].kh-animated { animation: khApFadeIn 0.8s forwards; }
-.kh-ap-wrapper[data-entrance="slide"].kh-animated { transform: translateY(30px); animation: khApSlideUp 0.8s forwards; }
-.kh-ap-wrapper[data-entrance="zoom"].kh-animated { transform: scale(0.9); animation: khApZoomIn 0.8s forwards; }
-@keyframes khApFadeIn { to { opacity: 1; } }
-@keyframes khApSlideUp { to { opacity: 1; transform: translateY(0); } }
-@keyframes khApZoomIn { to { opacity: 1; transform: scale(1); } }
+.kh-ap-wrapper[data-entrance="fade"].kh-animated { animation: khApFadeIn 0.8s both; }
+.kh-ap-wrapper[data-entrance="slide"].kh-animated { transform: translateY(30px); animation: khApSlideUp 0.8s both; }
+.kh-ap-wrapper[data-entrance="zoom"].kh-animated { transform: scale(0.9); animation: khApZoomIn 0.8s both; }
+/* Entrance Delay arrives as a custom property (render.php: core's style filter drops
+   animation-delay), applied as a longhand after the shorthands above. The keyframes
+   name their first frame and fill both ways, so the player stays hidden through the
+   delay and then enters, instead of showing at once. */
+.kh-ap-wrapper[data-entrance].kh-animated { animation-delay: var(--kh-ap-entrance-delay, 0s); }
+@keyframes khApFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes khApSlideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes khApZoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
 
 /* Visibility: hide on mobile / desktop.
    Ungated on purpose - the Visibility toggles are ungated in the inspector and the

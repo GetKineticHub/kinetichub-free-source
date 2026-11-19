@@ -434,3 +434,116 @@ button.kh-vm-dialog-close {
 
     
 }
+
+/* ==========================================================================
+   Self-hosted video in the modal
+   ========================================================================== */
+
+/*
+ * The dialog has a fixed ratio and clips its overflow, and a <video> keeps its
+ * file's pixel size unless something sizes it: a 1080p upload showed about 39% of
+ * its picture and no controls bar. It now fills the dialog like the iframe does and
+ * letterboxes inside it, so the whole picture and the native controls stay in the
+ * frame at any file size, ratio or viewport. Element-qualified so a theme's
+ * `video { height: auto }` loses without !important. Inline mode's <video> sits in
+ * the block, not in the dialog, and keeps .kh-vm-inline-frame.
+ */
+.kh-vm-dialog-content > video.kh-vm-native-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    display: block;
+    object-fit: contain;
+    background: #000;
+}
+
+/*
+ * The dialog container takes focus when it opens so the next Tab starts inside it.
+ * It is not a control itself, so it draws no ring around the whole video; the close
+ * button and the player controls keep their own focus indicators.
+ */
+.kh-vm-dialog-overlay .kh-vm-dialog-content[role="dialog"]:focus {
+    outline: none;
+}
+
+/* ==========================================================================
+   Portrait (9:16)
+   ========================================================================== */
+
+/*
+ * Poster. At full column width a 9:16 box is far taller than the screen, so its
+ * width is capped where its height reaches 80% of the viewport, and it centres in
+ * the space left over. The wrapper class lifts this above theme layout widths
+ * (.is-layout-constrained > .alignwide) and above the alignfull rule at the top.
+ */
+.wp-block-kinetichub-video-modal.kh-video-modal-container.ratio-9x16 {
+    aspect-ratio: 9 / 16;
+    max-width: min(100%, calc(80vh * 9 / 16));
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.is-root-container > .kh-video-modal-container.alignfull.ratio-9x16 {
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
+/*
+ * Dialog. A landscape dialog takes its width from the viewport; a portrait one has
+ * to take its size from the height, or a 9:16 box at 90% of a phone's width would
+ * be taller than the screen. The height is the smaller of 85% of the viewport
+ * height and the height at which the width reaches 90% of the viewport width, and
+ * the ratio sets the width from it.
+ */
+.kh-vm-dialog-content.ratio-9x16 {
+    aspect-ratio: 9 / 16;
+    width: auto;
+    max-width: 90vw;
+    height: min(85vh, calc(90vw * 16 / 9));
+}
+
+/* ==========================================================================
+   Duration badge
+   ========================================================================== */
+
+.kh-vm-duration {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 11;
+    box-sizing: border-box;
+    max-width: calc(100% - 24px);
+    padding: 4px 8px;
+
+    /* Transparent until forced colours, where it keeps the chip's edge. */
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+.kh-vm-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+

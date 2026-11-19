@@ -49,9 +49,6 @@ $kh_box_inner_content = $content ?? '';
     $kh_box_anim_list       = array( 'none', 'lift', 'scale', 'tilt' );
     $kh_box_animation_type  = in_array( $attributes['animationType'] ?? '', $kh_box_anim_list, true ) ? $attributes['animationType'] : 'lift';
 
-    $kh_box_ease_list = array( 'smooth', 'bouncy', 'snappy' );
-    $kh_box_easing    = in_array( $attributes['easing'] ?? '', $kh_box_ease_list, true ) ? $attributes['easing'] : 'smooth';
-
     $kh_box_align_h_list = array( 'left', 'center', 'right' );
     $kh_box_h_align      = in_array( $attributes['hAlign'] ?? '', $kh_box_align_h_list, true ) ? $attributes['hAlign'] : 'left';
 
@@ -65,17 +62,15 @@ $kh_box_inner_content = $content ?? '';
     $kh_box_mapped_engine_speed  = 0.6 + ( ( $kh_box_safe_speed_raw - 0.1 ) / 1.9 ) * 1.4;
     $kh_box_transition_speed_str = number_format( $kh_box_mapped_engine_speed, 2, '.', '' );
 
-    $kh_box_zoom_intensity         = max( 1.0, min( 2.0, (float) ( $attributes['zoomIntensity'] ?? 1.08 ) ) );
-    $kh_box_hover_intensity        = max( 0, min( 30, (float) ( $attributes['hoverIntensity'] ?? 20 ) ) );
-    $kh_box_mobile_intensity       = max( 0, min( 30, (float) ( $attributes['mobileIntensity'] ?? 0 ) ) );
-    $kh_box_rotation               = max( -45, min( 45, (float) ( $attributes['rotation'] ?? 0 ) ) );
-    $kh_box_shadow_softness        = max( 0, min( 200, (float) ( $attributes['shadowSoftness'] ?? 20 ) ) );
-    $kh_box_mobile_shadow_softness = max( 0, min( 200, (float) ( $attributes['mobileShadowSoftness'] ?? 10 ) ) );
-    $kh_box_shadow_opacity         = max( 0, min( 1, (float) ( $attributes['shadowOpacity'] ?? 0.1 ) ) );
-    $kh_box_hover_shadow_opacity   = max( 0, min( 1, (float) ( $attributes['hoverShadowOpacity'] ?? 0.2 ) ) );
-    $kh_box_min_height             = max( 0, min( 2000, (int) ( $attributes['minHeight'] ?? 0 ) ) );
-    $kh_box_box_width              = max( 0, min( 100, (int) ( $attributes['boxWidth'] ?? 0 ) ) );
-    $kh_box_mobile_box_width       = max( 0, min( 100, (int) ( $attributes['mobileBoxWidth'] ?? 0 ) ) );
+    $kh_box_zoom_intensity       = max( 1.0, min( 2.0, (float) ( $attributes['zoomIntensity'] ?? 1.08 ) ) );
+    $kh_box_hover_intensity      = max( 0, min( 30, (float) ( $attributes['hoverIntensity'] ?? 20 ) ) );
+    $kh_box_mobile_intensity     = max( 0, min( 30, (float) ( $attributes['mobileIntensity'] ?? 0 ) ) );
+    $kh_box_shadow_softness      = max( 0, min( 200, (float) ( $attributes['shadowSoftness'] ?? 20 ) ) );
+    $kh_box_shadow_opacity       = max( 0, min( 1, (float) ( $attributes['shadowOpacity'] ?? 0.1 ) ) );
+    $kh_box_hover_shadow_opacity = max( 0, min( 1, (float) ( $attributes['hoverShadowOpacity'] ?? 0.2 ) ) );
+    $kh_box_min_height           = max( 0, min( 2000, (int) ( $attributes['minHeight'] ?? 0 ) ) );
+    $kh_box_box_width            = max( 0, min( 100, (int) ( $attributes['boxWidth'] ?? 0 ) ) );
+    $kh_box_mobile_box_width     = max( 0, min( 100, (int) ( $attributes['mobileBoxWidth'] ?? 0 ) ) );
 
     $kh_box_bring_to_front = ! empty( $attributes['bringToFront'] );
     $kh_box_zoom_images    = ! empty( $attributes['zoomImages'] );
@@ -90,7 +85,6 @@ $kh_box_inner_content = $content ?? '';
     $kh_box_hover_shadow_color = kinetichub_box_validate_color_strict( $attributes['hoverShadowColor'] ?? '', '#000000' );
     $kh_box_hover_bg_color     = kinetichub_box_validate_color_strict( $attributes['hoverBgColor'] ?? '', '' );
     $kh_box_hover_border_color = kinetichub_box_validate_color_strict( $attributes['hoverBorderColor'] ?? '', '' );
-    $kh_box_hover_text_color   = kinetichub_box_validate_color_strict( $attributes['hoverTextColor'] ?? '', '' );
 
     $kh_box_url        = ! empty( $attributes['url'] ) ? esc_url_raw( $attributes['url'] ) : '';
     $kh_box_link_label = ! empty( $attributes['linkLabel'] ) ? sanitize_text_field( $attributes['linkLabel'] ) : '';
@@ -131,6 +125,13 @@ $kh_box_inner_content = $content ?? '';
     $kh_box_idle_levitate      = false;
     $kh_box_crisp_edge         = false;
     $kh_box_edge_color         = 'rgba(255, 255, 255, 0.3)';
+    // Easing Mode, Rotation Angle, Hover Text Color and the mobile shadow softness are
+    // PRO settings. FREE always uses their defaults, so values a PRO edition stored stay
+    // in the block but never reach the FREE page.
+    $kh_box_easing                 = 'smooth';
+    $kh_box_rotation               = 0;
+    $kh_box_mobile_shadow_softness = 10;
+    $kh_box_hover_text_color       = '';
 
     
 

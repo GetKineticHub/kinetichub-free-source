@@ -243,7 +243,9 @@ registerBlockType(metadata.name, {
                 </InspectorControls>
 
                 <div {...blockProps}>
-                    <div className={`kh-ap-button kh-ap-editor-preview ${isCompact ? 'is-compact' : 'is-extended'} ${isPlaying ? 'is-playing' : ''} ${editorGlowClass} ${enableSeekbar ? 'has-seekbar' : ''} ${containerShadow ? `has-shadow shadow-${shadowStyle}` : ''}`} style={dynamicStyles}>
+                    {/* data-compact as render.php prints it: the compact layout rules (centred play
+                      * control, icon size, waveform under it) all key on this attribute. */}
+                    <div className={`kh-ap-button kh-ap-editor-preview ${isCompact ? 'is-compact' : 'is-extended'} ${isPlaying ? 'is-playing' : ''} ${editorGlowClass} ${enableSeekbar ? 'has-seekbar' : ''} ${containerShadow ? `has-shadow shadow-${shadowStyle}` : ''}`} data-compact={isCompact ? 'true' : 'false'} style={dynamicStyles}>
                         
                         {!isCompact && (
                             <div className="kh-ap-progress-container" aria-hidden="true">

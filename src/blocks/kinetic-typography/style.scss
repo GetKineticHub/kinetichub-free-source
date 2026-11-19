@@ -277,9 +277,19 @@ body:not(.block-editor-page) .has-global-padding > .kh-ty-master-typography.alig
     
 }
 
-.kh-ty-master-typography.kh-ty-trig-scroll.kh-ty-ready:not(.kh-ty-active) span[aria-hidden="true"] {
+/*
+ * Static fallback for when view.js never claims the block (JavaScript off,
+ * blocked, delayed or failed): kh-ty-linked is the first thing initBlock()
+ * sets, so it scopes the fallback to blocks no script is driving and leaves
+ * the scripted states untouched. Its keyframes must not use !important --
+ * keyframes ignore such declarations, which is what kept this fallback from
+ * ever showing anything.
+ */
+.kh-ty-master-typography.kh-ty-trig-scroll.kh-ty-ready:not(.kh-ty-active):not(.kh-ty-linked) span[aria-hidden="true"] {
     animation: khtyEmergencyShow 0.1s 3s forwards !important;
 }
+
+
 
 .kh-ty-master-typography.kh-ty-active {
     &.kh-ty-anim-reveal.kh-ty-dir-up span[aria-hidden="true"] {
@@ -322,9 +332,10 @@ body:not(.block-editor-page) .has-global-padding > .kh-ty-master-typography.alig
 
 @keyframes khtyEmergencyShow {
     to {
-        opacity: 1 !important;
-        transform: none !important;
-        filter: none !important;
+        opacity: 1;
+        transform: none;
+        filter: var(--kh-ty-glow-filter, none);
+        color: inherit;
     }
 }
 
@@ -348,9 +359,11 @@ body:not(.block-editor-page) .has-global-padding > .kh-ty-master-typography.alig
     100% { transform: translateX(0); }
 }
 
+// The glow rides along as a second filter function, so it fades in with the text
+// and stays once the entrance is done (empty without Glow: the same blur as before).
 @keyframes khtyBlur {
-    0% { opacity: 0; filter: blur(15px); }
-    100% { opacity: 1; filter: blur(0); }
+    0% { opacity: 0; filter: blur(15px) var(--kh-ty-glow-filter,); }
+    100% { opacity: 1; filter: blur(0) var(--kh-ty-glow-filter,); }
 }
 
 @keyframes khtyFade {
@@ -399,4 +412,319 @@ body:not(.block-editor-page) .has-global-padding > .kh-ty-master-typography.alig
     }
 
     
+}
+
+/*
+ * Accent Words.
+ *
+ * render.php wraps each run of accented words in one inline .kh-ty-accent,
+ * OUTSIDE the .kh-ty-word boxes (Reveal clips those), with the spaces between
+ * the words inside it. The decoration is a background on that inline box, so
+ * it follows the phrase across line wraps as one strip, and the draw-in grows
+ * along it line by line. The wrapper has no aria-hidden on purpose: none of
+ * the span[aria-hidden] animation rules above may reach it. In the editor the
+ * same span sits inline in the RichText and gets the same static styles.
+ */
+.kh-ty-master-typography.kh-ty-accent-underline .kh-ty-accent {
+    --kh-ty-accent-h: max(2px, 0.08em);
+    background-image: linear-gradient(var(--kh-ty-accent-c, currentColor), var(--kh-ty-accent-c, currentColor));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% var(--kh-ty-accent-h);
+}
+
+
+
+.kh-ty-master-typography.kh-ty-accent-color .kh-ty-accent,
+.kh-ty-master-typography.kh-ty-has-accent-text .kh-ty-accent {
+    color: var(--kh-ty-accent-text, var(--kh-ty-accent-c, #10b981));
+}
+
+/*
+ * Outline and Gradient set the glyph fill on every item (transparent), so
+ * a coloured accent restates it: accented words are filled solid, which is
+ * the outline-headline-with-one-filled-word look.
+ */
+.kh-ty-master-typography.kh-ty-accent-color .kh-ty-accent,
+.kh-ty-master-typography.kh-ty-accent-color .kh-ty-accent span.kh-ty-item,
+.kh-ty-master-typography.kh-ty-has-accent-text .kh-ty-accent,
+.kh-ty-master-typography.kh-ty-has-accent-text .kh-ty-accent span.kh-ty-item {
+    -webkit-text-fill-color: currentColor;
+}
+
+.kh-ty-master-typography.kh-ty-has-gradient.kh-ty-accent-color .kh-ty-accent span.kh-ty-item,
+.kh-ty-master-typography.kh-ty-has-gradient.kh-ty-has-accent-text .kh-ty-accent span.kh-ty-item {
+    background: none;
+}
+
+/*
+ * Draw-in follows the text's own states: hidden with the text before the
+ * block is triggered, drawn once the entrance is mostly done. Every
+ * activation replays it, as the text replays, so Reset on Leave and loops
+ * redraw. The two states never match together (:not(.kh-ty-active)).
+ *
+ * Blocks no script has claimed get the same 3s static fallback as their
+ * text (khtyEmergencyShow), so the decoration and the words appear together.
+ * Reduced motion (below) shows both.
+ */
+.kh-ty-master-typography.kh-ty-accent-animate.kh-ty-active .kh-ty-accent {
+    animation: khTyAccentDraw calc(var(--kh-ty-speed, 0.6s) + 0.2s) cubic-bezier(0.65, 0, 0.35, 1) calc(var(--kh-ty-max-delay, 0s) + var(--kh-ty-speed, 0.6s) * 0.6) both;
+}
+
+/*
+ * Without the draw-in, the decoration appears at once when the text is
+ * triggered -- never before it.
+ */
+.kh-ty-master-typography.kh-ty-trig-scroll.kh-ty-ready:not(.kh-ty-active) .kh-ty-accent {
+    background-size: 0% var(--kh-ty-accent-h);
+}
+
+.kh-ty-master-typography.kh-ty-trig-scroll.kh-ty-ready:not(.kh-ty-active):not(.kh-ty-linked) .kh-ty-accent {
+    animation: khTyAccentShow 0.1s 3s forwards;
+}
+
+@keyframes khTyAccentDraw {
+    from {
+        background-size: 0% var(--kh-ty-accent-h);
+    }
+
+    to {
+        background-size: 100% var(--kh-ty-accent-h);
+    }
+}
+
+@keyframes khTyAccentShow {
+    to {
+        background-size: 100% var(--kh-ty-accent-h);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kh-ty-master-typography .kh-ty-accent {
+        animation: none !important;
+        background-size: 100% var(--kh-ty-accent-h) !important;
+    }
+}
+
+/*
+ * Rotating Words.
+ *
+ * render.php puts every phrase of the slot in one cell of an inline grid, so
+ * the slot is always the size of its largest phrase: rotation never moves the
+ * surrounding words or the lines below, and a long phrase wraps inside the
+ * slot instead of widening the page. Items share the first baseline, so
+ * phrases of different line heights sit on the same line as the text.
+ *
+ * Phrase 1 is the split words and plays the entrance; the others are plain
+ * text (.kh-ty-rot-text), hidden here so that without the script -- and with
+ * reduced motion, where the script never starts -- phrase 1 is the only one
+ * ever shown. view.js adds .kh-ty-rot-live and moves .is-on / .is-out.
+ *
+ * Transitions sit on .kh-ty-rot-phrase and the glyph styles (outline,
+ * gradient, glow) on the text inside it, so a Blur transition's filter never
+ * replaces the glow's. None of these spans carries aria-hidden.
+ */
+.kh-ty-master-typography .kh-ty-rot-slot {
+    display: inline-grid;
+    align-items: baseline;
+    max-width: 100%;
+}
+
+.kh-ty-master-typography .kh-ty-rot-phrase {
+    grid-area: 1 / 1 / 2 / 2;
+}
+
+.kh-ty-master-typography .kh-ty-rot-extra {
+    overflow-wrap: anywhere;
+    visibility: hidden;
+    opacity: 0;
+}
+
+.kh-ty-master-typography.kh-ty-has-outline .kh-ty-rot-text {
+    -webkit-text-stroke: var(--kh-ty-outline-w, 1px) currentColor;
+    -webkit-text-fill-color: transparent;
+}
+
+
+
+.kh-ty-master-typography.kh-ty-rot-live .kh-ty-rot-phrase {
+    transition:
+        opacity 0.45s ease,
+        transform 0.6s cubic-bezier(0.23, 1, 0.32, 1),
+        filter 0.45s ease,
+        visibility 0s linear 0.6s;
+}
+
+.kh-ty-master-typography .kh-ty-rot-slot.kh-ty-rot-instant .kh-ty-rot-phrase,
+.kh-ty-master-typography .kh-ty-rot-phrase.kh-ty-rot-instant {
+    transition: none !important;
+}
+
+.kh-ty-master-typography.kh-ty-rot-live .kh-ty-rot-phrase:not(.is-on) {
+    visibility: hidden;
+    opacity: 0;
+}
+
+// The incoming phrase follows a beat later, and is visible at once.
+.kh-ty-master-typography.kh-ty-rot-live .kh-ty-rot-phrase.is-on {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0.1s, 0.1s, 0.1s, 0s;
+}
+
+.kh-ty-master-typography.kh-ty-rotate-slide.kh-ty-rot-live .kh-ty-rot-phrase:not(.is-on) {
+    transform: translateY(0.6em);
+}
+
+.kh-ty-master-typography.kh-ty-rotate-slide.kh-ty-rot-live .kh-ty-rot-phrase.is-out {
+    transform: translateY(-0.6em);
+}
+
+
+
+/*
+ * Pause/Resume. A block-level control on its own row at the block's
+ * inline-end edge, below the headline: it takes no part in the headline's
+ * line, so the text, its alignment and the effects drawn on it are exactly
+ * what they are without it. Floor Reflection paints below the heading, so
+ * render.php puts the control above the headline there (and margins swap).
+ * Invisible (space kept) until a rotation is live and the text is shown, so
+ * revealing it never shifts the layout. Sized in px: headline font sizes must
+ * not scale it. The 32px button is the touch target; the ring drawn inside it
+ * is 22px. The play triangle is a clip-path, which RTL leaves unmirrored, as
+ * media controls should be.
+ */
+.kh-ty-master-typography .kh-ty-rot-toggle {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    min-height: 0;
+    margin: 6px 0 0;
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    appearance: none;
+    font-size: 0;
+    line-height: 0;
+    cursor: pointer;
+    opacity: 0.5;
+    visibility: hidden;
+    transition: opacity 0.2s ease;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 5px;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+    }
+
+    &::before {
+        content: "";
+        box-sizing: border-box;
+        width: 8px;
+        height: 9px;
+        border-right: 2.5px solid currentColor;
+        border-left: 2.5px solid currentColor;
+    }
+
+    &.is-paused::before {
+        width: 8px;
+        height: 10px;
+        border: 0;
+        background: currentColor;
+        clip-path: polygon(0 0, 100% 50%, 0 100%);
+        translate: 1px 0;
+    }
+
+    &:hover,
+    &:focus-visible {
+        opacity: 1;
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 0;
+    }
+}
+
+
+
+.kh-ty-master-typography.kh-ty-rot-live .kh-ty-rot-toggle {
+    visibility: visible;
+}
+
+.kh-ty-master-typography.kh-ty-rot-live.kh-ty-trig-scroll:not(.kh-ty-active) .kh-ty-rot-toggle {
+    visibility: hidden;
+}
+
+/* Editor: the slot is marked, not animated; the text stays phrase 1. */
+.kh-ty-editor-preview .kh-ty-rotate {
+    border-radius: 2px;
+    outline: 1px dashed currentColor;
+    outline-offset: 2px;
+}
+
+.kh-ty-rot-first-phrase {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    background: #f8f9fa;
+    font-size: 13px;
+
+    span {
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 500;
+        text-transform: uppercase;
+    }
+}
+
+.kh-ty-rot-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+
+    .components-base-control {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .components-button {
+        margin-bottom: 10px;
+    }
+}
+
+.kh-ty-rot-add {
+    margin-bottom: 16px;
+}
+
+/*
+ * Easing Mode. The curve reaches the glyphs through --kh-ty-easing, but as an
+ * inline cubic-bezier() it never survives the wrapper style filter, so render.php
+ * names the mode as a class and the curve is set here. Smooth is the fallback in
+ * the glyph rule and has no class. Same values as render.php's easing map.
+ */
+.kh-ty-master-typography.kh-ty-ease-bouncy {
+    --kh-ty-easing: cubic-bezier(0.68, -0.6, 0.32, 1.6);
+}
+
+.kh-ty-master-typography.kh-ty-ease-snappy {
+    --kh-ty-easing: cubic-bezier(0.25, 1, 0.5, 1);
 }

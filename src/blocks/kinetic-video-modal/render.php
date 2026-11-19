@@ -58,7 +58,7 @@ $kh_vm_video_url        = ! empty( $attributes['videoUrl'] ) ? esc_url_raw( trim
 $kh_vm_auto_extract     = isset( $attributes['autoExtractCover'] ) ? (bool) $attributes['autoExtractCover'] : true;
 $kh_vm_playback_mode    = in_array( $attributes['playbackMode'] ?? '', array( 'modal', 'inline' ), true ) ? $attributes['playbackMode'] : 'modal';
 $kh_vm_overlay_opacity  = max( 0, min( 1, (float) ( $attributes['imageOverlayOpacity'] ?? 0.3 ) ) );
-$kh_vm_aspect_ratio     = in_array( $attributes['aspectRatio'] ?? '', array( '16x9', '4x3', '21x9', '1x1' ), true ) ? $attributes['aspectRatio'] : '16x9';
+$kh_vm_aspect_ratio     = in_array( $attributes['aspectRatio'] ?? '', array( '16x9', '4x3', '21x9', '1x1', '9x16' ), true ) ? $attributes['aspectRatio'] : '16x9';
 $kh_vm_button_style     = in_array( $attributes['buttonStyle'] ?? '', array( 'solid', 'outline', 'glass' ), true ) ? $attributes['buttonStyle'] : 'solid';
 $kh_vm_backdrop_style   = in_array( $attributes['backdropStyle'] ?? '', array( 'glass-dark', 'glass-light', 'solid-dark', 'solid-light' ), true ) ? $attributes['backdropStyle'] : 'glass-dark';
 $kh_vm_button_size      = max( 40, min( 150, (int) ( $attributes['buttonSize'] ?? 80 ) ) );
@@ -101,7 +101,8 @@ if ( ! empty( $attributes['coverImage']['url'] ) ) {
 	$kh_vm_cover_url = esc_url_raw( $attributes['coverImage']['url'] );
 	$kh_vm_cover_alt = sanitize_text_field( $attributes['coverImage']['alt'] ?? '' );
 } elseif ( $kh_vm_auto_extract ) {
-	if ( preg_match( '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i', $kh_vm_video_url, $kh_vm_matches ) ) {
+	// shorts/ID is a YouTube Shorts link; its thumbnails live at the same paths.
+	if ( preg_match( '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i', $kh_vm_video_url, $kh_vm_matches ) ) {
 		$kh_vm_yt_id          = sanitize_text_field( $kh_vm_matches[1] );
 		$kh_vm_cover_url      = "https://img.youtube.com/vi/{$kh_vm_yt_id}/maxresdefault.jpg";
 		$kh_vm_yt_fallback_src = "https://img.youtube.com/vi/{$kh_vm_yt_id}/hqdefault.jpg";
@@ -123,6 +124,54 @@ $kh_vm_cover_url = esc_url_raw(
 		$attributes
 	)
 );
+
+/**
+ * Duration badge. A typed value always wins. Otherwise a self-hosted file from the
+ * Media Library shows the length WordPress stored when it was uploaded. Nothing is
+ * looked up from YouTube or Vimeo, so those need a typed value.
+ */
+$kh_vm_duration           = '';
+$kh_vm_duration_html      = '';
+$kh_vm_duration_described = '';
+
+if ( ! empty( $attributes['showDuration'] ) ) {
+	$kh_vm_duration = sanitize_text_field( (string) ( $attributes['durationText'] ?? '' ) );
+	$kh_vm_duration = mb_substr( $kh_vm_duration, 0, 32 );
+
+	if ( '' === $kh_vm_duration && preg_match( '/\.(mp4|webm|ogg)$/i', $kh_vm_video_url ) ) {
+		$kh_vm_attachment_id = attachment_url_to_postid( $kh_vm_video_url );
+
+		if ( $kh_vm_attachment_id && 0 === strpos( (string) get_post_mime_type( $kh_vm_attachment_id ), 'video/' ) ) {
+			$kh_vm_media_meta = wp_get_attachment_metadata( $kh_vm_attachment_id );
+			$kh_vm_seconds    = is_array( $kh_vm_media_meta ) && isset( $kh_vm_media_meta['length'] ) && is_numeric( $kh_vm_media_meta['length'] ) ? (int) round( (float) $kh_vm_media_meta['length'] ) : 0;
+
+			if ( $kh_vm_seconds > 0 ) {
+				$kh_vm_hours    = (int) floor( $kh_vm_seconds / 3600 );
+				$kh_vm_duration = $kh_vm_hours
+					? sprintf( '%d:%02d:%02d', $kh_vm_hours, (int) floor( ( $kh_vm_seconds % 3600 ) / 60 ), $kh_vm_seconds % 60 )
+					: sprintf( '%d:%02d', (int) floor( $kh_vm_seconds / 60 ), $kh_vm_seconds % 60 );
+			}
+		}
+	}
+}
+
+if ( '' !== $kh_vm_duration ) {
+	$kh_vm_duration_id        = wp_unique_id( 'kh-vm-duration-' );
+	$kh_vm_duration_html      = sprintf(
+		"\t\t" . '<span class="kh-vm-duration" id="%1$s"><span class="kh-vm-visually-hidden">%2$s </span>%3$s</span>' . "\n\n",
+		esc_attr( $kh_vm_duration_id ),
+		esc_html__( 'Duration:', 'kinetichub' ),
+		esc_html( $kh_vm_duration )
+	);
+	$kh_vm_duration_described = "\t\t\t\t" . 'aria-describedby="' . esc_attr( $kh_vm_duration_id ) . '"' . "\n";
+}
+
+/**
+ * Motion Poster markup slot; empty unless a preview clip is set.
+ */
+$kh_vm_motion_html = '';
+
+
 
 /**
  * CSS vars.
@@ -189,9 +238,9 @@ $kh_vm_data_attrs = array(
 			<div class="kh-vm-fallback-bg"></div>
 		<?php endif; ?>
 
-		<div class="kh-vm-overlay" aria-hidden="true"></div>
+<?php echo $kh_vm_motion_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from esc_url/esc_attr parts. ?>		<div class="kh-vm-overlay" aria-hidden="true"></div>
 
-		<div
+<?php echo $kh_vm_duration_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from esc_attr/esc_html parts. ?>		<div
 			class="kh-vm-play-trigger-zone"
 			<?php
 			foreach ( $kh_vm_data_attrs as $kh_vm_attr_key => $kh_vm_attr_value ) {
@@ -206,7 +255,7 @@ $kh_vm_data_attrs = array(
 					aria-haspopup="dialog"
 				<?php endif; ?>
 				aria-label="<?php echo esc_attr( $kh_vm_play_aria ); ?>"
-			>
+<?php echo $kh_vm_duration_described; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above with esc_attr. ?>			>
 				<span class="kh-vm-play-icon" aria-hidden="true">
 					<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="32" height="32" aria-hidden="true" focusable="false">
 						<path d="M8 5v14l11-7z" />

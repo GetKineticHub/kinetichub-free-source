@@ -30,11 +30,71 @@ if ( ! function_exists( 'kinetichub_ss_get_media_url' ) ) {
     }
 }
 
+if ( ! function_exists( 'kinetichub_ss_is_video_item' ) ) {
+    /*
+     * One answer to "is this item a video", for the markup and for the motion
+     * control alike. The type recorded when the item was added wins; items
+     * saved before 1.3.0 carry none, so the attachment's own MIME type decides
+     * next, and only an item with neither falls back to the file extension -
+     * read from the URL path, so a query string no longer hides an .mp4, and
+     * covering the video formats WordPress uploads (iPhone .mov included).
+     */
+    function kinetichub_ss_is_video_item( $item, $url ) {
+        $kh_ss_item = is_array( $item ) ? $item : array();
+        $kh_ss_type = isset( $kh_ss_item['type'] ) ? (string) $kh_ss_item['type'] : '';
+
+        if ( 'video' === $kh_ss_type ) {
+            return true;
+        }
+        if ( 'image' === $kh_ss_type ) {
+            return false;
+        }
+
+        $kh_ss_id = isset( $kh_ss_item['id'] ) ? absint( $kh_ss_item['id'] ) : 0;
+        if ( $kh_ss_id ) {
+            $kh_ss_mime = (string) get_post_mime_type( $kh_ss_id );
+            if ( 0 === strpos( $kh_ss_mime, 'video/' ) ) {
+                return true;
+            }
+            if ( 0 === strpos( $kh_ss_mime, 'image/' ) ) {
+                return false;
+            }
+        }
+
+        $kh_ss_path = (string) wp_parse_url( (string) $url, PHP_URL_PATH );
+        return (bool) preg_match( '/\.(mp4|m4v|webm|ogv|ogg|mov)$/i', $kh_ss_path );
+    }
+}
+
+if ( ! function_exists( 'kinetichub_ss_get_media_alt' ) ) {
+    /*
+     * The block has no alt field of its own; the alt it stored was a copy of
+     * the Media Library's, taken when the item was added. The library's
+     * current alt therefore comes first, so a later fix there reaches the
+     * page, then that stored copy. With neither the image is decorative and
+     * renders alt="" - never a placeholder word a screen reader would read
+     * out as if it described the picture.
+     */
+    function kinetichub_ss_get_media_alt( $item ) {
+        $kh_ss_item = is_array( $item ) ? $item : array();
+        $kh_ss_id   = isset( $kh_ss_item['id'] ) ? absint( $kh_ss_item['id'] ) : 0;
+
+        if ( $kh_ss_id ) {
+            $kh_ss_library_alt = get_post_meta( $kh_ss_id, '_wp_attachment_image_alt', true );
+            if ( is_string( $kh_ss_library_alt ) && '' !== trim( $kh_ss_library_alt ) ) {
+                return sanitize_text_field( $kh_ss_library_alt );
+            }
+        }
+
+        return ! empty( $kh_ss_item['alt'] ) && is_string( $kh_ss_item['alt'] ) ? sanitize_text_field( $kh_ss_item['alt'] ) : '';
+    }
+}
+
 if ( ! function_exists( 'kinetichub_ss_render_media_tag' ) ) {
-    function kinetichub_ss_render_media_tag( $url, $alt, $loading ) {
+    function kinetichub_ss_render_media_tag( $url, $alt, $loading, $is_video ) {
         $kh_ss_safe_url = esc_url( $url );
         $kh_ss_safe_alt = esc_attr( $alt );
-        if ( preg_match( '/\.(mp4|webm)$/i', $url ) ) {
+        if ( $is_video ) {
             /*
              * No autoplay attribute by design. Markup having been parsed is not proof
              * that a working pause control exists, so playback is started by view.js
@@ -109,6 +169,26 @@ $kh_ss_enable_sticky_mob = ! empty( $attributes['enableStickyMobile'] );
 $kh_ss_enable_smart_swap = ! empty( $attributes['enableSmartSwap'] );
 $kh_ss_enable_snap       = ! empty( $attributes['enableSnap'] );
 
+// Section Sync (1.3.0). Proportional stays the default, so every block saved
+// before it keeps the even split it always had.
+$kh_ss_section_sync = 'sections' === ( $attributes['syncMode'] ?? '' );
+
+$kh_ss_section_len_list    = array( 'auto', 'short', 'screen', 'tall' );
+$kh_ss_section_len         = in_array( $attributes['sectionLength'] ?? '', $kh_ss_section_len_list, true ) ? $attributes['sectionLength'] : 'auto';
+$kh_ss_section_len_mobile  = in_array( $attributes['sectionLengthMobile'] ?? '', $kh_ss_section_len_list, true ) ? $attributes['sectionLengthMobile'] : 'auto';
+
+// Stage Caption (1.3.0). Off unless chosen.
+$kh_ss_caption_display_list = array( 'none', 'counter', 'caption', 'both' );
+$kh_ss_caption_display      = in_array( $attributes['captionDisplay'] ?? '', $kh_ss_caption_display_list, true ) ? $attributes['captionDisplay'] : 'none';
+
+// FREE: caption style limited to minimal/label
+$kh_ss_caption_style_list = array( 'minimal', 'label' );
+
+$kh_ss_caption_style = in_array( $attributes['captionStyle'] ?? '', $kh_ss_caption_style_list, true ) ? $attributes['captionStyle'] : 'minimal';
+
+$kh_ss_show_counter = in_array( $kh_ss_caption_display, array( 'counter', 'both' ), true );
+$kh_ss_show_caption = in_array( $kh_ss_caption_display, array( 'caption', 'both' ), true );
+
 // FREE defaults for PRO-only booleans
 $kh_ss_dots_interactive  = false;
 $kh_ss_inner_parallax    = false;
@@ -162,7 +242,7 @@ $kh_ss_media_items = array_map( static function ( $item ) { return is_array( $it
 $kh_ss_has_video = false;
 
 foreach ( $kh_ss_media_items as $kh_ss_probe_item ) {
-    if ( preg_match( '/\.(mp4|webm)$/i', kinetichub_ss_get_media_url( $kh_ss_probe_item, $kh_ss_image_size ) ) ) {
+    if ( kinetichub_ss_is_video_item( $kh_ss_probe_item, kinetichub_ss_get_media_url( $kh_ss_probe_item, $kh_ss_image_size ) ) ) {
         $kh_ss_has_video = true;
         break;
     }
@@ -201,6 +281,56 @@ $kh_ss_classes = array_filter(
         $kh_ss_has_motion_control ? 'kh-ss-has-motion-control' : '',
     )
 );
+
+if ( $kh_ss_section_sync ) {
+    $kh_ss_classes[] = 'is-section-sync';
+    if ( 'auto' !== $kh_ss_section_len ) {
+        $kh_ss_classes[] = 'sec-len-' . $kh_ss_section_len;
+    }
+    if ( 'auto' !== $kh_ss_section_len_mobile ) {
+        $kh_ss_classes[] = 'sec-len-mob-' . $kh_ss_section_len_mobile;
+    }
+}
+
+$kh_ss_stage_caption      = ( $kh_ss_show_counter || $kh_ss_show_caption ) && ! empty( $kh_ss_media_items );
+$kh_ss_stage_caption_html = '';
+
+if ( $kh_ss_stage_caption ) {
+    $kh_ss_classes[] = 'has-stage-caption';
+
+    // The first media is the one on screen before the runtime takes over.
+    $kh_ss_first_caption = $kh_ss_show_caption && isset( $kh_ss_media_items[0]['caption'] ) && is_string( $kh_ss_media_items[0]['caption'] )
+        ? sanitize_text_field( $kh_ss_media_items[0]['caption'] )
+        : '';
+
+    $kh_ss_stage_class = 'kh-ss-stage-caption kh-ss-caption-style-' . $kh_ss_caption_style;
+    if ( ! $kh_ss_show_counter && '' === $kh_ss_first_caption ) {
+        $kh_ss_stage_class .= ' is-empty';
+    }
+
+    $kh_ss_stage_caption_html = sprintf(
+        '<div class="%1$s" data-display="%2$s" aria-hidden="true"><span class="kh-ss-caption-inner">',
+        esc_attr( $kh_ss_stage_class ),
+        esc_attr( $kh_ss_caption_display )
+    );
+
+    if ( $kh_ss_show_counter ) {
+        $kh_ss_stage_caption_html .= sprintf(
+            '<span class="kh-ss-caption-count"><span class="kh-ss-caption-current">01</span><span class="kh-ss-caption-sep">/</span><span class="kh-ss-caption-total">%s</span></span>',
+            esc_html( str_pad( (string) count( $kh_ss_media_items ), 2, '0', STR_PAD_LEFT ) )
+        );
+    }
+
+    if ( $kh_ss_show_caption ) {
+        $kh_ss_stage_caption_html .= sprintf(
+            '<span class="kh-ss-caption-text%1$s">%2$s</span>',
+            '' === $kh_ss_first_caption ? ' is-empty' : '',
+            esc_html( $kh_ss_first_caption )
+        );
+    }
+
+    $kh_ss_stage_caption_html .= '</span></div>';
+}
 
 
 
@@ -264,8 +394,9 @@ $kh_ss_allowed_media_tags = array(
         <div class="kh-ss-media-inner">
             <?php foreach ( $kh_ss_media_items as $kh_ss_index => $kh_ss_item ) : ?>
                 <?php
-                $kh_ss_safe_alt  = ! empty( $kh_ss_item['alt'] ) ? sanitize_text_field( $kh_ss_item['alt'] ) : __( 'Media element', 'kinetichub' );
+                $kh_ss_safe_alt  = kinetichub_ss_get_media_alt( $kh_ss_item );
                 $kh_ss_media_url = kinetichub_ss_get_media_url( $kh_ss_item, $kh_ss_image_size );
+                $kh_ss_caption   = $kh_ss_show_caption && isset( $kh_ss_item['caption'] ) && is_string( $kh_ss_item['caption'] ) ? sanitize_text_field( $kh_ss_item['caption'] ) : '';
                 ?>
                 <div class="kh-ss-media-layer <?php echo esc_attr( 0 === $kh_ss_index ? 'is-active' : '' ); ?>" data-index="<?php echo esc_attr( $kh_ss_index ); ?>">
                     <?php
@@ -273,17 +404,33 @@ $kh_ss_allowed_media_tags = array(
                         kinetichub_ss_render_media_tag(
                             $kh_ss_media_url,
                             $kh_ss_safe_alt,
-                            0 === $kh_ss_index ? 'eager' : 'lazy'
+                            0 === $kh_ss_index ? 'eager' : 'lazy',
+                            kinetichub_ss_is_video_item( $kh_ss_item, $kh_ss_media_url )
                         ),
                         $kh_ss_allowed_media_tags
                     );
+
+                    /*
+                     * The caption a reader sees is drawn by the stage caption, which is
+                     * aria-hidden because it shows one caption at a time. This copy is the
+                     * one assistive technology reads, kept with its own media. Echoed from
+                     * inside this block so a layer without one is byte-identical to 1.2.0.
+                     */
+                    if ( '' !== $kh_ss_caption ) {
+                        echo '<span class="kh-ss-sr-only kh-ss-layer-caption">' . esc_html( $kh_ss_caption ) . '</span>';
+                    }
                     ?>
                 </div>
             <?php endforeach; ?>
             <div class="kh-ss-overlay-tint" aria-hidden="true"></div>
         </div>
 
-        <?php if ( 'none' !== $kh_ss_indicator_type && count( $kh_ss_media_items ) > 0 ) : ?>
+        <?php
+        // Built above from escaped parts; empty unless Stage Caption is on, so the
+        // markup of a block without it is byte-identical to 1.2.0.
+        echo $kh_ss_stage_caption_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        if ( 'none' !== $kh_ss_indicator_type && count( $kh_ss_media_items ) > 0 ) :
+            ?>
             <div class="<?php echo esc_attr( $kh_ss_indicator_class ); ?>">
                 <?php if ( 'line' === $kh_ss_indicator_type ) : ?>
                     <div class="kh-ss-progress-line" aria-hidden="true"><div class="kh-ss-progress-fill"></div></div>

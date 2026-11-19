@@ -15,6 +15,23 @@ Use it for case studies, product walkthroughs, service explanations, visual stor
 
 ## 2. Features
 
+### Quick Presets
+- Classic, Editorial, Product Keynote and Process Steps (PRO adds Arch Gallery, Cinematic Journey, Property Tour and Noir Luxury)
+- One click sets the media share, text effect, progress indicator, overlay strength and stage caption together; one undo reverts it
+- Media, captions, content, Media Sync, Section Length, colours and the pinned side are never changed by a preset
+
+### Section Sync
+- Each section of the content column gets its own media
+- Top-level Groups are sections; content without Groups is split at Spacers, or block by block
+- Section Length (Auto, Short, Screen, Tall) for desktop and for phones with sticky media
+- Section Map in the sidebar showing which media each section gets
+- Proportional sync (the original even split) remains available and is kept by every block saved before 1.3.0
+
+### Stage Caption
+- Optional counter (01 / 03) and caption of the media in view
+- Minimal and Label styles (PRO adds Glass and Editorial Numerals)
+- Captions are read by screen readers with their media
+
 ### Split Layout
 - Pinned media column
 - Scrolling content column
@@ -25,13 +42,16 @@ Use it for case studies, product walkthroughs, service explanations, visual stor
 - Sticky offset control
 
 ### Media Gallery
-- Up to 3 media items
+- Up to 3 media items (50 in PRO)
+- Choose several media items at once, replace one in place
+- A caption for each media item
 - Image support
-- Video support
+- Video support, including .mp4, .webm, .mov, .m4v and .ogv files
 - Smart media swap
 - Fade transition between media items
 - Image fit control
 - Image position control
+- Editor preview selector (editor only, never saved)
 
 ### Progress Indicator
 - Vertical line progress indicator
@@ -46,17 +66,19 @@ Use it for case studies, product walkthroughs, service explanations, visual stor
 
 ### Scroll Effects
 - Fade-up text entrance effect
-- Magnetic snap behavior for content sections
 
 ### Responsive Behavior
 - Mobile stacking layout
 - Media first or content first arrangement
 - Modern mobile viewport sizing support
+- Inline pictures on phones keep their rounded corners, overlay tint and (PRO) media shape
 
 ### Accessibility
 - Reduced motion support based on the visitor's system settings
 - Standard focus behavior for nested interactive content
+- Keyboard focus inside a section shows that section's media
 - Native image and video output
+- Media Library alt text, or decorative images when there is none
 - Crawlable text content inside the scrolling column
 
 ---
@@ -67,9 +89,11 @@ Use it for case studies, product walkthroughs, service explanations, visual stor
 2. Click the block inserter button.
 3. Search for "Kinetic Split Scroll".
 4. Insert the block into the page.
-5. Add media items to the pinned column.
-6. Add text, buttons, headings, or other blocks to the scrolling content column.
-7. Adjust layout, media, progress, overlay, and mobile settings from the block sidebar.
+5. Add media items to the pinned column. You can select several at once in the Media Library.
+6. The content column starts with three Groups, one per section. Write each section's text inside its Group, and add or duplicate Groups for more sections.
+7. Pick a Quick Preset, then adjust layout, media, caption, progress, overlay, and mobile settings from the block sidebar.
+
+A new block starts in Section Sync, so section 1 shows media 1, section 2 shows media 2, and so on. Blocks added before version 1.3.0 keep the proportional sync they were created with until you change Media Sync yourself.
 
 ---
 
@@ -84,19 +108,81 @@ Recommended media types:
 
 For best results, use optimized images and compressed video files. Keep media dimensions consistent so transitions feel smooth.
 
+Each media item has a caption field under its thumbnail. It is filled from the Media Library caption when the media is added and can be changed freely. Captions appear only when Stage Caption shows them.
+
+Click a thumbnail to show that media in the editor preview. Use the arrows to reorder media, the replace button to swap a file while keeping its caption, and the trash button to remove it.
+
+Images use the alt text set in the Media Library, including changes made there later. An image with no alt text is treated as decorative and skipped by screen readers, so add alt text in the Media Library to any picture that carries meaning.
+
 ---
 
-## 5. Smart Media Swap
+## 5. Smart Media Swap and Section Sync
 
 Smart Media Swap updates the pinned media as visitors scroll through the content column.
 
 The standard transition is a fade, which works well for clean storytelling sections and avoids distracting from the text.
 
+Media Sync decides which media belongs to which part of the text:
+
+- Sections: each section of the content column gets its own media. Section 1 shows media 1, section 2 shows media 2, and so on. The media changes when the top of the next section reaches the middle of the reading area (the part of the screen beside or below the pinned media). When the end of the block comes into view, the last section's media is shown, even if that section is short.
+- Proportional: the scroll through the whole block is split evenly between the media, whatever the content. This was the only mode before version 1.3.0, and blocks created then keep it.
+
+How sections are found, in Sections mode:
+
+- If the content column has Groups at its top level, each Group is a section. Anything placed between Groups belongs to the section above it.
+- Without Groups, the blocks between Spacers form a section, the way the inline mobile layout has always grouped them.
+- Without Groups or Spacers, every block is its own section.
+
+The Section Map in Media & Sections lists every section with its first heading (or the Group's name in List View) and the media it shows. Choose a row to show that media in the editor preview; the arrow beside it selects the section in the content column.
+
+When there are more media items than sections, the extra media is not shown on the page and the sidebar says which. Nothing is deleted: the media returns as soon as a section is added for it. When there are more sections than media items, the later sections keep the last media.
+
+Section Length sets the least height of each Group in Sections mode, so a section with little text still holds its picture for a while:
+
+- Auto: as long as its content.
+- Short: about 60% of the reading area.
+- Screen: one full reading area.
+- Tall: one and a half reading areas.
+
+Section Length on Mobile applies at 768px and below, and only when Sticky Media on Mobile is on. Without sticky media, each picture sits above its own section and sections keep their natural length. Sections split at Spacers keep the length their Spacers give them.
+
 Use multiple media items when each content section needs a matching visual. Use fewer media items when the section should feel calmer and more focused.
 
 ---
 
-## 6. Layout Controls
+## 6. Stage Caption
+
+Stage Caption shows a counter (01 / 03) and the caption of the media in view over the pinned media. Choose what to show (Counter, Caption, or both) and a style:
+
+- Minimal: the words straight on the picture with a soft shadow.
+- Label: a solid dark chip that stays readable on any picture.
+- Glass (PRO): a frosted panel over the picture.
+- Editorial Numerals (PRO): a large figure for the media in view with the caption tracked beneath it.
+
+The caption sits inside the frame of shaped media, so Floating Card, Arch Window and Tall Pill never cut it off. On phones without sticky media, the counter and caption appear as text under each inline picture.
+
+The stage caption is hidden from screen readers because it only ever shows one caption. Each media item carries its own caption for screen readers instead, so every caption is read with its media.
+
+---
+
+## 7. Quick Presets
+
+Quick Presets sit at the top of the sidebar. A preset sets several design settings together in one undo step, and every setting stays editable afterwards.
+
+- Classic: the block's original look.
+- Editorial: the picture takes the larger column, the text fades up, and a numbered caption names each picture.
+- Product Keynote: an even split with the text fading up and each picture named in a solid label. PRO puts the product on a floating card that opens from a circle.
+- Process Steps: a narrow stage with a step counter beside a wide column of instructions. Made for Section Sync with one Group per step. PRO adds clickable dots and focuses the current step.
+- Arch Gallery (PRO): pictures in an arched window that slowly zooms, each with its caption and a dot to reach it.
+- Cinematic Journey (PRO): wide, slightly darkened pictures that zoom and drift, with a percentage readout, focused text and a numbered caption on glass.
+- Property Tour (PRO): each room on a floating card that wipes in, its name on glass with the room number, and a dot to jump to it.
+- Noir Luxury (PRO): a tall pill on a narrow stage, darkened and slowly zooming, with large numerals and focused text. Made for dark sections.
+
+A preset never changes media, captions, the content column, Media Sync, Section Length, colours or the pinned side. When a preset relies on something it does not add itself, such as captions or Section Sync, the sidebar says so.
+
+---
+
+## 8. Layout Controls
 
 The block includes controls for:
 
@@ -112,7 +198,7 @@ On smaller screens, the layout stacks so content remains readable and easier to 
 
 ---
 
-## 7. Image Fit and Position
+## 9. Image Fit and Position
 
 Image fit controls how media fills the pinned area.
 
@@ -128,7 +214,7 @@ The Focal Point control is available with Cover and Contain. With Cover, it choo
 
 ---
 
-## 8. Overlay and Background
+## 10. Overlay and Background
 
 The block includes overlay and background controls for the pinned media area.
 
@@ -142,7 +228,7 @@ Use overlays to improve contrast when text or visual elements need better separa
 
 ---
 
-## 9. Progress Indicator
+## 11. Progress Indicator
 
 The vertical line progress indicator helps visitors understand where they are inside the scroll section.
 
@@ -152,29 +238,35 @@ Choose an accent color that has enough contrast against the surrounding backgrou
 
 ---
 
-## 10. Text Effects
+## 12. Text Effects
 
 The fade-up text effect adds a subtle entrance animation to content as it appears during scrolling.
 
-Magnetic snap behavior can help the scrolling content settle into clear reading positions, especially in structured sections with multiple steps.
+The Highlight Focus effect (PRO) dims every part of the text but the one being read. In Sections mode it follows the active section, so the text in focus is always the text the pinned media belongs to.
 
 When reduced motion is requested by the visitor's system settings, motion-heavy behavior is reduced.
 
+The Magnetic Snap switch was removed in version 1.3.0. Its scroll snapping never took effect, because the block is not a scroll container. Blocks that had it on keep the saved setting, and nothing changes on the page.
+
 ---
 
-## 11. Accessibility Notes
+## 13. Accessibility Notes
 
 Kinetic Split Scroll is built with accessibility in mind.
 
 The scrolling content remains standard HTML, so headings, paragraphs, buttons, and links stay readable and navigable. Images and videos should include meaningful alt text or surrounding context where appropriate.
 
-When a visitor has reduced motion enabled in their operating system, animations are reduced for a more comfortable browsing experience.
+Images use their Media Library alt text. An image without alt text is marked as decorative, so screen readers skip it instead of announcing a placeholder.
+
+In Sections mode, moving through the text with the keyboard shows the media of the section that holds focus, while the focused element is on screen. The block never scrolls the page to do this. With interactive pagination dots (PRO), a dot pressed with the keyboard moves focus to its section, so the next Tab continues there.
+
+When a visitor has reduced motion enabled in their operating system, animations are reduced for a more comfortable browsing experience. The media still changes with each section, instantly and without a transition.
 
 ---
 
-## 12. Performance Notes
+## 14. Performance Notes
 
-The block tracks scroll position and layout changes efficiently so media updates stay aligned with the content column.
+The block tracks scroll position and layout changes efficiently so media updates stay aligned with the content column. Its position is read as the page scrolls, so content that loads or changes height above the block does not put the media out of step.
 
 Resize handling helps the layout respond when images, videos, or lazy-loaded content finish loading. Animation updates are reduced when they are not needed.
 
@@ -182,7 +274,7 @@ For best performance, use optimized images, compressed videos, and a limited num
 
 ---
 
-## 13. Recommended Usage
+## 15. Recommended Usage
 
 Use Kinetic Split Scroll for:
 

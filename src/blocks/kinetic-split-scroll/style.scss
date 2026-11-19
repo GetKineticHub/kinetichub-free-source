@@ -108,6 +108,8 @@
     
 }
 
+
+
 .kh-ss-indicator-wrap.pos-left { right: 10px; transform: translateY(-50%); }
 .kh-ss-indicator-wrap.pos-right { left: 10px; transform: translateY(-50%); }
 .kh-ss-indicator-wrap.has-percentage { padding: 12px 16px; }
@@ -264,11 +266,110 @@
 
 
 
-.kh-ss-overlay-tint { 
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
-    z-index: 5; pointer-events: none; 
-    background-color: var(--kh-ss-tint, #000); 
-    opacity: var(--kh-ss-tint-op, 0); 
+.kh-ss-overlay-tint {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 5; pointer-events: none;
+    background-color: var(--kh-ss-tint, #000);
+    opacity: var(--kh-ss-tint-op, 0);
+}
+
+/*
+ * Section Sync: Section Length (1.3.0). A minimum height for each top-level
+ * Group, measured against the reading area beside the pinned media. Groups
+ * only: the Spacer and block fallbacks keep the lengths their content gives
+ * them. Mobile sets its own below.
+ */
+@media (min-width: 769px) {
+    .kh-ss-wrapper.is-section-sync.sec-len-short > .kh-ss-scroll-col > .wp-block-group {
+        min-height: calc((100vh - var(--kh-ss-offset, 0px)) * 0.6);
+        min-height: calc((100dvh - var(--kh-ss-offset, 0px)) * 0.6);
+    }
+    .kh-ss-wrapper.is-section-sync.sec-len-screen > .kh-ss-scroll-col > .wp-block-group {
+        min-height: calc(100vh - var(--kh-ss-offset, 0px));
+        min-height: calc(100dvh - var(--kh-ss-offset, 0px));
+    }
+    .kh-ss-wrapper.is-section-sync.sec-len-tall > .kh-ss-scroll-col > .wp-block-group {
+        min-height: calc((100vh - var(--kh-ss-offset, 0px)) * 1.5);
+        min-height: calc((100dvh - var(--kh-ss-offset, 0px)) * 1.5);
+    }
+}
+
+/*
+ * Stage Caption (1.3.0): the media counter and the active media's caption,
+ * drawn over the pinned stage. aria-hidden - each media layer carries its own
+ * screen-reader copy of its caption (.kh-ss-layer-caption).
+ *
+ * Positioned in the pinned column rather than inside the media frame, so the
+ * shape masks never clip it and the inner parallax never carries it off the
+ * stage. The inset follows the frame of each shape instead.
+ */
+.kh-ss-stage-caption {
+    --kh-ss-cap-x: 20px;
+    --kh-ss-cap-y: 20px;
+    position: absolute;
+    left: var(--kh-ss-cap-x);
+    right: var(--kh-ss-cap-x);
+    bottom: var(--kh-ss-cap-y);
+    z-index: 15;
+    display: flex;
+    justify-content: flex-start;
+    pointer-events: none;
+    color: #ffffff;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: start;
+}
+
+.kh-ss-stage-caption.is-empty,
+.kh-ss-caption-text.is-empty { display: none; }
+
+.kh-ss-caption-inner {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 12px;
+    min-width: 0;
+    max-width: min(100%, 520px);
+}
+
+.kh-ss-caption-count {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+}
+
+.kh-ss-caption-sep { margin: 0 0.35em; opacity: 0.6; }
+.kh-ss-caption-total { opacity: 0.75; }
+.kh-ss-caption-text { min-width: 0; overflow-wrap: anywhere; }
+
+// Minimal: type straight on the picture, held by a soft shadow.
+.kh-ss-caption-style-minimal {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55), 0 0 14px rgba(0, 0, 0, 0.35);
+}
+
+// Label: a solid chip that stays readable on any picture or background.
+.kh-ss-caption-style-label .kh-ss-caption-inner {
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: rgba(17, 17, 19, 0.82);
+}
+.kh-ss-caption-style-label .kh-ss-caption-count { color: var(--kh-ss-accent, #10b981); }
+
+
+
+// Screen-reader copy of each media's caption.
+.kh-ss-sr-only {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -357,6 +458,18 @@
 
     .kh-ss-indicator-wrap { display: none; }
     .kh-ss-scroll-col > * { opacity: 1 !important; transform: none !important; filter: none !important; }
+
+    /*
+     * Section Length on phones applies only under sticky mobile media, against
+     * the reading area left below it. Inline mobile media sits between the
+     * sections, so they keep their natural length there.
+     */
+    .kh-ss-wrapper.is-section-sync.has-mobile-sticky.sec-len-mob-short > .kh-ss-scroll-col > .wp-block-group { min-height: 30vh; min-height: 30dvh; }
+    .kh-ss-wrapper.is-section-sync.has-mobile-sticky.sec-len-mob-screen > .kh-ss-scroll-col > .wp-block-group { min-height: 60vh; min-height: 60dvh; }
+    .kh-ss-wrapper.is-section-sync.has-mobile-sticky.sec-len-mob-tall > .kh-ss-scroll-col > .wp-block-group { min-height: 90vh; min-height: 90dvh; }
+
+    .kh-ss-stage-caption { --kh-ss-cap-x: 12px; --kh-ss-cap-y: 12px; font-size: 12px; }
+    
     .kh-ss-wrapper.has-scroll-snap {
         scroll-snap-type: none;
         .kh-ss-scroll-col > * { scroll-snap-align: none; }
@@ -446,4 +559,44 @@
         object-position: center center !important;
         transform: none !important;
     }
+
+    /*
+     * The frame is what clips: the 20px corners were always intended, but the
+     * clone itself has to stay overflow-visible (a floating card's shadow
+     * lives outside it), so the radius never cut the picture (D5). The overlay
+     * tint follows the pinned media onto each inline copy.
+     */
+    .kh-ss-wrapper:not(.has-mobile-sticky).has-mobile-inline-media .kh-ss-clone-frame {
+        position: relative;
+        overflow: hidden;
+        border-radius: 20px;
+        isolation: isolate;
+    }
+
+    .kh-ss-wrapper:not(.has-mobile-sticky).has-mobile-inline-media .kh-ss-clone-frame::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-color: var(--kh-ss-tint, #000);
+        opacity: var(--kh-ss-tint-op, 0);
+        pointer-events: none;
+    }
+
+    // Stage Caption, as visible text under each inline media.
+    .kh-ss-wrapper:not(.has-mobile-sticky).has-mobile-inline-media .kh-ss-clone-caption {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+        margin: 12px 4px 0;
+        padding: 0;
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .kh-ss-wrapper:not(.has-mobile-sticky).has-mobile-inline-media .kh-ss-clone-caption .kh-ss-caption-count {
+        color: var(--kh-ss-accent, #10b981);
+    }
+
+    
 }

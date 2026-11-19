@@ -140,8 +140,11 @@ $kh_ap_wrapper_style = sprintf(
 // which is printed on the inner .kh-ap-button: animation-delay does not inherit, so the
 // delay never reached the entrance animation at all, and in PRO it silently delayed the
 // sticky/floating keyframes that DO live on that button instead.
+// It is a custom property, not animation-delay itself: get_block_wrapper_attributes()
+// filters the style through safecss_filter_attr(), which drops animation-delay and
+// keeps custom properties. The stylesheet applies it to the entrance only.
 if ( 'none' !== $kh_ap_entrance_anim && $kh_ap_entrance_delay > 0 ) {
-	$kh_ap_wrapper_style .= sprintf( ' animation-delay: %ss;', number_format( $kh_ap_entrance_delay, 2, '.', '' ) );
+	$kh_ap_wrapper_style .= sprintf( ' --kh-ap-entrance-delay: %ss;', number_format( $kh_ap_entrance_delay, 2, '.', '' ) );
 }
 
 $kh_ap_wrapper_attrs = get_block_wrapper_attributes(

@@ -1,5 +1,40 @@
 Block Name: Kinetic Cursor Reveal
-Version: 1.0.13
+Version: 1.3.0
+
+### 1.3.0
+
+### Added
+- Quick Presets at the top of the sidebar: Classic, Agency Index and Editorial Contents, plus Darkroom and Inverse in PRO. A preset sets row spacing and dividers, subtitle size and tracking, index numbers and the preview's width, shape, reveal and filter (in PRO also the text reveal, dimming, media treatment, blend, grain, cursor badge and pointer smoothing) in one undo step. It never changes items, links, media, colours, font sizes, touch behaviour or Resting Preview.
+- Item Meta: an optional per-item line such as "Branding · 2025", shown in a column at the end of the row above 768px and under the subtitle below it. Right-to-left and every text alignment are supported.
+- Show Index Numbers: optional 01, 02, 03 numbering before each title, hidden from screen readers.
+- Resting Preview (PRO, opt-in): one chosen item's picture waits in a column beside the list before anyone interacts, fades out under the floating preview and returns afterwards. The column is sized before anything loads, so the page does not shift. It is not shown on touch screens, at 768px and below, or with reduced motion. The chosen item keeps the flag when items are reordered; if it cannot be shown, the first shown item is used.
+- Editor preview rebuilt with the block's real styles: the selected Preview Item is drawn in its hovered state with its media in a frame beside the list. The Preview Item selector is editor only and never saved.
+- Media chosen from the Media Library now also stores its ID. The page then uses the attachment's current address and responsive image sizes (srcset) for the floating preview, the touch stack and Resting Preview. Items saved before keep working from their saved address.
+
+### Improved
+- FREE now shows up to 6 items (was 3).
+- Touch Device Interaction (Tap to Reveal, Always Visible Stack, Hide Media) is now available in FREE.
+- Tap to Reveal can be closed with its close button (now a real, labelled button), Escape, a tap anywhere else, or a second tap on an item without a link. Tapping the open picture follows the item's link, since the centred picture often covers the row.
+- Escape hides the hover or focus preview on desktop without moving focus or the pointer.
+- The touch preview keeps the chosen aspect ratio within 70% of the screen height, so landscape phones no longer squash the picture. Stacked media is kept within 75% of the screen height.
+- Stacked videos load nothing until they are on screen: in Always Visible Stack they play silently only while visible, and with reduced motion they keep their play controls and never autoplay.
+- Each item that will not appear on the page now says why, both in the sidebar and in the editor preview, instead of one general warning.
+
+### Fixed
+- FREE "Grayscale to Color" had no effect: its styles were missing from the FREE build.
+- Touch screens wider than 768px (tablets, landscape phones): Tap to Reveal showed the preview stuck top-left at half size with no close button, and Always Visible Stack showed no media at all. A desktop window narrowed to 768px or less showed the stack and the floating preview together, or pinned the preview to the centre instead of the pointer. Touch layouts now follow the device's pointer, not the window width.
+- Keyboard focus now gets the same title highlight, Blur Reveal sharpening and focus dimming as the mouse.
+- Enter and Space now open an item's link with reduced motion and in the Always Visible Stack and Hide Media touch modes; before, PRO skipped the keyboard handler in those modes.
+- Hidden Always Visible Stack videos no longer download in full on desktop.
+- PRO "Vignette Edge" now draws its vignette; the picture used to cover it.
+- A tapped row no longer gets a theme's hard focus outline around it while its preview is open.
+- Editing and saving a post in the FREE editor no longer drops PRO-only settings from Cursor Reveal blocks. FREE keeps them for data retention only; PRO controls and effects stay unavailable in FREE.
+- Always Visible Stack on touch screens: looping videos now keep their play/pause controls, so a visitor can stop them, and a video the visitor paused stays paused when it scrolls out of view and back.
+- Centred and right-aligned lists, and lists in right-to-left sections, without Item Meta or Index Numbers: the hovered title now grows from the side it sits on (or from its centre) instead of moving right, where a right-aligned title ran up to 185px past the list.
+- PRO Entrance Animation: the Animation Delay now takes effect (the page used to drop it), and Fade In now fades; the list stays hidden until its delay has passed.
+- Subtitle contrast: with no Subtitle Color chosen, the subtitle now uses the list's text colour, softened until its row is active, instead of a fixed grey that read at about 2:1 on dark and on white sections. A colour chosen in the editor is kept as it is.
+- A keyboard focus ring is drawn inside the frame of stacked videos, visible on dark and light pages.
+- The editor's media lookup uses getEntityRecord() instead of the getMedia() selector deprecated in WordPress 6.9.
 
 ### 1.0.13
 

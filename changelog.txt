@@ -1,10 +1,24 @@
 # kinetichub SUITE - MASTER CHANGELOG
 Product: kinetichub Suite
-Current Version: 1.2.0
+Current Version: 1.3.0
 Website: https://getkinetichub.com
 
 
 
+----------------------------------------------------------------------
+## [1.3.0] - 2026-11-19
+----------------------------------------------------------------------
+- Added Kinetic Image Hotspot: images with markers that open accessible callouts. Dot, Pulse, Number, Plus, Info and Icon markers, marker labels, four presets with callout style controls, Natural, Cover and Contain image fits, a Linked Legend, a Guided Tour, a Mobile Card Rail, Active Focus, Discovery Pulse and links that open a hotspot.
+- Added Accent Words, Rotating Words and Quick Presets to Kinetic Typography.
+- Added Quick Presets, 9:16 and YouTube Shorts support and a duration badge to Kinetic Video Modal.
+- Added Quick Presets, Item Meta and index numbers to Kinetic Cursor Reveal; FREE now shows up to six items and offers the touch interaction modes.
+- Added Quick Presets, Section Sync, Section Length, a Section Map and Stage Captions to Kinetic Split Scroll.
+- Fixed self-hosted videos in the Video Modal popup that could open without a proper size.
+- Fixed Split Scroll media that could follow the wrong scroll position after content above it changed height.
+- Fixed Cursor Reveal touch layouts on tablets and landscape phones, and the FREE Grayscale to Color hover filter.
+- Fixed several block settings that were saved in the editor but did not reach the published page.
+- Editing a page in the free plugin now keeps settings made in KineticHub PRO for most blocks, so they return if PRO is activated again.
+- Improved keyboard focus visibility in Cursor Reveal and Image Hotspot, and updated editor media lookups for WordPress 6.9 and later.
 ----------------------------------------------------------------------
 ## [1.2.0] - 2026-10-02
 ----------------------------------------------------------------------

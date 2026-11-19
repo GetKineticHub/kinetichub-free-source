@@ -1,0 +1,19 @@
+Block Name: Kinetic Image Hotspot
+Version: 1.3.0
+
+### 1.3.0
+
+### Added
+- Initial release of Kinetic Image Hotspot: an image with positioned markers that open accessible callouts with a title, a description and an optional link.
+- Markers: Dot, Pulse, Number, Plus, Info and Icon (12 built-in icons), block-wide or per hotspot, with marker labels and an optional label subtitle.
+- Presets: Clean Editorial, Dark Glass, Product Features and Technical Callouts; Cinematic Glass in PRO. Callout style overrides for colours and corner radius.
+- Image stage: Natural, Cover and Contain, with an aspect ratio for wide and narrow blocks, a focal point and a crop notice per shape.
+- Presentation: Linked Legend, Guided Tour and Mobile Card Rail.
+- Smart Addons: Active Focus and Discovery Pulse; Reactive Spotlight, Focus Camera, Connector Draw and Annotated Mode in PRO.
+- PRO rich callouts: badge, picture, button and four layouts.
+- Hotspot links (#hs-id and #anchor/hs-id) with a "Copy hotspot link" button in the editor.
+
+### Fixed (before release)
+- The editor's media lookups use getEntityRecord() instead of the getMedia() selector deprecated in WordPress 6.9.
+- "Preset default (%s)" and "Block default (%s)" each carry one shared translator comment.
+- On narrow blocks the Mobile Card Rail list is a keyboard stop of its own (tabindex 0 when it holds more than one card), so it can be scrolled with the arrow keys.

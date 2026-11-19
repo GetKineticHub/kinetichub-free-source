@@ -1,5 +1,28 @@
 Block Name: Kinetic Video Modal
-Version: 1.0.13
+Version: 1.3.0
+
+----------------------------------------------------------------------
+
+## [1.3.0] - 2026-11-19
+
+### Fixed
+- Self-hosted videos in Modal mode now fit the dialog. The whole picture shows, letterboxed when its shape differs from the dialog, with the playback controls inside the frame. Before, a typical 1080p upload showed only part of its picture and no controls.
+- Closing the modal now stops a self-hosted video and releases the file, so it no longer keeps downloading in the background.
+- In Safari, focus now returns to the play button when the modal closes. When inline playback starts from the keyboard, focus moves to the player instead of being lost.
+- YouTube Shorts links (youtube.com/shorts/...) now play and get an automatic cover. Before, pressing play did nothing.
+- Editing and saving a post in the FREE editor no longer drops PRO-only settings from Video Modal blocks. FREE keeps them for data retention only; PRO controls and effects stay unavailable in FREE.
+- Inline playback of a file the browser cannot play (for example a missing file, or a format Safari does not support) no longer leaves an "Unhandled Promise Rejection" in the console. The player and its controls stay in place.
+- A block whose video address is not supported now logs a console warning instead of an error when its play button is pressed.
+- The editor's media lookup uses getEntityRecord() instead of the getMedia() selector deprecated in WordPress 6.9.
+
+### Added
+- 9:16 (Portrait / Shorts) aspect ratio for the cover, inline playback and the dialog. The portrait dialog sizes itself from the screen height on desktop and mobile, and the cover is kept within the screen height and centred.
+- Optional duration badge in the corner of the cover, off by default. Type the time for any video, or leave it empty for a self-hosted Media Library video to show the length WordPress stored for it.
+- Quick Presets at the top of the sidebar: Classic Play, Minimal Editorial and Bold Preview, plus Cinematic Entrance, Magnetic Play, Ambient Motion and Studio Showcase in PRO. A preset sets the play button's style, size and colours, the cover's shade, the dialog backdrop and close button, and in PRO the hover zoom, entrance and button effects, in one undo step. It never changes the video, cover image, aspect ratio, playback mode or settings, duration badge, teaser text, Motion Poster clip or accessibility labels.
+- Motion Poster (PRO): an optional silent preview from a Media Library clip that plays over the cover when the poster comes into view, or on hover and keyboard focus. Each preview plays the first 5 seconds at most, once, never loops, and returns to the cover; it does not restart while the poster stays in view or the pointer stays on it, and the poster keeps a single Play button. The clip is only downloaded once it may play, waits in hidden tabs and while the video is open, and is never played for visitors who prefer reduced motion or save data. The cover stays as the fallback, and FREE keeps saved Motion Poster settings without showing or running the feature.
+
+### Improved
+- Editor help now explains that the YouTube or Vimeo player only loads when the visitor presses play, and that a Media Library cover avoids loading YouTube's thumbnail before playback.
 
 ----------------------------------------------------------------------
 

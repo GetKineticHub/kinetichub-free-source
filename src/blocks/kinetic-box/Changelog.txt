@@ -1,5 +1,5 @@
 Block Name: Kinetic Box
-Version: 1.0.0
+Version: 1.3.0
 
 ### Added
 - Initial release of Kinetic Box container block.
@@ -47,3 +47,11 @@ Version: 1.0.0
 - Fixed role mismatch for clickable and non-clickable box layouts.
 - Fixed rel attribute parsing edge cases.
 - Fixed editor guidance for incomplete clickable box setup.
+
+### 1.3.0
+
+### Fixed
+- Fade In entrances now fade, and a delayed box stays hidden until its delay has passed.
+- PRO Spotlight Glow and Crisp Edge now draw at their default colours.
+- FREE no longer applies four PRO settings (Easing Mode, Rotation Angle, Hover Text Color and the mobile shadow softness) that a PRO-authored box carried.
+- Editing a post in the FREE editor no longer drops the box's PRO-only settings. FREE keeps them for data retention only.

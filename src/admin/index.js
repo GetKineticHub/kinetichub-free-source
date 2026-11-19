@@ -105,6 +105,13 @@ const BLOCKS = [
 		image: 'assets/images/Kinetic-image-hero.jpg',
 	},
 	{
+		id: 'kinetic-image-hotspot',
+		name: __('Image Hotspot', 'kinetichub'),
+		description: __('Interactive image with positioned markers that open accessible, responsive information callouts.', 'kinetichub'),
+		icon: 'dashicons-location',
+		image: 'assets/images/Kinetic-hotspot.jpg',
+	},
+	{
 		id: 'kinetic-before-after',
 		name: __('Before/After Slider', 'kinetichub'),
 		description: __('Accessible comparison slider for images.', 'kinetichub'),

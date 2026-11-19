@@ -13,10 +13,17 @@ It is useful for portfolio indexes, project lists, service menus, editorial navi
 
 ## 2. Features
 
+### Quick Presets
+- Classic, Agency Index and Editorial Contents (PRO adds Darkroom and Inverse)
+- One click sets the list's spacing, dividers, subtitle sizing, index numbers and preview shape together; one undo reverts it
+- Items, links, media, colours, font sizes, touch behaviour and Resting Preview are never changed by a preset
+
 ### List Structure
-- Up to 3 reveal items
+- Up to 6 reveal items (50 in PRO)
 - Editable title for each item
 - Editable subtitle for each item
+- Optional meta line for each item (category, year, client)
+- Optional index numbers (01, 02, 03)
 - Optional link URL for each item
 - Item reordering
 - Item deletion
@@ -24,7 +31,7 @@ It is useful for portfolio indexes, project lists, service menus, editorial navi
 
 ### Text and Subtitle Styling
 - Responsive title font size controls for desktop and mobile
-- Subtitle color control
+- Subtitle color control (unset, the subtitle follows the list's text colour, softened)
 - Subtitle font size control
 - Subtitle letter spacing control
 
@@ -47,23 +54,32 @@ It is useful for portfolio indexes, project lists, service menus, editorial navi
 - Click navigation for linked items
 
 ### Mobile and Touch Behavior
-- Tap-to-reveal interaction on touch devices
-- Touch-friendly fallback behavior
+- Touch Device Interaction for phones and tablets of every size: Tap to Reveal, Always Visible Stack or Hide Media
+- Tap to Reveal closes with its close button, Escape or a tap elsewhere; tapping the picture follows the link
+- Stacked videos play silently only while on screen and load nothing before
 - Reduced motion handling
 
 ### Keyboard and Accessibility
-- Focus-based reveal behavior
+- Focus-based reveal behavior with the same highlight as hover
+- Escape hides the preview without moving focus
 - Enter key activation for linked items
 - Space key activation for linked items
 - Semantic list structure
 - Reduced motion support based on the visitor's system settings
 
+### Resting Preview (PRO)
+- One chosen item's picture waits beside the list before anyone interacts
+- Fades out under the floating preview and returns afterwards
+- Reserved column, so nothing shifts while the page loads
+
 ### Editor Experience
 - Sidebar item editor
 - Inline media preview
+- Still preview drawn with the block's real styles
+- Preview Item selector (editor only, never saved)
+- A note on every item that will not appear on the page, saying why
 - Contextual help text for controls
 - Responsive item management layout
-- Contained editor preview
 
 ---
 
@@ -87,10 +103,17 @@ Each item can include:
 
 - Title
 - Subtitle
+- Meta (optional)
 - Image or video media
 - Optional link URL
 
 Use concise titles for best visual impact. Subtitles work well for categories, dates, locations, short descriptions, or supporting labels.
+
+Meta is a short line such as "Branding · 2025". Above 768px it sits in a column at the end of the row; at 768px and below it wraps under the subtitle. Turn on Show Index Numbers in List Layout to number the rows 01, 02, 03. Numbers count only the items that are shown and are hidden from screen readers. Meta and numbers use the subtitle size in a softened title colour.
+
+An item appears on the page only when it has both a title and media. FREE shows the first 6 such items, PRO up to 50. The editor marks every item that will not appear and says why.
+
+Use the Preview Item selector at the top of List Items to choose which item the editor preview draws in its hovered state. The choice is editor only and is not saved.
 
 ---
 
@@ -105,7 +128,11 @@ Recommended media types:
 
 For best performance, optimize images before uploading and keep videos short and web-friendly.
 
+Media chosen from the Media Library is stored with its ID, so the page uses the attachment's current address and loads a responsive image size that fits the preview. Items saved before version 1.3.0 keep working from their saved address; choose their media again to get responsive sizes.
+
 The Media Settings panel lets you adjust the floating preview width, aspect ratio, reveal mask, and optional grayscale-to-color hover filter.
+
+Resting Preview (PRO) keeps one item's picture in a column beside the list before anyone interacts. Turn it on in the Resting Preview panel and choose the item with "Use as Resting Preview" in List Items. The column takes the preview's width (at most 40% of the block) at its aspect ratio. It fades out while a row's floating preview shows and returns afterwards. It is not shown on touch screens, at 768px and below, or with reduced motion.
 
 ---
 
@@ -121,11 +148,17 @@ These controls apply to the frontend output and are reflected in the editor prev
 
 ## 7. Interaction Behavior
 
-On pointer-based devices, the media preview appears when a visitor hovers or focuses an item.
+On pointer-based devices, the media preview appears when a visitor hovers or focuses an item. Escape hides it again without moving focus.
 
-On touch devices, the block uses tap-to-reveal behavior so visitors can still access the preview without hover support.
+On touch screens of every size, phones and tablets alike, the Mobile Behavior panel decides what happens:
+
+- Tap to Reveal (default): the first tap opens the preview centred on screen. Tapping the row or the picture again follows the link. The close button, Escape or a tap elsewhere closes it.
+- Always Visible Stack: every item shows its media under its title. Videos play silently only while on screen, keep their controls, and stay paused once a visitor pauses them.
+- Hide Media: the list stays plain text and taps follow the links.
 
 Keyboard users can focus list items and activate linked items with Enter or Space.
+
+Quick Presets sit at the top of the sidebar. Classic is the block's original look. Agency Index is a tight numbered index with a compact landscape preview, made for a meta line on each item. Editorial Contents is an airy numbered contents page with a portrait preview. PRO adds Darkroom (black-and-white prints that colour up under the pointer) and Inverse (a large square that inverts what it passes over, made for dark sections). A preset can be undone in one step, and every setting stays editable.
 
 ---
 
@@ -152,7 +185,9 @@ Kinetic Cursor Reveal is built with accessibility in mind.
 
 The block uses a semantic list structure and supports keyboard focus behavior. Linked items can be activated with standard keyboard controls.
 
-When a visitor has reduced motion enabled in their operating system, motion-heavy behavior is reduced for a more comfortable browsing experience.
+When a visitor has reduced motion enabled in their operating system, the floating preview is replaced by each item's media shown under its title, videos keep their play controls and never autoplay, and Resting Preview is not shown.
+
+Index numbers are hidden from screen readers, which already announce list positions. The touch preview's close button is a labelled button.
 
 Use clear titles and meaningful link destinations so visitors understand where each item leads.
 

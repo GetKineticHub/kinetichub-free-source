@@ -385,7 +385,7 @@ registerBlockType(metadata.name, {
 						  * "More Features" panel whose only content was the fact that it
 						  * had none. */}
 						<ProNote
-							text={__('Three more panels for the marquee as a whole — drop shadows behind it, an entrance animation as it scrolls into view, and per-device visibility for hiding it on phones or tablets.', 'kinetichub')}
+							text={__('Three more panels for the marquee as a whole — drop shadows behind it, an entrance animation as the page loads, and per-device visibility for hiding it on phones or tablets.', 'kinetichub')}
 						/>
 						
 					</PanelBody>

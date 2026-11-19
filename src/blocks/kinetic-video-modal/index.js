@@ -20,11 +20,14 @@ import {
 	RangeControl,
 	Button,
 	Notice,
+	BaseControl,
 } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
 import metadata from './block.json';
 import { KineticEditorNotice } from '../../components/EditorNotice';
-import { labelWithHelp, InspectorNote } from '../../components/InspectorUX';
+import { labelWithHelp, InspectorNote, InspectorNotice } from '../../components/InspectorUX';
+import { PRESETS, presetBundle, matchPreset } from './presets';
 
 import { ProNote } from '../../components/InspectorUX';
 
@@ -47,6 +50,152 @@ const videoIcon = (
 		/>
 	</svg>
 );
+
+/*
+ * Quick Presets. The picker writes a preset's bundle (presets.js) in one undo
+ * step and shows a preset as chosen only while the block still matches it, so
+ * nothing about presets is saved. Each tile is a miniature of the poster the
+ * preset draws: shade, button style, size and colours.
+ */
+const PRESET_LABELS = {
+	'classic-play': __('Classic Play', 'kinetichub'),
+	'minimal-editorial': __('Minimal Editorial', 'kinetichub'),
+	'bold-preview': __('Bold Preview', 'kinetichub'),
+	
+};
+
+const PRESET_NOTES = {
+	'classic-play': __('The block\'s original look: a solid green play button over a lightly shaded cover, opening into a dark glass dialog.', 'kinetichub'),
+	'minimal-editorial': __('A slim white outline button over an almost untouched image, opening onto a light page with the close button outside the frame. Suits editorial and photography-led pages.', 'kinetichub'),
+	'bold-preview': __('A large white button with a dark icon over a deeper shade, opening onto a solid dark backdrop. Hard to miss.', 'kinetichub'),
+	
+};
+
+const PresetTileArt = ({ bundle, motion }) => {
+	const size = Math.round(bundle.buttonSize * 0.3);
+	const color = bundle.buttonColor;
+	const ring = {
+		solid: { background: color, border: `1px solid ${color}`, boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)' },
+		glass: { background: `color-mix(in srgb, ${color} 30%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 55%, transparent)` },
+		outline: { background: 'transparent', border: `1.5px solid ${color}` },
+	}[bundle.buttonStyle] || {};
+
+	return (
+		<span
+			aria-hidden="true"
+			style={{
+				position: 'relative',
+				display: 'flex',
+				alignItems: 'center',
+				justifyContent: 'center',
+				width: '100%',
+				aspectRatio: '16 / 9',
+				borderRadius: '3px',
+				overflow: 'hidden',
+				// A mid-tone stand-in for a photo, so light and dark buttons both read.
+				background: 'radial-gradient(circle at 30% 25%, #b6c2d1 0, #7b8aa0 45%, #3b4a5f 100%)',
+			}}
+		>
+			<span style={{ position: 'absolute', inset: 0, background: '#000', opacity: bundle.imageOverlayOpacity }} />
+			
+			<span
+				style={{
+					position: 'relative',
+					display: 'inline-flex',
+					alignItems: 'center',
+					justifyContent: 'center',
+					boxSizing: 'border-box',
+					width: size,
+					height: size,
+					borderRadius: '50%',
+					color: bundle.buttonStyle === 'outline' ? color : bundle.iconColor,
+					...ring,
+				}}
+			>
+				<svg viewBox="0 0 24 24" width={Math.max(7, Math.round(size * 0.4))} height={Math.max(7, Math.round(size * 0.4))} fill="currentColor" style={{ marginLeft: '8%' }}>
+					<path d="M8 5v14l11-7z" />
+				</svg>
+			</span>
+		</span>
+	);
+};
+
+const QuickPresets = ({ attributes, setAttributes }) => {
+	const { __unstableMarkLastChangeAsPersistent: markLastChangeAsPersistent } = useDispatch('core/block-editor');
+	const current = matchPreset(attributes);
+
+	// Its own undo step: earlier typing is closed first, and a next preset starts a new step.
+	const markPersistent = () => {
+		if (typeof markLastChangeAsPersistent === 'function') {
+			markLastChangeAsPersistent();
+		}
+	};
+
+	const apply = (key) => {
+		markPersistent();
+		setAttributes(presetBundle(key));
+		markPersistent();
+	};
+
+	let instruction = '';
+
+	
+
+	return (
+		<>
+			<BaseControl.VisualLabel>
+				{labelWithHelp(__('Preset', 'kinetichub'), __('Sets the play button\'s style, size and colours, the cover\'s shade, the dialog\'s backdrop and close button, and the motion effects together, replacing whatever another preset set. The video, cover image, aspect ratio, playback mode and settings, duration badge, teaser text, Motion Poster clip and accessibility labels stay as they are. Undo reverts a preset in one step, and every setting stays editable afterwards.', 'kinetichub'))}
+			</BaseControl.VisualLabel>
+
+			<div
+				role="group"
+				aria-label={__('Quick presets', 'kinetichub')}
+				style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px', margin: '8px 0 12px' }}
+			>
+				{Object.keys(PRESETS).map((key) => (
+					<Button
+						key={key}
+						isPressed={current === key}
+						onClick={() => apply(key)}
+						style={{
+							height: 'auto',
+							padding: '5px',
+							display: 'flex',
+							flexDirection: 'column',
+							alignItems: 'stretch',
+							gap: '5px',
+							textAlign: 'left',
+							whiteSpace: 'normal',
+							border: '1px solid #ddd',
+							borderRadius: '4px',
+						}}
+					>
+						<PresetTileArt bundle={presetBundle(key)} motion={PRESETS[key].needs === 'motion'} />
+						<span style={{ fontSize: '12px', lineHeight: 1.3 }}>
+							{PRESET_LABELS[key]}
+						</span>
+					</Button>
+				))}
+			</div>
+
+			{current && <InspectorNote text={PRESET_NOTES[current]} />}
+
+			{instruction && (
+				<InspectorNotice status="info">
+					{instruction}
+				</InspectorNotice>
+			)}
+
+			
+			<ProNote
+				text={__('More presets that combine the extra entrances, hover zoom, play-button effects and Motion Poster.', 'kinetichub')}
+			/>
+			
+		</>
+	);
+};
+
+
 
 registerBlockType(metadata.name, {
 	icon: videoIcon,
@@ -72,6 +221,8 @@ registerBlockType(metadata.name, {
 			closeButtonAriaLabel,
 			closeOnBackdrop,
 			showCloseButtonOutside,
+			showDuration,
+			durationText,
 			
 		} = attributes;
 
@@ -155,13 +306,17 @@ registerBlockType(metadata.name, {
 		return (
 			<>
 				<InspectorControls>
+					<PanelBody title={__('⚡ Quick Presets', 'kinetichub')} initialOpen={true}>
+						<QuickPresets attributes={attributes} setAttributes={setAttributes} />
+					</PanelBody>
+
 					<PanelBody title={__('📺 Video Source', 'kinetichub')} initialOpen={true}>
 						<TextControl
 							label={__('Video URL', 'kinetichub')}
 							value={videoUrl}
 							onChange={(value) => setAttributes({ videoUrl: value })}
 							help={__(
-								'Supports YouTube, Vimeo, and direct MP4/WebM/OGG video URLs.',
+								'Supports YouTube (including Shorts), Vimeo, and direct MP4/WebM/OGG video URLs. The YouTube or Vimeo player is not loaded until the visitor presses play.',
 								'kinetichub'
 							)}
 						/>
@@ -208,7 +363,7 @@ registerBlockType(metadata.name, {
 						<ToggleControl
 							label={labelWithHelp(
 								__('Auto-Extract Cover (YouTube)', 'kinetichub'),
-								__('Uses the highest-resolution thumbnail YouTube publishes for the video, when no custom cover has been uploaded below. A custom cover always wins.', 'kinetichub')
+								__('Uses the highest-resolution thumbnail YouTube publishes for the video, when no custom cover has been uploaded below. A custom cover always wins. The thumbnail is loaded from YouTube\'s image server when the page is viewed, before anyone presses play; to avoid that request, upload a cover from your Media Library instead.', 'kinetichub')
 							)}
 							checked={!!autoExtractCover}
 							onChange={(value) => setAttributes({ autoExtractCover: value })}
@@ -262,7 +417,7 @@ registerBlockType(metadata.name, {
 						<SelectControl
 							label={labelWithHelp(
 								__('Aspect Ratio', 'kinetichub'),
-								__('Shape of the cover area in the page. Pick the ratio the clip was filmed in, or the cover will be cropped to fit.', 'kinetichub')
+								__('Shape of the cover area in the page and of the video dialog. Pick the ratio the clip was filmed in, or the cover will be cropped to fit. 9:16 suits vertical clips such as YouTube Shorts: its cover is kept within the screen height and centred.', 'kinetichub')
 							)}
 							value={aspectRatio}
 							options={[
@@ -270,9 +425,30 @@ registerBlockType(metadata.name, {
 								{ label: __('4:3 (Classic)', 'kinetichub'), value: '4x3' },
 								{ label: __('21:9 (Cinematic)', 'kinetichub'), value: '21x9' },
 								{ label: __('1:1 (Square)', 'kinetichub'), value: '1x1' },
+								{ label: __('9:16 (Portrait / Shorts)', 'kinetichub'), value: '9x16' },
 							]}
 							onChange={(value) => setAttributes({ aspectRatio: value })}
 						/>
+
+						<ToggleControl
+							label={labelWithHelp(
+								__('Show Duration Badge', 'kinetichub'),
+								__('A small label with the running time in the corner of the cover, for example "2:45". It is always visible, and screen readers hear it with the play button.', 'kinetichub')
+							)}
+							checked={!!showDuration}
+							onChange={(value) => setAttributes({ showDuration: value })}
+						/>
+
+						{showDuration && (
+							<TextControl
+								label={__('Duration', 'kinetichub')}
+								value={durationText || ''}
+								placeholder={__('e.g. 2:45', 'kinetichub')}
+								maxLength={32}
+								onChange={(value) => setAttributes({ durationText: value })}
+								help={__('A self-hosted video from your Media Library can be left empty: the published page shows the length WordPress stored when the file was uploaded. YouTube and Vimeo videos need the time typed here, because nothing is looked up from them. A typed value always wins.', 'kinetichub')}
+							/>
+						)}
 
 						
 
@@ -281,11 +457,13 @@ registerBlockType(metadata.name, {
 						  * either way. */}
 						<div style={{ marginTop: '16px' }}>
 							<ProNote
-								text={__('A slow zoom on the cover image while the pointer rests over it, subtle or drawn out.', 'kinetichub')}
+								text={__('A slow zoom on the cover image while the pointer rests over it, and a Motion Poster: a short silent preview clip that plays over the cover.', 'kinetichub')}
 							/>
 						</div>
 						
 					</PanelBody>
+
+					
 
 					<PanelBody title={__('▶️ Play Button Design', 'kinetichub')} initialOpen={false}>
 						<SelectControl
@@ -497,6 +675,12 @@ registerBlockType(metadata.name, {
 							}}
 						/>
 
+						{/* Only a typed value can be previewed: the automatic Media
+						  * Library length is read when the page is rendered. */}
+						{showDuration && (durationText || '').trim() && (
+							<span className="kh-vm-duration">{durationText.trim()}</span>
+						)}
+
 						<div className="kh-vm-play-trigger-zone">
 							<button
 								type="button"
@@ -518,6 +702,8 @@ registerBlockType(metadata.name, {
 
 							
 						</div>
+
+						
 					</div>
 
 					{/*
