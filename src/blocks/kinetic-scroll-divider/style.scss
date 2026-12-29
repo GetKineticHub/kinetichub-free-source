@@ -221,6 +221,34 @@
 
 
 
+/* Double line (1.4.0)
+ *
+ * Two parallel rules, each the chosen thickness, max(3px, 1.5 x thickness)
+ * apart. The line keeps its own background and is masked to two stripes, so
+ * the draw, opacity, the glow on the track, a gradient and the center split
+ * apply exactly as they do to a solid line. Square ends: the pill radius would
+ * pinch the outer edge of each stripe. After the gradient rule above, whose
+ * fixed line height would otherwise fold the two rules into one. */
+.kh-scroll-divider-container.style-double {
+    --kh-div-dbl-gap: max(3px, calc(var(--kh-div-h, 2px) * 1.5));
+}
+
+.kh-scroll-divider-container.style-double .kh-divider-track {
+    height: calc(var(--kh-div-h, 2px) * 2 + var(--kh-div-dbl-gap));
+    border-radius: 0;
+}
+
+.kh-scroll-divider-container.style-double .kh-divider-line {
+    height: 100%;
+    border-top-width: 0;
+    background: var(--kh-div-c, #10b981);
+    mask:
+        linear-gradient(#000 0 0) top / 100% var(--kh-div-h, 2px) no-repeat,
+        linear-gradient(#000 0 0) bottom / 100% var(--kh-div-h, 2px) no-repeat;
+}
+
+
+
 /* Draw from Center grows each half outward from the center element. The other
  * draws keep the single line's origin, so a half never reverses direction.
  * Last in the file, after every rule that targets a line. */
@@ -232,3 +260,22 @@
     transform-origin: left center;
 }
 
+
+
+/* No-JS fallback, layer 2 (PLAN C-2).
+ *
+ * Every line starts hidden (opacity 0, scaleX 0) and only view.js reveals it, so with
+ * scripting off a divider was invisible for good. Show the finished line, exactly as
+ * the mobile-static failsafe does; transform none is the finished scaleX(1) and
+ * translateY(0) of every draw and of scrub. Layer 1 is the once-per-page
+ * <noscript><style> that render.php prints, for browsers without this media feature.
+ * With scripting on nothing here matches, so animated dividers are untouched. */
+@media (scripting: none) {
+    .kh-scroll-divider-container .kh-divider-line {
+        opacity: var(--kh-div-o, 1) !important;
+        transform: none !important;
+        transition: none !important;
+    }
+
+    
+}

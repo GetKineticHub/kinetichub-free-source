@@ -21,17 +21,38 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 
 delete_option( 'kinetichub_version' );
 delete_option( 'kinetichub_settings' );
-delete_option( 'kinetichub_global_settings' );
 delete_option( 'kinetichub_admin_notice_dismissed' );
 delete_option( 'kinetichub_review_first_seen' );
 delete_option( 'kinetichub_review_block_used' );
 
 delete_site_option( 'kinetichub_version' );
 delete_site_option( 'kinetichub_settings' );
-delete_site_option( 'kinetichub_global_settings' );
 delete_site_option( 'kinetichub_admin_notice_dismissed' );
 delete_site_option( 'kinetichub_review_first_seen' );
 delete_site_option( 'kinetichub_review_block_used' );
+
+/*
+ * kinetichub_global_settings (accent colour, Block Availability and the other dashboard
+ * settings) is shared by every KineticHub edition. While another edition's main file is
+ * still installed, active or not, that edition keeps using the option, so it stays. It is
+ * removed with the last installed edition. The other editions' uninstall cleanup checks
+ * the same three folders.
+ */
+$kinetichub_keep_shared_settings = false;
+
+foreach ( array( 'kinetichub', 'kinetichub-premium', 'kinetichub-suite' ) as $kinetichub_edition_folder ) {
+	$kinetichub_edition_basename = $kinetichub_edition_folder . '/kinetichub.php';
+
+	if ( WP_UNINSTALL_PLUGIN !== $kinetichub_edition_basename && is_file( WP_PLUGIN_DIR . '/' . $kinetichub_edition_basename ) ) {
+		$kinetichub_keep_shared_settings = true;
+		break;
+	}
+}
+
+if ( ! $kinetichub_keep_shared_settings ) {
+	delete_option( 'kinetichub_global_settings' );
+	delete_site_option( 'kinetichub_global_settings' );
+}
 
 global $wpdb;
 

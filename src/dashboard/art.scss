@@ -1,0 +1,651 @@
+/**
+ * Built-in block illustrations (art.js). Static drawings, no animation;
+ * each one shows the resting state of the corresponding Concept A preview.
+ *
+ * no-descending-specificity is off for this file: every drawing styles its
+ * own <i>/<b> children inside its own .khd-art--<block> container.
+ */
+
+/* stylelint-disable no-descending-specificity */
+
+$brand: #7054d6;
+$soft: #f2effc;
+$ink: #18181b;
+$shadow:
+	0 1px 2px rgba(24, 24, 27, 0.04),
+	0 6px 20px -10px rgba(24, 24, 27, 0.1);
+$shadow2:
+	0 2px 6px rgba(24, 24, 27, 0.05),
+	0 24px 48px -20px rgba(24, 24, 27, 0.22);
+
+.khd {
+
+	.khd-art {
+		position: relative;
+		display: block;
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		border-radius: 12px;
+		background: #eeecf4;
+		isolation: isolate;
+		container-type: inline-size;
+
+		i,
+		b {
+			position: absolute;
+			display: block;
+		}
+	}
+
+	// Poster image (shipped preview file).
+	.khd-art--media {
+		background: #eeecf4;
+
+		img {
+			display: block;
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+
+	.khd-art__toggle {
+		position: absolute;
+		inset-inline-end: 10px;
+		bottom: 10px;
+		z-index: 3;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.94);
+		color: $ink;
+		box-shadow: $shadow2;
+
+		&:focus-visible {
+			outline: 2px solid $brand;
+			outline-offset: 2px;
+		}
+	}
+
+	.khd-icon-play {
+		width: 0;
+		height: 0;
+		margin-inline-start: 3px;
+		border-block: 7px solid transparent;
+		border-inline-start: 11px solid currentcolor;
+	}
+
+	.khd-icon-stop {
+		width: 11px;
+		height: 11px;
+		border-radius: 2px;
+		background: currentcolor;
+	}
+
+	// Shared "photo" fill.
+	.khd-art__photo {
+		inset: 0;
+		background:
+			radial-gradient(circle at 74% 30%, #fbeedc 0 7%, transparent 7.5%),
+			radial-gradient(130% 62% at 18% 104%, #4a4370 0 50%, transparent 50.5%),
+			radial-gradient(120% 70% at 88% 110%, #7468a8 0 50%, transparent 50.5%),
+			linear-gradient(#e3def2, #c7bfe3);
+	}
+
+	.khd-art--ambient-aura {
+		background: #f4f1fb;
+
+		i {
+			border-radius: 50%;
+			filter: blur(20px);
+		}
+
+		i:nth-child(1) {
+			width: 55%;
+			height: 75%;
+			left: 4%;
+			top: 6%;
+			background: #b6a4f3;
+		}
+
+		i:nth-child(2) {
+			width: 46%;
+			height: 62%;
+			right: 4%;
+			top: 24%;
+			background: #f6c9d9;
+		}
+
+		i:nth-child(3) {
+			width: 36%;
+			height: 48%;
+			left: 34%;
+			bottom: -12%;
+			background: #aee1e9;
+		}
+	}
+
+	.khd-art--audio-player {
+		display: grid;
+		place-items: center;
+		background: #f4f4f5;
+	}
+
+	.khd-art__player {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 3%;
+		width: 80%;
+		height: 30%;
+		padding: 0 7% 0 24%;
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: $shadow;
+
+		b {
+			left: 5%;
+			top: 18%;
+			height: 64%;
+			aspect-ratio: 1;
+			border-radius: 50%;
+			background: $ink;
+		}
+
+		i {
+			position: static;
+			flex: 1;
+			height: 26%;
+			border-radius: 2px;
+			background: #d4d4d8;
+		}
+
+		i:nth-of-type(-n + 7) {
+			background: $brand;
+		}
+
+		i:nth-of-type(3n) {
+			height: 46%;
+		}
+
+		i:nth-of-type(2n) {
+			height: 36%;
+		}
+	}
+
+	.khd-art__after {
+		filter: grayscale(1) contrast(0.85) brightness(1.08);
+		clip-path: inset(0 0 0 50%);
+	}
+
+	.khd-art__handle {
+		top: 0;
+		bottom: 0;
+		left: 50%;
+		width: 2px;
+		margin-left: -1px;
+		background: #fff;
+
+		&::after {
+			content: "";
+			position: absolute;
+			top: 50%;
+			left: 50%;
+			width: 26px;
+			height: 26px;
+			margin: -13px;
+			border-radius: 50%;
+			background: #fff;
+			box-shadow: $shadow2;
+		}
+	}
+
+	.khd-art--box {
+		background: #efecf7;
+		perspective: 700px;
+
+		i {
+			left: 26%;
+			top: 17%;
+			width: 48%;
+			height: 64%;
+			border-radius: 12px;
+			background: #fff;
+			box-shadow: $shadow2;
+			transform: rotateX(10deg) rotateY(-14deg);
+		}
+
+		i:first-child {
+			transform: translate(-12%, 9%) rotate(-7deg);
+			background: #dcd4f4;
+			box-shadow: none;
+		}
+
+		i:last-child::before {
+			content: "";
+			position: absolute;
+			left: 12%;
+			top: 14%;
+			width: 30%;
+			height: 18%;
+			border-radius: 6px;
+			background: $brand;
+		}
+
+		i:last-child::after {
+			content: "";
+			position: absolute;
+			left: 12%;
+			right: 12%;
+			top: 44%;
+			height: 30%;
+			background: repeating-linear-gradient(#e4e4e7 0 5px, transparent 5px 12px);
+		}
+	}
+
+	.khd-art--cursor-reveal {
+		background: repeating-linear-gradient(135deg, #e8e6f0 0 9px, #f3f2f7 9px 18px);
+	}
+
+	.khd-art__lens {
+		position: absolute;
+		left: 30%;
+		top: 22%;
+		width: 38%;
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: 50%;
+		box-shadow:
+			0 0 0 3px #fff,
+			$shadow2;
+	}
+
+	.khd-art--hero-mesh {
+		color: $brand;
+		background:
+			radial-gradient(#d9d2f4 1px, transparent 1.2px) 0 0 / 12px 12px,
+			#f6f4fc;
+
+		svg {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+		}
+	}
+
+	.khd-art__text {
+		position: absolute;
+		left: 8%;
+		bottom: 14%;
+		width: 48%;
+
+		i {
+			position: static;
+			height: 9px;
+			margin-bottom: 7px;
+			border-radius: 4px;
+			background: #fff;
+		}
+
+		i + i {
+			width: 70%;
+			height: 6px;
+			opacity: 0.7;
+		}
+
+		b {
+			position: static;
+			width: 34%;
+			height: 14px;
+			margin-top: 10px;
+			border-radius: 999px;
+			background: $ink;
+		}
+	}
+
+	.khd-art__dot {
+		width: clamp(6px, 4.6cqi, 13px);
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow:
+			0 0 0 3px $brand,
+			0 0 0 6px rgba(255, 255, 255, 0.55);
+	}
+
+	.khd-art__callout {
+		position: absolute;
+		left: 66%;
+		top: 14%;
+		width: 28%;
+		padding: 8px;
+		border-radius: 8px;
+		background: #fff;
+		box-shadow: $shadow2;
+
+		i {
+			position: static;
+			width: 70%;
+			height: 5px;
+			margin-bottom: 5px;
+			border-radius: 3px;
+			background: $ink;
+		}
+
+		i + i {
+			width: 100%;
+			margin: 0;
+			background: #d4d4d8;
+		}
+	}
+
+	.khd-art--magnetic-button {
+		background: #f4f2fa;
+	}
+
+	.khd-art__button {
+		left: 34%;
+		top: 36%;
+		width: 36%;
+		height: 22%;
+		border-radius: 999px;
+		background: $ink;
+		box-shadow: 0 10px 24px -8px rgba(112, 84, 214, 0.5);
+
+		i {
+			left: 22%;
+			right: 22%;
+			top: 44%;
+			height: 12%;
+			border-radius: 2px;
+			background: #fff;
+		}
+	}
+
+	.khd-art__cursor {
+		left: 62%;
+		top: 30%;
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		border: 2px solid $brand;
+	}
+
+	.khd-art--marquee {
+		display: grid;
+		align-content: center;
+		gap: 4px;
+		background: #fff;
+	}
+
+	.khd-art__row {
+		display: flex;
+		width: max-content;
+		font:
+			700 11cqi/1.1 "Segoe UI Variable Display",
+			"Segoe UI",
+			system-ui,
+			-apple-system,
+			sans-serif;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+		color: $ink;
+
+		span {
+			padding-inline-end: 0.3em;
+		}
+	}
+
+	.khd-art__row--outline {
+		color: transparent;
+		-webkit-text-stroke: 1px $brand;
+		transform: translateX(-30%);
+	}
+
+	.khd-art--scroll-divider {
+		color: #e7e1fa;
+		background: #fff;
+
+		svg {
+			position: absolute;
+			left: 0;
+			top: 46%;
+			width: 100%;
+			height: 28%;
+		}
+	}
+
+	.khd-art__top {
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 46.5%;
+		background: #e7e1fa;
+	}
+
+	.khd-art__badge {
+		left: 50%;
+		top: 52%;
+		width: 26px;
+		height: 26px;
+		margin-left: -13px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: $shadow2;
+	}
+
+	.khd-art--scroll-progress {
+		background: #f4f4f5;
+	}
+
+	.khd-art__bar {
+		left: 0;
+		top: 0;
+		width: 46%;
+		height: 5px;
+		background: $brand;
+	}
+
+	.khd-art__doc {
+		position: absolute;
+		left: 18%;
+		right: 18%;
+		top: 16%;
+		bottom: -8%;
+		padding: 10% 9%;
+		border-radius: 10px 10px 0 0;
+		background: #fff;
+		box-shadow: $shadow;
+
+		b {
+			position: static;
+			width: 60%;
+			height: 10px;
+			margin-bottom: 10px;
+			border-radius: 4px;
+			background: $ink;
+		}
+
+		i {
+			position: static;
+			height: 5px;
+			margin-bottom: 7px;
+			border-radius: 3px;
+			background: #e4e4e7;
+		}
+	}
+
+	.khd-art--split-scroll {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		background: #fff;
+	}
+
+	.khd-art__copy {
+		position: relative;
+		padding: 16% 14%;
+
+		b {
+			position: static;
+			width: 80%;
+			height: 10px;
+			margin-bottom: 10px;
+			border-radius: 4px;
+			background: $ink;
+		}
+
+		i {
+			position: static;
+			height: 5px;
+			margin-bottom: 7px;
+			border-radius: 3px;
+			background: #e4e4e7;
+		}
+	}
+
+	.khd-art__media {
+		position: relative;
+		overflow: hidden;
+		background: #eeecf4;
+	}
+
+	.khd-art__stack {
+		position: absolute;
+		inset: 8% 10% auto;
+
+		.khd-art__photo {
+			position: relative;
+			aspect-ratio: 4 / 3;
+			margin-bottom: 10%;
+			border-radius: 8px;
+		}
+	}
+
+	.khd-art--switcher {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		gap: 8%;
+		padding: 8% 9%;
+		background: #f4f2fa;
+	}
+
+	.khd-art__tabs {
+		position: relative;
+		display: flex;
+		gap: 6px;
+		padding: 4px;
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: $shadow;
+
+		i {
+			position: relative;
+			z-index: 1;
+			flex: 1;
+			height: 16px;
+			border-radius: 999px;
+
+			&::after {
+				content: "";
+				position: absolute;
+				left: 25%;
+				right: 25%;
+				top: 6px;
+				height: 4px;
+				border-radius: 2px;
+				background: #a1a1aa;
+			}
+		}
+
+		i:first-child::after {
+			background: $brand;
+		}
+
+		b {
+			left: 4px;
+			top: 4px;
+			bottom: 4px;
+			width: calc((100% - 20px) / 3);
+			border-radius: 999px;
+			background: $soft;
+			box-shadow: inset 0 0 0 1px #d9cff7;
+		}
+	}
+
+	.khd-art__panel {
+		position: relative;
+		overflow: hidden;
+		border-radius: 10px;
+	}
+
+	.khd-art--typography {
+		display: grid;
+		place-items: center;
+		background: #fbfafd;
+
+		p {
+			font:
+				700 12cqi/1 "Segoe UI Variable Display",
+				"Segoe UI",
+				system-ui,
+				-apple-system,
+				sans-serif;
+			letter-spacing: -0.03em;
+			color: $ink;
+		}
+
+		em {
+			position: relative;
+			display: inline-block;
+			font:
+				italic 500 1.08em "Iowan Old Style",
+				"Palatino Linotype",
+				Palatino,
+				Georgia,
+				serif;
+			color: $brand;
+
+			&::after {
+				content: "";
+				position: absolute;
+				left: 0;
+				right: 0;
+				bottom: -4px;
+				height: 3px;
+				border-radius: 2px;
+				background: currentcolor;
+			}
+		}
+	}
+
+	.khd-art--video-modal .khd-art__photo {
+		filter: brightness(0.82) saturate(0.9);
+	}
+
+	.khd-art__play {
+		left: 50%;
+		top: 50%;
+		width: 46px;
+		height: 46px;
+		margin: -23px;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.95);
+		box-shadow: $shadow2;
+
+		&::after {
+			content: "";
+			position: absolute;
+			left: 18px;
+			top: 14px;
+			border: 9px solid transparent;
+			border-left: 14px solid $ink;
+			border-right: 0;
+		}
+	}
+}

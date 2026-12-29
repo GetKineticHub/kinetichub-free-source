@@ -8,7 +8,10 @@
     let globalObserver = null;
     let domObserver = null;
     let activeInstances = new Set(); // Track active marquee instances
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Read live, not once: a visitor can change the preference with the page open, and
+    // the stylesheet follows it at once (1.4.0; see onReducedMotionChange).
+    const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const prefersReducedMotion = () => !!(reducedMotionQuery && reducedMotionQuery.matches);
     const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
 
     /* ----------------------------------------------------------------------
@@ -219,7 +222,7 @@
     // predicate rather than a stored field: nothing to initialise, nothing to clear in
     // cleanupBlock, and no way for it to drift out of step with the markup. kh-mq-static
     // is server-rendered, so it is already on the element before this ever runs.
-    const hasNoAutoMotion = (marquee) => prefersReducedMotion
+    const hasNoAutoMotion = (marquee) => prefersReducedMotion()
         || !!(marquee && marquee.classList && marquee.classList.contains('kh-mq-static'));
 
     // Only reached when a resource fires neither load nor error (a stalled host).
@@ -227,6 +230,21 @@
     const GEOMETRY_SETTLE_DEADLINE = 3000;
 
     const applyOriginRatio = (imgs, naturalW, naturalH) => {
+        // A responsive item (1.4.0) prints its file's exact width and height. Its natural
+        // size is not usable here: with a srcset it is density-corrected and rounded to
+        // whole pixels (300 x 97 drawn at 174 px wide reads as 174 x 56), and each
+        // candidate file has a slightly different ratio of its own. Either way, copies that
+        // have loaded and copies that have not would get different widths and the two
+        // groups would drift apart at the loop seam. So every copy takes the printed
+        // ratio, without `auto`; object-fit: contain absorbs the sub-pixel difference of
+        // whichever candidate loads. An item without those attributes (every item saved
+        // before 1.4.0) keeps the measured ratio exactly as before.
+        const w = parseInt(imgs[0] && imgs[0].getAttribute('width'), 10);
+        const h = parseInt(imgs[0] && imgs[0].getAttribute('height'), 10);
+        if (w > 0 && h > 0) {
+            imgs.forEach((img) => { img.style.aspectRatio = `${w} / ${h}`; });
+            return;
+        }
         if (!(naturalW > 0) || !(naturalH > 0)) return;
         const ratio = `auto ${naturalW} / ${naturalH}`;
         imgs.forEach((img) => { img.style.aspectRatio = ratio; });
@@ -310,8 +328,12 @@
             const first = entry.imgs[0];
 
             // Settled already - an eager head item that has arrived, or a warm cache.
-            // Read it straight off the element: no request, nothing to wait for.
-            if (first.complete) {
+            // Read it straight off the element: no request, nothing to wait for. A lazy
+            // image with no natural size has not been settled, only deferred: WebKit
+            // reports one that has a srcset and has not started as complete (1.4.0), and
+            // reading that as broken hid valid logos. It takes the probe below instead,
+            // whose error event still hides a file that really is broken.
+            if (first.complete && (first.naturalWidth > 0 || first.getAttribute('loading') !== 'lazy')) {
                 entry.resolved = true;
                 if (first.naturalWidth > 0) {
                     applyOriginRatio(entry.imgs, first.naturalWidth, first.naturalHeight);
@@ -344,8 +366,48 @@
                 resolveOrigin(entry, () => hideOriginCopies(entry.imgs));
             }, { once: true });
 
-            if (source !== first) source.src = entry.src;
+            if (source !== first) {
+                // A responsive item (1.4.0) offers a srcset. The probe has to ask for the
+                // same candidate the page will, or it would fetch the full-size fallback
+                // in src just to read a ratio every candidate shares. sizes before srcset
+                // before src, so the selection is made once, on complete information.
+                if (first.srcset) {
+                    source.sizes = first.sizes;
+                    source.srcset = first.srcset;
+                }
+                source.src = entry.src;
+            }
         });
+
+        // Text items (1.4.0). A text item is as wide as its text, and a web font that is
+        // still loading would change that width after motion started - visible as a jump,
+        // and unsettling under a running animation. So the gate also waits for the fonts
+        // the text actually uses: load() fetches them now rather than when layout next
+        // asks, and ready covers anything already in flight. Both groups use the same
+        // font, so whatever arrives later still resizes both alike and the seam holds.
+        // Bounded by the same deadline as the images; a browser without the Font Loading
+        // API simply does not wait.
+        const firstText = marquee.querySelector('.kh-mq-text');
+        if (firstText && document.fonts && typeof document.fonts.load === 'function') {
+            const fontsEntry = { imgs: null };
+            pending.add(fontsEntry);
+
+            let font = '';
+            let sample = '';
+            try {
+                const cs = window.getComputedStyle(firstText);
+                font = cs.font || `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+                marquee.querySelectorAll('.kh-mq-marquee-item:not([aria-hidden]) .kh-mq-text').forEach((el) => {
+                    if (sample.length < 256) sample += el.textContent;
+                });
+            } catch (err) { /* measured below without a specific font */ }
+
+            const settleFonts = () => resolveOrigin(fontsEntry, () => {});
+            (font ? document.fonts.load(font, sample || undefined) : Promise.resolve())
+                .catch(() => {})
+                .then(() => document.fonts.ready)
+                .then(settleFonts, settleFonts);
+        }
 
         if (pending.size === 0) {
             finish();
@@ -359,19 +421,208 @@
             if (!owns()) return;
 
             // Bounded release. Anything still outstanding goes terminal HERE, before
-            // motion starts, taking the same hidden/zero-width outcome the error path
-            // uses - so both groups lose the identical width at the identical instant
-            // and the geometry motion begins on is final. A stalled resource that
-            // arrives later finds entry.resolved already set and changes nothing.
+            // motion starts, so both groups take the identical width at the identical
+            // instant and the geometry motion begins on is final. A stalled resource
+            // that arrives later finds entry.resolved already set and changes nothing.
             pending.forEach((entry) => {
                 entry.resolved = true;
-                hideOriginCopies(entry.imgs);
+                // The fonts entry has no images: past the deadline, text simply moves in
+                // whatever font it has.
+                if (!entry.imgs) return;
+                // An image that prints its width and height (1.4.0) already has its final
+                // width without the file, so a slow file is only late, not missing: it
+                // keeps that width and paints when it arrives. Only an image whose width
+                // is unknown until it loads takes the error path's hidden, zero-width
+                // outcome, as before.
+                const w = parseInt(entry.imgs[0].getAttribute('width'), 10);
+                const h = parseInt(entry.imgs[0].getAttribute('height'), 10);
+                if (w > 0 && h > 0) {
+                    applyOriginRatio(entry.imgs, 0, 0);
+                } else {
+                    hideOriginCopies(entry.imgs);
+                }
             });
             pending.clear();
             finish();
         }, GEOMETRY_SETTLE_DEADLINE);
         marquee._kh_mq_geometryTimer = localTimer;
     };
+
+    /* ----------------------------------------------------------------------
+     * Keyboard scrolling of a still row (1.4.0).
+     *
+     * A row that does not move - Auto Motion off, or a visitor who prefers reduced
+     * motion - becomes a horizontal scroller, and the stylesheet is what makes it one.
+     * A pointer can scroll it; a keyboard needs something in it to focus. Links are
+     * enough only when every item is one: focusing a link brings its item into view,
+     * but an unlinked item after the last link stays out of reach. So the scroller
+     * itself becomes the stop exactly when it overflows and holds an item no link of
+     * its own reaches. It then takes the container's existing translated name, and a
+     * group role so that the name is announced. A group rather than a region: several
+     * Marquees on a page would be several landmarks with the same name.
+     *
+     * Nothing else changes. A row that fits, a Logo Grid (it wraps instead of
+     * scrolling), a moving row (its scroller clips) and a row whose items are all links
+     * get no stop and no attributes. Rows are re-read when they resize - the viewport,
+     * an image or a web font arriving - and when the motion preference changes, which
+     * is what turns a moving row into a still one and back without a reload. Moving
+     * rows are observed only from that change on, so the steady state of a moving
+     * Marquee does no extra work. Without this script the row keeps its pointer
+     * scrolling and has no keyboard stop, as before.
+     * -------------------------------------------------------------------- */
+    const REGION_ATTRS = ['tabindex', 'role', 'aria-label'];
+    const ITEM_FOCUSABLE = 'a[href]:not([tabindex="-1"]), button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    let scrollRegionObserver = null;
+    const regionInstances = new Set();
+
+    // Every visible original holds a focusable element of its own. Copies are excluded:
+    // they are aria-hidden, out of the tab order, and hidden whenever the row is still.
+    const everyItemFocusable = (inner) => {
+        const items = inner.querySelectorAll('.kh-mq-marquee-item:not([aria-hidden])');
+        for (let i = 0; i < items.length; i++) {
+            if (!items[i].getClientRects().length) continue;
+            if (!items[i].querySelector(ITEM_FOCUSABLE)) return false;
+        }
+        return true;
+    };
+
+    const setScrollRegion = (marquee, inner, on) => {
+        if (on === !!inner._kh_mq_region) return;
+        inner._kh_mq_region = on;
+        if (on) {
+            inner.setAttribute('tabindex', '0');
+            inner.setAttribute('role', 'group');
+            const label = marquee.getAttribute('aria-label');
+            if (label) inner.setAttribute('aria-label', label);
+            inner.classList.add('kh-mq-scroll-region');
+            return;
+        }
+        REGION_ATTRS.forEach((name) => inner.removeAttribute(name));
+        inner.classList.remove('kh-mq-scroll-region');
+        marquee.classList.remove('has-scroll-focus');
+    };
+
+    // Writes only on change, and nothing it writes changes a size, so it cannot feed
+    // the observer that calls it.
+    const updateScrollRegion = (marquee) => {
+        const inner = marquee._kh_mq_scrollInner;
+        if (!inner) return;
+        let needed = false;
+        if (inner.scrollWidth - inner.clientWidth > 1) {
+            const overflowX = window.getComputedStyle(inner).overflowX;
+            needed = ('auto' === overflowX || 'scroll' === overflowX) && !everyItemFocusable(inner);
+        }
+        setScrollRegion(marquee, inner, needed);
+    };
+
+    const trackScrollRegion = (marquee) => {
+        if (marquee._kh_mq_scrollInner || !marquee._kh_mq_abortController) return;
+        const inner = marquee.querySelector('.kh-mq-marquee-inner');
+        if (!inner) return;
+        marquee._kh_mq_scrollInner = inner;
+        regionInstances.add(marquee);
+        const { signal } = marquee._kh_mq_abortController;
+
+        // The ring is drawn on the container: the edge-fade mask on the scroller would
+        // fade a ring of its own. Keyboard focus only; a click focuses without one.
+        inner.addEventListener('focus', () => {
+            let visible = true;
+            try { visible = inner.matches(':focus-visible'); } catch (err) { /* no :focus-visible: show it */ }
+            marquee.classList.toggle('has-scroll-focus', visible && !!inner._kh_mq_region);
+        }, { signal });
+        inner.addEventListener('blur', () => marquee.classList.remove('has-scroll-focus'), { signal });
+
+        // Left and Right step one item, to where the snap points already align it. The
+        // browsers' own arrow scrolling is not dependable against mandatory snapping:
+        // Firefox stops after the first item. Only while the row itself has focus - a
+        // focused link inside keeps the browser's own keys.
+        inner.addEventListener('keydown', (e) => {
+            if (e.target !== inner || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            if ('ArrowRight' !== e.key && 'ArrowLeft' !== e.key) return;
+            if (inner.scrollWidth - inner.clientWidth <= 1) return;
+            const rtl = 'rtl' === window.getComputedStyle(inner).direction;
+            const forward = ('ArrowRight' === e.key) !== rtl;
+            const box = inner.getBoundingClientRect();
+            // Signed distance of an item's start edge past the row's start edge.
+            let step = null;
+            inner.querySelectorAll('.kh-mq-marquee-item:not([aria-hidden])').forEach((item) => {
+                const r = item.getBoundingClientRect();
+                if (!r.width) return;
+                const d = rtl ? box.right - r.right : r.left - box.left;
+                if (forward ? (d > 1 && (null === step || d < step)) : (d < -1 && (null === step || d > step))) step = d;
+            });
+            // Past the last item that can align, the row's own end (or start).
+            if (null === step) step = forward ? inner.scrollWidth : -inner.scrollWidth;
+            e.preventDefault();
+            inner.scrollBy({ left: rtl ? -step : step, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        }, { signal });
+
+        if (!('ResizeObserver' in window)) {
+            updateScrollRegion(marquee);
+            return;
+        }
+        if (!scrollRegionObserver) {
+            scrollRegionObserver = new ResizeObserver((entries) => {
+                const seen = new Set();
+                entries.forEach((entry) => {
+                    const owner = entry.target._kh_mq_regionOwner;
+                    if (owner && !seen.has(owner)) {
+                        seen.add(owner);
+                        updateScrollRegion(owner);
+                    }
+                });
+            });
+        }
+        // The scroller resizes with the viewport; the track, which is as wide as its
+        // content, resizes when an image or a font arrives. The first observation
+        // reports both, so the initial reading needs no call of its own.
+        const track = inner.querySelector('.kh-mq-marquee-track');
+        [inner, track].forEach((node) => {
+            if (!node) return;
+            node._kh_mq_regionOwner = marquee;
+            scrollRegionObserver.observe(node);
+        });
+    };
+
+    const untrackScrollRegion = (marquee) => {
+        const inner = marquee._kh_mq_scrollInner;
+        if (!inner) return;
+        marquee._kh_mq_scrollInner = null;
+        regionInstances.delete(marquee);
+        const track = inner.querySelector('.kh-mq-marquee-track');
+        [inner, track].forEach((node) => {
+            if (!node) return;
+            if (scrollRegionObserver) scrollRegionObserver.unobserve(node);
+            node._kh_mq_regionOwner = null;
+        });
+        setScrollRegion(marquee, inner, false);
+        if (regionInstances.size === 0 && scrollRegionObserver) {
+            scrollRegionObserver.disconnect();
+            scrollRegionObserver = null;
+        }
+    };
+
+    // Page-lifetime, like the DOM observer below: one listener for every instance. A
+    // moving Marquee is started once, from the preference at that moment, so a change
+    // re-initialises it through the same teardown and init a reinserted node gets:
+    // reduced motion on stops its animation (the stylesheet has already hidden its
+    // control) and leaves a still row, with its keyboard stop where one is needed;
+    // off again, it starts moving from the beginning. Auto Motion off rows never move,
+    // so the preference changes nothing for them.
+    const onReducedMotionChange = () => {
+        Array.from(activeInstances).forEach((marquee) => {
+            if (marquee.classList.contains('kh-mq-static') || !marquee.isConnected) return;
+            cleanupBlock(marquee);
+            // A row scrolled while still keeps its offset when its scroller clips again.
+            const inner = marquee.querySelector('.kh-mq-marquee-inner');
+            if (inner && !prefersReducedMotion()) inner.scrollLeft = 0;
+            initMarquee(marquee);
+        });
+    };
+    if (reducedMotionQuery) {
+        if (typeof reducedMotionQuery.addEventListener === 'function') reducedMotionQuery.addEventListener('change', onReducedMotionChange);
+        else if (typeof reducedMotionQuery.addListener === 'function') reducedMotionQuery.addListener(onReducedMotionChange);
+    }
 
     const cleanupBlock = (marquee) => {
         // Invalidate whatever generation is still settling. Teardown has to advance
@@ -395,6 +646,7 @@
         // Remove from active instances tracking
         activeInstances.delete(marquee);
         teardownBleed(marquee);
+        untrackScrollRegion(marquee);
 
         // Unobserve this specific instance
         if (globalObserver) globalObserver.unobserve(marquee);
@@ -740,6 +992,9 @@
         if (!noAutoMotion) {
             updateAddonState(marquee, true);
         }
+
+        // A still row can need a keyboard stop (see trackScrollRegion).
+        if (noAutoMotion) trackScrollRegion(marquee);
 
         // startMotion may already have reconciled - synchronously, from a warm cache -
         // but the addon fields above were still unset then, so its addon verdict could

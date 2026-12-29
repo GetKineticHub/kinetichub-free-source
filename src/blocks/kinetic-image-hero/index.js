@@ -78,6 +78,7 @@ import {
 } from './hero-model';
 import { PRESETS } from './presets';
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 
 /*
  * A setting the model lists per build offers only the values on its model
@@ -1659,7 +1660,7 @@ const Edit = ({ attributes, setAttributes, isSelected }) => {
     );
 };
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     edit: Edit,
     save: () => null,
-});
+}));

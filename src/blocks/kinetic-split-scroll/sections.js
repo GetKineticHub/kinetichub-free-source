@@ -102,6 +102,23 @@ export const shownMediaCount = (mediaCount, sectionCount) => {
     return Math.max(1, Math.min(mediaCount, sectionCount));
 };
 
+/*
+ * Stack into Place (1.4.0) docks each section as one box, so it applies only
+ * when every top-level child of the content column is a section of its own:
+ * one Group per section, or one block per section when there are no Groups or
+ * Spacers. A stray block beside the Groups, a Spacer run or an empty block
+ * would sit in the flow between the docked boxes, so the block then scrolls
+ * naturally instead. The frontend and the editor's warning both ask this.
+ */
+export const isStackable = (descriptors, sections) => {
+    const list = Array.isArray(descriptors) ? descriptors : [];
+    const found = Array.isArray(sections) ? sections : [];
+
+    return found.length > 0
+        && found.length === list.length
+        && found.every((section) => section.members.length === 1);
+};
+
 // The media a section shows: its own, or the last one for a section past the end.
 export const mediaForSection = (sectionIndex, shownCount) => {
     if (shownCount < 1) {

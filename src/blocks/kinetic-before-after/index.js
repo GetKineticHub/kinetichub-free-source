@@ -11,17 +11,21 @@ import { useMemo } from '@wordpress/element';
 import { columns } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 
 import { KineticVisibilityControls } from '../../components/VisibilityControls';
 import { KineticShadowControls } from '../../components/ShadowControls';
 import { KineticEditorNotice } from '../../components/EditorNotice';
 
 import { InspectorHelp, labelWithHelp } from '../../components/InspectorUX';
+import { PresetPicker } from '../../components/PresetPicker';
+import { presetModel } from './presets';
+import { PresetArt, presetLabels, presetNotes } from './preset-art';
 
 import { ProNote } from '../../components/InspectorUX';
 
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     icon: (
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" strokeWidth="2"/>
@@ -103,9 +107,39 @@ registerBlockType(metadata.name, {
         let editorHandleStyle = 'classic';
         
 
+        /*
+         * Quick Presets (presets.js): one undo step, every setting editable
+         * afterwards, the current preset derived from the settings. A preset
+         * never writes the images, alt text, label text, start position or
+         * any other choice the author made about the content.
+         */
+        let presetHelp = __('A preset sets how the comparison looks: the crop ratio, the divider line, the handle colors, the shadow, hover zoom, the intro and whether the labels hide while dragging. Every setting stays editable. It never changes your images and alt text, the label text or whether labels are shown, the start position, the after image filter, click to move, full width, or the alignment and visibility.', 'kinetichub');
+        
+        let presetProNote = null;
+        
+        presetProNote = (
+            <ProNote
+                text={__('Five more presets: Photo Retouch, Blueprint Diagonal, Inspection Report, Product Showdown and Restoration.', 'kinetichub')}
+            />
+        );
+        
+
         return (
             <>
                 <InspectorControls>
+                    <PanelBody title={__('⚡ Quick Presets', 'kinetichub')} initialOpen={true}>
+                        <PresetPicker
+                            model={presetModel}
+                            attributes={attributes}
+                            setAttributes={setAttributes}
+                            labels={presetLabels()}
+                            notes={presetNotes()}
+                            help={presetHelp}
+                            renderArt={({ key, attributes: next }) => <PresetArt presetKey={key} attributes={next} />}
+                            proNote={presetProNote}
+                        />
+                    </PanelBody>
+
                     <PanelBody title={__('🖼️ Images & Filters', 'kinetichub')} initialOpen={true}>
                         
                         <p><strong>{__('Before Image', 'kinetichub')}</strong></p>
@@ -362,4 +396,4 @@ registerBlockType(metadata.name, {
         );
     },
     save: () => null 
-});
+}));

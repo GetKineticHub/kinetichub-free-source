@@ -3,11 +3,11 @@
  * Plugin Name: KineticHub - Animated Blocks
  * Plugin URI: https://getkinetichub.com
  * Description: Animated Gutenberg blocks for WordPress with motion, media, typography, sliders, marquees, and interactive visual effects.
- * Version: 1.3.0
+ * Version: 1.4.0
  * Author: kinetichub
  * Text Domain: kinetichub
  * Domain Path: /languages
- * Requires at least: 6.2
+ * Requires at least: 6.6
  * Requires PHP: 7.4
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -19,9 +19,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 define( 'kinetichub_PATH', plugin_dir_path( __FILE__ ) );
 define( 'kinetichub_URL', plugin_dir_url( __FILE__ ) );
-define( 'kinetichub_VERSION', '1.3.0' );
+define( 'kinetichub_VERSION', '1.4.0' );
 
 require_once kinetichub_PATH . 'includes/class-kinetichub-review-notice.php';
+// The block inventory (registration, Block Availability) and the Global Settings route.
+require_once kinetichub_PATH . 'includes/kinetichub-block-inventory.php';
+require_once kinetichub_PATH . 'includes/kinetichub-settings.php';
+require_once kinetichub_PATH . 'includes/kinetichub-previews.php';
 
 kinetichub_Review_Notice::init();
 
@@ -55,24 +59,13 @@ class kinetichub_Suite {
 		throw new \Exception( 'Cannot unserialize singleton' );
 	}
 
+	/**
+	 * Blocks whose Block Availability the settings manage (from the block inventory).
+	 *
+	 * @return string[]
+	 */
 	private function get_valid_blocks() {
-		return array(
-			'kinetic-ambient-aura',
-			'kinetic-audio-player',
-			'kinetic-before-after',
-			'kinetic-box',
-			'kinetic-cursor-reveal',
-			'kinetic-hero-mesh',
-			'kinetic-image-hero',
-			'kinetic-image-hotspot',
-			'kinetic-magnetic-button',
-			'kinetic-marquee',
-			'kinetic-scroll-divider',
-			'kinetic-scroll-progress',
-			'kinetic-split-scroll',
-			'kinetic-typography',
-			'kinetic-video-modal',
-		);
+		return kinetichub_managed_block_ids();
 	}
 
 	private function get_default_settings() {
@@ -157,25 +150,18 @@ class kinetichub_Suite {
 		);
 	}
 
+	/**
+	 * Registers every block of the inventory (includes/kinetichub-block-inventory.php).
+	 *
+	 * Block Availability only decides whether a block is offered in the inserter; blocks are
+	 * always registered, so existing content keeps rendering and stays editable.
+	 */
 	public function register_blocks() {
-		$settings      = $this->get_settings();
-		$active_blocks = isset( $settings['activeBlocks'] ) ? (array) $settings['activeBlocks'] : array();
+		// The stored option as read, the same rule the dashboard shows: a block is available
+		// unless its activeBlocks entry is exactly false.
+		$stored = kinetichub_settings_stored();
 
-		$blocks_build_path = kinetichub_PATH . 'build/blocks/';
-
-		foreach ( $this->get_valid_blocks() as $folder ) {
-			$is_active = ! isset( $active_blocks[ $folder ] ) || false !== $active_blocks[ $folder ];
-
-			if ( ! $is_active ) {
-				continue;
-			}
-
-			$path_to_block = $blocks_build_path . $folder;
-
-			if ( is_dir( $path_to_block ) && file_exists( $path_to_block . '/block.json' ) ) {
-				register_block_type( $path_to_block );
-			}
-		}
+		kinetichub_register_blocks( kinetichub_PATH, isset( $stored['activeBlocks'] ) ? $stored['activeBlocks'] : array() );
 	}
 
 	public function register_frontend_assets() {
@@ -250,8 +236,8 @@ class kinetichub_Suite {
 
 	public function register_dashboard_menu() {
 		add_menu_page(
-			esc_html__( 'kinetichub', 'kinetichub' ),
-			esc_html__( 'kinetichub', 'kinetichub' ),
+			esc_html__( 'KineticHub', 'kinetichub' ),
+			esc_html__( 'KineticHub', 'kinetichub' ),
 			'manage_options',
 			'kinetichub',
 			array( $this, 'render_dashboard' ),
@@ -267,23 +253,34 @@ class kinetichub_Suite {
 
 		$asset_path = kinetichub_PATH . 'build/admin.asset.php';
 		$asset_file = file_exists( $asset_path ) ? include $asset_path : array(
-			'dependencies' => array( 'wp-element', 'wp-components', 'wp-dom-ready' ),
+			'dependencies' => array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'wp-i18n' ),
 			'version'      => kinetichub_VERSION,
 		);
 
 		wp_enqueue_script(
 			'kinetichub-admin-js',
 			kinetichub_URL . 'build/admin.js',
-			isset( $asset_file['dependencies'] ) ? $asset_file['dependencies'] : array( 'wp-element', 'wp-components', 'wp-dom-ready' ),
+			isset( $asset_file['dependencies'] ) ? $asset_file['dependencies'] : array( 'wp-element', 'wp-api-fetch', 'wp-dom-ready', 'wp-i18n' ),
 			isset( $asset_file['version'] ) ? $asset_file['version'] : kinetichub_VERSION,
 			true
 		);
 
-		$admin_data = array(
-			'pluginUrl' => kinetichub_URL,
-			'nonce'     => wp_create_nonce( 'wp_rest' ),
-			'restUrl'   => esc_url_raw( rest_url() ),
-			'version'   => kinetichub_VERSION,
+		// Dashboard strings use the JavaScript text domain kinetichub; WordPress loads their
+		// translations from the language packs, then from this plugin's languages folder.
+		wp_set_script_translations( 'kinetichub-admin-js', 'kinetichub', kinetichub_PATH . 'languages' );
+
+		// Shared dashboard data (block inventory, links, site facts). Loaded only here, on the
+		// dashboard screen. The stored option is passed as read, without defaults filled in.
+		require_once kinetichub_PATH . 'includes/kinetichub-dashboard.php';
+
+		$admin_data = kinetichub_dashboard_data(
+			array(
+				'version'     => kinetichub_VERSION,
+				'plugin_path' => kinetichub_PATH,
+				'plugin_url'  => kinetichub_URL,
+				'main_file'   => __FILE__,
+				'settings'    => kinetichub_settings_stored(),
+			)
 		);
 
 		wp_add_inline_script(
@@ -296,7 +293,7 @@ class kinetichub_Suite {
 			wp_enqueue_style(
 				'kinetichub-admin-css',
 				kinetichub_URL . 'build/admin.css',
-				array( 'wp-components' ),
+				array(),
 				isset( $asset_file['version'] ) ? $asset_file['version'] : kinetichub_VERSION
 			);
 		}
@@ -313,57 +310,12 @@ class kinetichub_Suite {
 		);
 	}
 
-	public function check_rest_permissions( \WP_REST_Request $request ) {
-		$nonce = $request->get_header( 'X-WP-Nonce' );
-
-		if ( ! $nonce || ! wp_verify_nonce( $nonce, 'wp_rest' ) ) {
-			return new \WP_Error(
-				'rest_forbidden',
-				esc_html__( 'Invalid or missing nonce.', 'kinetichub' ),
-				array( 'status' => 403 )
-			);
-		}
-
-		return current_user_can( 'manage_options' );
-	}
-
+	/**
+	 * Global Settings route (kinetichub/v1/settings), shared by both editions:
+	 * see includes/kinetichub-settings.php for the read and merge-on-save contract.
+	 */
 	public function register_rest_routes() {
-		register_rest_route(
-			'kinetichub/v1',
-			'/settings',
-			array(
-				array(
-					'methods'             => \WP_REST_Server::READABLE,
-					'callback'            => array( $this, 'get_global_settings' ),
-					'permission_callback' => array( $this, 'check_rest_permissions' ),
-				),
-				array(
-					'methods'             => \WP_REST_Server::CREATABLE,
-					'callback'            => array( $this, 'save_global_settings' ),
-					'permission_callback' => array( $this, 'check_rest_permissions' ),
-				),
-			)
-		);
-	}
-
-	public function get_global_settings( \WP_REST_Request $request ) {
-		return rest_ensure_response( $this->get_settings() );
-	}
-
-	public function save_global_settings( \WP_REST_Request $request ) {
-		$params             = $request->get_json_params();
-		$params             = is_array( $params ) ? $params : array();
-		$sanitized_settings = $this->normalize_settings( $params );
-
-		update_option( 'kinetichub_global_settings', $sanitized_settings );
-		$this->settings = $sanitized_settings;
-
-		return rest_ensure_response(
-			array(
-				'success'  => true,
-				'settings' => $sanitized_settings,
-			)
-		);
+		kinetichub_settings_register_routes();
 	}
 
 	public function enqueue_global_tokens() {

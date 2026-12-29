@@ -1,0 +1,1008 @@
+/*
+ * Kinetic Switcher - frontend + editor canvas.
+ *
+ * Structure (render.php):
+ *   .kh-sw[.kh-sw--media|--content][.kh-sw--sel-*][.kh-sw--pos-*]
+ *         [.kh-sw--tr-*][.kh-sw--h-*]
+ *     .kh-sw__layout
+ *       .kh-sw__rail[role=tablist] > .kh-sw__tab[role=tab]*
+ *       .kh-sw__stage > .kh-sw__panel[role=tabpanel]*
+ *
+ * Colours derive from currentColor, so the block reads correctly on light and
+ * dark themes without a palette switch; the accent is the only colour token.
+ */
+.kh-sw {
+	--sw-accent: #5b54f0;
+	--sw-on-accent: #fff;
+	--sw-ink: currentcolor;
+	--sw-muted: color-mix(in srgb, currentcolor 68%, transparent);
+	--sw-line: color-mix(in srgb, currentcolor 18%, transparent);
+	--sw-line-2: color-mix(in srgb, currentcolor 30%, transparent);
+	--sw-tint: color-mix(in srgb, currentcolor 3.5%, transparent);
+	--sw-tint-2: color-mix(in srgb, currentcolor 9%, transparent);
+	--sw-radius: 14px;
+	--sw-tab-radius: 10px;
+	--sw-dur: 380ms;
+	--sw-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+	--sw-ratio: 16 / 9;
+	--sw-rail-w: 300px;
+	--sw-gap: 28px;
+	display: block;
+	container: khsw / inline-size;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+.kh-sw *,
+.kh-sw *::before,
+.kh-sw *::after {
+	box-sizing: border-box;
+}
+
+/* ---- Layout
+   The grid lives on .kh-sw__layout, not on the root: the root is the size
+   container, and a container query can only restyle its descendants. */
+.kh-sw__layout {
+	display: grid;
+	gap: var(--sw-gap);
+	min-width: 0;
+}
+
+.kh-sw__rail {
+	grid-area: rail;
+	position: relative;
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+}
+
+.kh-sw__stage {
+	grid-area: stage;
+	position: relative;
+	display: grid;
+	min-width: 0;
+}
+
+.kh-sw--pos-top > .kh-sw__layout {
+	grid-template-areas: "rail" "stage";
+}
+
+.kh-sw--pos-bottom > .kh-sw__layout {
+	grid-template-areas: "stage" "rail";
+}
+
+.kh-sw--pos-left > .kh-sw__layout {
+	grid-template-columns: var(--sw-rail-w) minmax(0, 1fr);
+	grid-template-areas: "rail stage";
+	align-items: start;
+}
+
+.kh-sw--pos-right > .kh-sw__layout {
+	grid-template-columns: minmax(0, 1fr) var(--sw-rail-w);
+	grid-template-areas: "stage rail";
+	align-items: start;
+}
+
+.kh-sw--pos-left .kh-sw__rail,
+.kh-sw--pos-right .kh-sw__rail {
+	flex-direction: column;
+}
+
+.kh-sw--pos-top .kh-sw__rail,
+.kh-sw--pos-bottom .kh-sw__rail {
+	flex-wrap: wrap;
+	justify-content: var(--sw-align, flex-start);
+}
+
+/* safe: an overflowing scroll row never pushes its first tab out of reach. */
+.kh-sw--align-center {
+	--sw-align: safe center;
+}
+
+.kh-sw--align-stretch .kh-sw__rail .kh-sw__tab {
+	flex: 1 1 0;
+}
+
+/* ---- Tab base */
+.kh-sw__tab {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-align: start;
+	cursor: pointer;
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 44px;
+	min-width: 44px;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.kh-sw__tab:focus-visible {
+	outline: 2px solid currentcolor;
+	outline-offset: 3px;
+	border-radius: var(--sw-tab-radius);
+}
+
+.kh-sw__tab-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.kh-sw__label {
+	font-weight: 650;
+	line-height: 1.3;
+}
+
+.kh-sw__desc {
+	font-size: 0.875em;
+	line-height: 1.45;
+	color: var(--sw-muted);
+}
+
+.kh-sw--no-desc .kh-sw__desc {
+	display: none;
+}
+
+.kh-sw__icon {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+}
+
+.kh-sw__icon svg {
+	width: 100%;
+	height: 100%;
+	display: block;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.kh-sw__nojs-title {
+	display: none;
+}
+
+/* ==== Classic Tabs: a ruled row, the selected tab underlined */
+.kh-sw--sel-tabs .kh-sw__rail {
+	gap: 4px 28px;
+	border-bottom: 1px solid var(--sw-line);
+}
+
+.kh-sw--sel-tabs .kh-sw__tab {
+	padding: 12px 2px 14px;
+	color: var(--sw-muted);
+	transition: color 0.2s;
+}
+
+.kh-sw--sel-tabs .kh-sw__tab::after {
+	content: "";
+	position: absolute;
+	inset: auto 0 -1px 0;
+	height: 2px;
+	border-radius: 2px;
+	background: transparent;
+}
+
+.kh-sw--sel-tabs .kh-sw__tab[aria-selected="true"] {
+	color: var(--sw-ink);
+}
+
+.kh-sw--sel-tabs .kh-sw__tab[aria-selected="true"]::after {
+	background: var(--sw-accent);
+}
+
+.kh-sw--sel-tabs .kh-sw__tab:hover {
+	color: var(--sw-ink);
+}
+
+.kh-sw--sel-tabs .kh-sw__desc {
+	display: none;
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-bottom .kh-sw__rail {
+	border-bottom: 0;
+	border-top: 1px solid var(--sw-line);
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-bottom .kh-sw__tab::after {
+	inset: -1px 0 auto 0;
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__rail,
+.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__rail {
+	gap: 0;
+	border-bottom: 0;
+	border-inline-start: 1px solid var(--sw-line);
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__tab,
+.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__tab {
+	padding: 12px 18px;
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__tab::after,
+.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__tab::after {
+	inset: 0 auto 0 -1px;
+	width: 2px;
+	height: auto;
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__tab:dir(rtl)::after,
+.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__tab:dir(rtl)::after {
+	inset: 0 -1px 0 auto;
+}
+
+.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__desc,
+.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__desc {
+	display: block;
+}
+
+/* ==== Segmented Control: one track, the selected segment filled */
+.kh-sw--sel-segmented .kh-sw__rail {
+	display: inline-flex;
+	flex-wrap: nowrap;
+	gap: 0;
+	padding: 5px;
+	border-radius: 999px;
+	background: var(--sw-tint-2);
+	justify-self: var(--sw-seg-justify, start);
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.kh-sw--sel-segmented.kh-sw--align-center {
+	--sw-seg-justify: center;
+}
+
+.kh-sw--sel-segmented.kh-sw--align-stretch {
+	--sw-seg-justify: stretch;
+}
+
+.kh-sw--sel-segmented .kh-sw__tab {
+	z-index: 1;
+	padding: 9px 20px;
+	border-radius: 999px;
+	white-space: nowrap;
+	justify-content: center;
+	gap: 8px;
+	color: var(--sw-muted);
+	transition: color 0.2s, background-color 0.2s;
+}
+
+.kh-sw--sel-segmented .kh-sw__tab:hover {
+	color: var(--sw-ink);
+}
+
+.kh-sw--sel-segmented .kh-sw__icon {
+	width: 18px;
+	height: 18px;
+}
+
+.kh-sw--sel-segmented .kh-sw__desc {
+	display: none;
+}
+
+.kh-sw--sel-segmented .kh-sw__tab[aria-selected="true"] {
+	color: var(--sw-on-accent);
+	background: var(--sw-accent);
+}
+
+.kh-sw--sel-segmented.kh-sw--pos-left .kh-sw__rail,
+.kh-sw--sel-segmented.kh-sw--pos-right .kh-sw__rail {
+	flex-direction: column;
+	border-radius: 22px;
+}
+
+.kh-sw--sel-segmented.kh-sw--pos-left .kh-sw__tab,
+.kh-sw--sel-segmented.kh-sw--pos-right .kh-sw__tab {
+	justify-content: flex-start;
+	border-radius: 17px;
+}
+
+/* ==== Feature Cards: icon tile, label, description; the card is the target */
+.kh-sw--sel-cards .kh-sw__rail {
+	gap: 12px;
+}
+
+/* Four across down to ~680px, 2x2 on phones: never 3+1. */
+.kh-sw--sel-cards.kh-sw--pos-top .kh-sw__rail,
+.kh-sw--sel-cards.kh-sw--pos-bottom .kh-sw__rail {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+}
+
+.kh-sw--sel-cards .kh-sw__tab {
+	align-items: flex-start;
+	padding: 16px 18px;
+	border-radius: var(--sw-tab-radius);
+	border: 1px solid var(--sw-line);
+	background: var(--sw-tint);
+	transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.kh-sw--sel-cards .kh-sw__tab:hover {
+	border-color: color-mix(in srgb, currentcolor 34%, transparent);
+}
+
+.kh-sw--sel-cards .kh-sw__icon {
+	width: 40px;
+	height: 40px;
+	padding: 9px;
+	border-radius: 10px;
+	background: var(--sw-tint-2);
+	color: var(--sw-ink);
+	transition: background-color 0.2s, color 0.2s;
+}
+
+.kh-sw--sel-cards .kh-sw__tab[aria-selected="true"] {
+	border-color: var(--sw-accent);
+	background: color-mix(in srgb, var(--sw-accent) 9%, transparent);
+	box-shadow: inset 0 0 0 1px var(--sw-accent);
+}
+
+.kh-sw--sel-cards .kh-sw__tab[aria-selected="true"] .kh-sw__icon {
+	background: var(--sw-accent);
+	color: var(--sw-on-accent);
+}
+
+/* ---- Stage & panels */
+.kh-sw__panel {
+	grid-area: 1 / 1;
+	min-width: 0;
+	outline: 0;
+}
+
+.kh-sw__panel:focus-visible {
+	outline: 2px solid currentcolor;
+	outline-offset: 4px;
+	border-radius: var(--sw-radius);
+}
+
+.kh-sw__figure {
+	margin: 0;
+	position: relative;
+}
+
+.kh-sw__media {
+	position: relative;
+	margin: 0;
+	aspect-ratio: var(--sw-ratio);
+	border-radius: var(--sw-radius);
+	overflow: hidden;
+	background: var(--sw-tint-2);
+}
+
+.kh-sw__media img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	display: block;
+	object-fit: var(--sw-fit, cover);
+	object-position: var(--sw-pos, 50% 50%);
+}
+
+.kh-sw__caption {
+	padding: 18px 2px 0;
+}
+
+.kh-sw__title {
+	margin: 0 0 6px;
+	font-size: 1.25em;
+	line-height: 1.25;
+	font-weight: 700;
+}
+
+.kh-sw__text {
+	margin: 0;
+	color: var(--sw-muted);
+	max-width: 64ch;
+}
+
+.kh-sw--cap-overlay .kh-sw__panel {
+	position: relative;
+}
+
+.kh-sw--cap-overlay .kh-sw__caption {
+	position: absolute;
+	inset: auto 0 0 0;
+	padding: 72px 28px 24px;
+	color: #fff;
+	border-radius: 0 0 var(--sw-radius) var(--sw-radius);
+	background: linear-gradient(to top, rgba(6, 8, 12, 0.84), rgba(6, 8, 12, 0.62) 55%, transparent);
+}
+
+.kh-sw--cap-overlay .kh-sw__text {
+	color: rgba(255, 255, 255, 0.84);
+}
+
+.kh-sw--cap-none .kh-sw__caption {
+	display: none;
+}
+
+/* Content Mode panels: Gutenberg blocks in normal flow. */
+.kh-sw--content .kh-sw__panel > :first-child {
+	margin-top: 0;
+}
+
+.kh-sw--content .kh-sw__panel > :last-child {
+	margin-bottom: 0;
+}
+
+.kh-sw--content .kh-sw__panel {
+	padding: var(--sw-panel-pad, 0);
+}
+
+.kh-sw--panel-card .kh-sw__panel {
+	--sw-panel-pad: clamp(20px, 4cqi, 40px);
+	border: 1px solid var(--sw-line);
+	border-radius: var(--sw-radius);
+	background: var(--sw-tint);
+}
+
+/* ---- Position counter: "02 / 06", decorative (aria-hidden), its own row under
+   the panels, so it never sits on a caption, a selector or the zoom button. The
+   numbers keep their order in right-to-left text. */
+.kh-sw__pos {
+	grid-area: 2 / 1;
+	justify-self: end;
+	margin-top: 12px;
+	direction: ltr;
+	unicode-bidi: isolate;
+	font: 500 0.8125em/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+	color: var(--sw-muted);
+}
+
+.kh-sw__pos-at {
+	color: var(--sw-ink);
+}
+
+/* Inactive panels.
+   Stacked strategy (Media Mode and "Keep the tallest"): every panel in one grid
+   cell, so the stage keeps the tallest panel's height and a switch never moves
+   the page. visibility removes the panel from the accessibility tree and the
+   tab order; inert covers the cross-fade. */
+.kh-sw__panel:not(.is-active) {
+	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.kh-sw__panel[hidden] {
+	display: block;
+}
+
+/* Fit each panel: inactive panels leave the flow entirely... */
+.kh-sw--h-auto .kh-sw__panel[hidden]:not(.is-leaving) {
+	display: none;
+}
+
+/* ...except hidden="until-found" where supported: rendering is skipped but
+   find-in-page and text fragments still reach the text (the browser fires
+   beforematch and the runtime selects the tab). */
+.kh-sw--h-auto .kh-sw__panel[hidden="until-found"]:not(.is-leaving) {
+	display: block;
+	content-visibility: hidden;
+	align-self: start;
+	padding-block: 0;
+	border-block-width: 0;
+}
+
+/* The panel box stays visibility:hidden (no empty tabpanel in the accessibility
+   tree); its content is visible-but-skipped, so it stays findable. */
+.kh-sw--h-auto .kh-sw__panel[hidden="until-found"]:not(.is-leaving) > * {
+	visibility: visible;
+}
+
+.kh-sw--h-auto .kh-sw__panel.is-leaving {
+	position: absolute;
+	inset: 0 0 auto;
+	content-visibility: visible;
+}
+
+.kh-sw--h-auto .kh-sw__stage {
+	transition: height var(--sw-dur) var(--sw-ease);
+}
+
+.kh-sw--h-auto .kh-sw__stage.is-sizing {
+	overflow: clip;
+}
+
+/* Transitions run only once the runtime is ready, never on first paint. */
+.kh-sw.is-ready .kh-sw__panel {
+	transition: opacity var(--sw-dur) ease, visibility 0s linear var(--sw-dur);
+}
+
+.kh-sw.is-ready .kh-sw__panel.is-active {
+	transition-delay: 0s;
+}
+
+.kh-sw--tr-instant.is-ready .kh-sw__panel {
+	transition: none;
+}
+
+/* ---- Stage surfaces (Outline, Elevated)
+   Drawn on the persistent stage, never on a switching panel, so they hold still
+   through every transition. Content Mode: the stage is the box around the
+   panels (--sw-sp is its padding; a leaving panel keeps its place inside it).
+   Media Mode: one box exactly over the image (as wide as the stage, at the
+   stage ratio), outside which the surface is drawn; it never covers the image.
+   Card stays a per-panel Content Mode box (above). */
+.kh-sw--content.kh-sw--surface-outline .kh-sw__stage,
+.kh-sw--content.kh-sw--surface-elevated .kh-sw__stage {
+	--sw-sp: clamp(20px, 4cqi, 40px);
+	padding: var(--sw-sp);
+	border-radius: var(--sw-radius);
+}
+
+.kh-sw--content.kh-sw--surface-outline .kh-sw__stage {
+	border: 1px solid var(--sw-line-2);
+}
+
+.kh-sw--content.kh-sw--surface-elevated .kh-sw__stage {
+	background: var(--sw-tint);
+	box-shadow: 0 0 0 1px var(--sw-line), 0 2px 4px rgba(0, 0, 0, 0.06), 0 18px 44px -18px rgba(0, 0, 0, 0.42);
+}
+
+.kh-sw--media.kh-sw--surface-outline .kh-sw__stage::after,
+.kh-sw--media.kh-sw--surface-elevated .kh-sw__stage::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	aspect-ratio: var(--sw-ratio);
+	border-radius: var(--sw-radius);
+	pointer-events: none;
+}
+
+.kh-sw--media.kh-sw--surface-outline .kh-sw__stage::after {
+	outline: 1px solid var(--sw-line-2);
+	outline-offset: 5px;
+}
+
+.kh-sw--media.kh-sw--surface-elevated .kh-sw__stage::after {
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08), 0 22px 48px -18px rgba(0, 0, 0, 0.46);
+}
+
+/* ---- Narrow containers */
+@container khsw (max-width: 680px) {
+
+	.kh-sw--pos-left > .kh-sw__layout,
+	.kh-sw--pos-right > .kh-sw__layout {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "rail" "stage";
+	}
+
+	.kh-sw--m-bottom.kh-sw--pos-left > .kh-sw__layout,
+	.kh-sw--m-bottom.kh-sw--pos-right > .kh-sw__layout,
+	.kh-sw--m-bottom.kh-sw--pos-top > .kh-sw__layout {
+		grid-template-areas: "stage" "rail";
+	}
+
+	.kh-sw--pos-left .kh-sw__rail,
+	.kh-sw--pos-right .kh-sw__rail,
+	.kh-sw--sel-cards .kh-sw__rail {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		scrollbar-width: none;
+		overscroll-behavior-x: contain;
+	}
+
+	.kh-sw__rail .kh-sw__tab {
+		flex: 0 0 auto;
+		scroll-snap-align: start;
+	}
+
+	.kh-sw--m-wrap .kh-sw__rail {
+		flex-wrap: wrap;
+		overflow: visible;
+	}
+
+	.kh-sw--m-nodesc .kh-sw__desc {
+		display: none;
+	}
+
+	.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__rail,
+	.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__rail {
+		gap: 22px;
+		border-inline-start: 0;
+		border-bottom: 1px solid var(--sw-line);
+	}
+
+	.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__tab,
+	.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__tab {
+		padding: 10px 2px 12px;
+	}
+
+	.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__tab::after,
+	.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__tab::after,
+	.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__tab:dir(rtl)::after,
+	.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__tab:dir(rtl)::after {
+		inset: auto 0 -1px 0;
+		width: auto;
+		height: 2px;
+	}
+
+	.kh-sw--sel-tabs.kh-sw--pos-left .kh-sw__desc,
+	.kh-sw--sel-tabs.kh-sw--pos-right .kh-sw__desc {
+		display: none;
+	}
+
+	.kh-sw--sel-segmented.kh-sw--pos-left .kh-sw__rail,
+	.kh-sw--sel-segmented.kh-sw--pos-right .kh-sw__rail {
+		border-radius: 999px;
+	}
+
+	.kh-sw--sel-cards .kh-sw__tab {
+		max-width: 78%;
+		padding: 12px 14px;
+	}
+
+	/* Grid cells, not a scroll row. */
+	.kh-sw--sel-cards.kh-sw--pos-top .kh-sw__tab,
+	.kh-sw--sel-cards.kh-sw--pos-bottom .kh-sw__tab {
+		max-width: none;
+	}
+
+	.kh-sw--sel-cards.kh-sw--pos-top .kh-sw__rail,
+	.kh-sw--sel-cards.kh-sw--pos-bottom .kh-sw__rail {
+		display: grid;
+		overflow: visible;
+	}
+
+	.kh-sw--sel-cards .kh-sw__icon {
+		width: 34px;
+		height: 34px;
+		padding: 7px;
+	}
+
+	.kh-sw--cap-overlay .kh-sw__caption {
+		padding: 56px 18px 16px;
+	}
+
+	.kh-sw__title {
+		font-size: 1.125em;
+	}
+
+	.kh-sw__layout {
+		gap: 18px;
+	}
+}
+
+@container khsw (max-width: 480px) {
+
+	.kh-sw--sel-segmented .kh-sw__tab {
+		padding: 8px 14px;
+	}
+
+	.kh-sw--sel-segmented .kh-sw__icon {
+		display: none;
+	}
+}
+
+/* ---- Preferences */
+@media (prefers-reduced-motion: reduce) {
+
+	.kh-sw .kh-sw__panel,
+	.kh-sw .kh-sw__stage,
+	.kh-sw .kh-sw__tab,
+	.kh-sw .kh-sw__tab::after {
+		transition: none !important;
+	}
+}
+
+@media (forced-colors: active) {
+
+	.kh-sw__tab[aria-selected="true"] {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+		forced-color-adjust: none;
+		background: Highlight;
+		color: HighlightText;
+	}
+
+	.kh-sw__tab[aria-selected="true"] .kh-sw__desc {
+		color: HighlightText;
+	}
+
+	.kh-sw__tab:focus-visible {
+		outline: 3px solid CanvasText;
+		outline-offset: 3px;
+	}
+}
+
+
+
+/* ---- Without the runtime
+   Every rendered panel stacked under its title, the selector hidden. Applies
+   without JavaScript (also printed in <noscript> for browsers without the
+   scripting media feature), when the view script fails to load
+   (html.kh-sw-failed) and when start-up throws (.kh-sw--static). */
+@mixin khsw-static {
+
+	.kh-sw__rail {
+		display: none !important;
+	}
+
+	.kh-sw__layout {
+		display: block !important;
+	}
+
+	.kh-sw__stage {
+		display: flex !important;
+		flex-direction: column;
+		gap: 2.25em;
+		height: auto !important;
+	}
+
+	.kh-sw__panel {
+		display: block !important;
+		content-visibility: visible !important;
+		visibility: visible !important;
+		opacity: 1 !important;
+		transform: none !important;
+		filter: none !important;
+		position: static !important;
+	}
+
+	.kh-sw__pos,
+	.kh-sw__stage::after {
+		display: none !important;
+	}
+
+	.kh-sw__nojs-title {
+		display: block !important;
+		margin: 0 0 0.6em;
+		font-size: 1.125em;
+		font-weight: 700;
+		line-height: 1.3;
+	}
+}
+
+@media (scripting: none) {
+
+	.kh-sw {
+
+		@include khsw-static;
+	}
+}
+
+.kh-sw.kh-sw--static,
+.kh-sw-failed .kh-sw {
+
+	@include khsw-static;
+}
+
+@media print {
+
+	.kh-sw {
+
+		@include khsw-static;
+	}
+}
+
+/* ---- Editor
+   Canvas: only the panel being edited is shown (a scoped rule printed by the
+   block hides the others); panels are always visible boxes there. */
+.khsw-editor .kh-sw__panel {
+	visibility: visible;
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.khsw-editor .kh-sw__tab {
+	cursor: pointer;
+}
+
+.khsw-editor .kh-sw__tab.is-kept {
+	opacity: 0.6;
+}
+
+.khsw-editor .kh-sw__label[contenteditable] {
+	min-width: 3ch;
+	cursor: text;
+}
+
+.khsw-tablist {
+	display: contents;
+}
+
+.khsw-hidden-inner {
+	display: none;
+}
+
+.khsw-badge {
+	font: 600 10px/1 system-ui, sans-serif;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	padding: 3px 6px;
+	border-radius: 999px;
+	background: color-mix(in srgb, currentcolor 12%, transparent);
+	white-space: nowrap;
+}
+
+.khsw-badge.is-kept {
+	background: #1e1e1e;
+	color: #fff;
+}
+
+/* A feature card is narrow: its badges sit on the card's top edge, so the label
+   keeps the whole width (a badge in the row broke labels mid-word). */
+.khsw-editor.kh-sw--sel-cards .khsw-badge {
+	position: absolute;
+	inset-block-start: -9px;
+	inset-inline-end: 10px;
+	background: #fff;
+	color: #1e1e1e;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.khsw-editor.kh-sw--sel-cards .khsw-badge.is-kept {
+	inset-inline-end: auto;
+	inset-inline-start: 10px;
+	background: #1e1e1e;
+	color: #fff;
+}
+
+.khsw-add.components-button {
+	align-self: center;
+	justify-self: start;
+	min-width: 36px;
+	border-radius: 999px;
+	box-shadow: inset 0 0 0 1px currentcolor;
+	color: inherit;
+	opacity: 0.7;
+}
+
+.khsw-add.components-button:hover:not(:disabled) {
+	opacity: 1;
+	color: inherit;
+}
+
+.khsw-kept-note {
+	font: 500 12px/1.4 system-ui, sans-serif;
+	padding: 8px 12px;
+	margin: 0 0 12px;
+	border-radius: 8px;
+	background: #f0f0f0;
+	color: #1e1e1e;
+}
+
+.khsw-start {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 12px;
+	width: 100%;
+}
+
+.khsw-start .components-button {
+	height: auto;
+	min-height: 84px;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 4px;
+	padding: 14px 16px;
+	white-space: normal;
+	text-align: start;
+	font-weight: 600;
+}
+
+.khsw-start small {
+	font-weight: 400;
+	opacity: 0.85;
+}
+
+/* Inspector */
+.khsw-mode {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.khsw-mode .components-button {
+	flex: 1;
+	justify-content: center;
+}
+
+.khsw-list {
+	margin: 0 0 12px;
+	padding: 0;
+	list-style: none;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+}
+
+.khsw-list__row {
+	display: flex;
+	align-items: center;
+	gap: 0;
+	margin: 0;
+	padding: 2px 4px;
+	border-top: 1px solid #e0e0e0;
+}
+
+.khsw-list__row:first-child {
+	border-top: 0;
+}
+
+.khsw-list__row.is-active {
+	background: #f0f0f0;
+}
+
+.khsw-list__name.components-button {
+	flex: 1;
+	min-width: 0;
+	justify-content: flex-start;
+	gap: 6px;
+	font-weight: 500;
+}
+
+.khsw-list__name span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.khsw-list__name small {
+	color: #757575;
+	font-weight: 400;
+	white-space: nowrap;
+}
+
+.khsw-list__row.is-active .khsw-list__name {
+	font-weight: 600;
+}
+
+.khsw-icons {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 4px;
+}
+
+.khsw-icons__item.components-button {
+	justify-content: center;
+	width: 100%;
+	min-width: 0;
+	height: 32px;
+	padding: 0;
+}
+
+.khsw-icons__item svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 1.75;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.khsw-remove-media.components-button {
+	display: block;
+	margin: 8px 0 12px;
+}
+
+

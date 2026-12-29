@@ -1,26 +1,28 @@
 === KineticHub - Animated Blocks ===
 Contributors: kinetichub
-Tags: animation, gutenberg blocks, image hotspot, text animation, interactive
-Requires at least: 6.2
-Tested up to: 7.1
-Stable tag: 1.3.0
+Tags: animation, comparison table, image hotspot, text animation, interactive
+Requires at least: 6.6
+Tested up to: 7.2
+Stable tag: 1.4.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Animated, interactive Gutenberg blocks: image hotspots, animated text, scroll stories, video popups and more, with visual Quick Presets.
+Animated, interactive Gutenberg blocks: comparison tables, content switchers, image hotspots, animated text and more, with Quick Presets.
 
 == Description ==
 
 **KineticHub brings WordPress to life.** It adds a collection of creative, animated and interactive blocks to the block editor: explorable image hotspots, animated headlines, scroll-driven stories, video popups, cursor-reveal portfolios, before/after sliders, marquees and more.
 
-Every block starts from a visual **Quick Preset**, so you begin with a professional design and adjust it in the editor you already know. No page builder, no shortcodes and no code.
+Most blocks start from a visual **Quick Preset**, so you begin with a professional design and adjust it in the editor you already know. No page builder, no shortcodes and no code.
 
 https://www.youtube.com/watch?v=15xxUljNr54
 
-Press **Live Preview** at the top of this page to try a four-page demo site built only with KineticHub FREE, and open any page in the editor.
+Press **Live Preview** at the top of this page to try a demo site built only with KineticHub FREE, and open any page in the editor.
 
 = What you can build =
+
+**SaaS, agencies and online stores**: plan comparisons with monthly and yearly prices, product comparisons, plan details and feature tours that help visitors decide.
 
 **Creative studios and portfolios**: project indexes with floating previews, photographic heroes, hover cards and scroll-driven case studies.
 
@@ -36,25 +38,27 @@ Press **Live Preview** at the top of this page to try a four-page demo site buil
 
 = The blocks =
 
-* **Kinetic Image Hotspot** (new in 1.3): turn any image into something visitors explore. Place markers by clicking the image, add titles, descriptions and links, and choose dot, pulse, number, plus, info or icon markers with map-style labels. Add a numbered legend, a guided tour and a swipeable card row for phones, and share a link that opens a hotspot directly.
+* **Kinetic Comparison Table** (new in 1.4): compare plans, products or features in a table, plan cards or a feature ladder, edited in a spreadsheet-style grid. Start from a ready-made starter or paste rows from a spreadsheet, show monthly and yearly prices, highlight a recommended plan and let visitors show only the differences. On phones it switches to one plan at a time, stacked cards or a scrolling table.
+* **Kinetic Switcher** (new in 1.4): switch between images or whole panels of content with accessible tabs, segmented controls or feature cards, for product finishes, plan details, before-and-after steps and feature tours.
+* **Kinetic Image Hotspot**: turn any image into something visitors explore. Place markers by clicking the image, add titles, descriptions and links, and choose dot, pulse, number, plus, info or icon markers with map-style labels. Add a numbered legend, a guided tour and a swipeable card row for phones, and share a link that opens a hotspot directly.
 * **Kinetic Typography**: animated headlines that reveal, blur in or pop in, with highlighted accent words and rotating words.
 * **Kinetic Video Modal**: a cover image with a play button that opens YouTube, Vimeo or self-hosted video in a focused popup, or plays it inline. Landscape and vertical (9:16) video.
 * **Kinetic Cursor Reveal**: a list of projects or services where an image or video follows the cursor; tap to reveal on touch screens.
-* **Kinetic Split Scroll**: a pinned image or video beside scrolling text that changes with each section of your story, with optional captions.
+* **Kinetic Split Scroll**: a pinned image or video beside scrolling text that changes with each section of your story, with optional captions. Sections can scroll naturally or stack into place beside the media.
 * **Kinetic Image Hero**: a photographic hero section with an eyebrow, heading, text and two buttons, in single, split or offset compositions.
 * **Kinetic Before/After**: an image comparison slider for renovations, retouching and design reviews, with labels and keyboard support.
 * **Kinetic Box**: a container for any blocks that lifts, scales or tilts on hover, with glow, zoom and grayscale-to-colour effects and an optional whole-card link.
 * **Kinetic Magnetic Button**: call-to-action buttons that lean toward the cursor, with icons, status badges and a two-button group.
-* **Kinetic Marquee**: an endless row of logos or images with edge fade, pause on hover and a pause button.
-* **Kinetic Hero Mesh**: a full-width hero with an interactive plexus network or a classic image background behind your content.
+* **Kinetic Marquee**: an endless row of logos, images or text with separators, edge fade, pause on hover and a pause button, or a still row or logo grid.
+* **Kinetic Hero Mesh**: a full-width hero with an interactive plexus network or a classic image background behind your content, with particle shapes, readable overlays and a still scene for reduced motion.
 * **Kinetic Scroll Progress**: a reading progress bar or vertical rail with milestones built from your page headings.
-* **Kinetic Scroll Divider**: a divider that draws itself as it scrolls into view, with an optional icon or text in the middle.
-* **Kinetic Audio Player**: a styled player for podcasts, music and voice notes, in an extended or compact layout.
-* **Kinetic Ambient Aura**: a soft, static glow of colour behind a section or the whole page.
+* **Kinetic Scroll Divider**: a divider that draws itself as it scrolls into view, as a single or double line, with an optional icon or text in the middle.
+* **Kinetic Audio Player**: a styled player for podcasts, music and voice notes, in an extended or compact layout, with playback speed and an optional transcript.
+* **Kinetic Ambient Aura**: a soft, static glow of colour or a film grain or fine noise texture behind a section or the whole page.
 
 = Visual Quick Presets =
 
-Image Hotspot, Typography, Video Modal, Cursor Reveal, Split Scroll and Image Hero open with a panel of visual preset cards at the top of the block settings. One click applies a complete, coordinated look in a single undo step; your content, media and colours stay as they are.
+Comparison Table, Switcher, Typography, Video Modal, Cursor Reveal, Split Scroll, Image Hero, Hero Mesh, Marquee, Before/After, Audio Player, Scroll Divider and Ambient Aura open with a panel of visual preset cards at the top of the block settings. One click applies a complete, coordinated look in a single undo step. Your text, media and other content stay as they are; some presets also set the block's own colours, which you can change afterwards.
 
 = Built for the block editor =
 
@@ -63,17 +67,20 @@ Image Hotspot, Typography, Video Modal, Cursor Reveal, Split Scroll and Image He
 * Responsive by design, with separate mobile settings where layouts need them.
 * Each block loads its scripts and styles only on pages that use it, and continuous animations pause while they are off screen.
 * Motion respects the visitor's reduced-motion setting, interactive parts work with the keyboard, and animated text stays readable for screen readers.
-* Turn blocks on or off from the KineticHub dashboard.
+* Browse every block with animated previews in the KineticHub dashboard and the block inserter, and hide blocks you do not use from the inserter.
 
 = KineticHub FREE and PRO =
 
 Everything described above is in this free plugin. **KineticHub PRO** adds more creative depth to the same blocks, for example:
 
 * Image Hotspot: rich callouts with a picture, badge and button, Focus Camera, Reactive Spotlight, Connector Draw, Annotated Mode and the Cinematic Glass preset.
-* More Quick Presets in Typography, Video Modal, Cursor Reveal, Split Scroll and Image Hero.
+* More Quick Presets in every block that has them.
+* Comparison Table: up to eight columns, product duels, a visitor column picker, Leader Marks, Column Spotlight, collapsible groups and four more looks.
+* Switcher: up to twelve panels, thumbnail, glass, editorial and overlay navigation, Hover Preview, more transitions, Detail Zoom and a Showcase Frame.
 * Typography: gradient, glow, highlight sweep, floor reflection and more text effects, marker-style accents and more rotating words.
 * Video Modal: Motion Poster video previews.
-* Hero Mesh: Liquid, Gradient, Refractive and Aurora backgrounds.
+* Hero Mesh: Liquid, Gradient, Refractive and Aurora backgrounds, star and mixed particles, Twinkle and custom Aurora colours.
+* Marquee Outline text and accents, Scroll Divider Wave and Zigzag lines, Audio Player skip buttons, and Ambient Aura paper, animated grain and custom textures.
 * More layouts and effects in Image Hero, Scroll Progress, Split Scroll and Magnetic Button.
 
 PRO is available at [getkinetichub.com](https://getkinetichub.com/). The free plugin never requires it, and pages built with FREE keep working when you upgrade.
@@ -136,7 +143,15 @@ Yes. Press Live Preview at the top of this page to open a demo site in your brow
 
 = What are Quick Presets? =
 
-Visual preset cards at the top of the block settings. Each one applies a complete, coordinated design to the block in one step, so you start from a professional look and adjust from there. Presets never replace your text, media or colours.
+Visual preset cards at the top of the block settings. Each one applies a complete, coordinated design to the block in one step, so you start from a professional look and adjust from there. Presets keep your text, media and other content. Some presets also set the block's own colours, and one undo step restores the previous look.
+
+= Can I build plan and comparison tables? =
+
+Yes. Kinetic Comparison Table builds plan cards, feature comparison tables and upgrade ladders from one set of data, with monthly and yearly prices, a recommended plan, "Show differences only" and dedicated phone layouts. Start from a ready-made starter or paste cells from a spreadsheet. Buttons link to your own checkout or pages; the block does not take payments.
+
+= Does KineticHub include tabs? =
+
+Yes. Kinetic Switcher shows images or whole panels of content behind tabs, segmented controls or feature cards. It uses standard tab semantics for assistive technology and works with the keyboard. Use it for product finishes, plan details and feature tours.
 
 = What is the difference between FREE and PRO? =
 
@@ -164,22 +179,26 @@ Yes. For the best experience, use optimised images and give heavier effects room
 
 == Screenshots ==
 
-1. Kinetic Image Hotspot: a guided tour of a floor plan, with step-by-step callouts, room labels and swipeable cards on phones.
-2. Kinetic Image Hotspot: floor plans, resort maps and product diagrams with markers, labels, a linked legend and a guided tour.
-3. Kinetic Hero Mesh: an interactive Plexus network behind your hero content.
-4. Kinetic Before/After: compare two images with a drag, a click or the arrow keys.
-5. Kinetic Video Modal: a custom cover and play button that open your video in a focused modal.
-6. Kinetic Cursor Reveal: a project list whose images follow the cursor.
-7. Kinetic Split Scroll: pinned media that changes with each chapter of your story.
-8. Kinetic Image Hero: art-directed photographic heroes with a heading, text and buttons.
-9. Kinetic Box: hover states for any group of blocks, with lift, scale or tilt, glow and image zoom.
-10. Kinetic Magnetic Button: call-to-action buttons that lean toward the cursor.
-11. Kinetic Audio Player: a styled player for podcasts, music and voice notes.
-12. Kinetic Marquee: an endless gallery of images or logos that pauses on hover.
-13. Kinetic Scroll Progress: reading progress with milestones built from your headings.
-14. Kinetic Scroll Divider: section breaks that draw themselves, with optional centre text or icon.
-15. Kinetic Ambient Aura: a soft, static glow of light behind any section.
-16. Kinetic Typography: animated headlines with rotating words, highlighted accent words and visual Quick Presets.
+1. Kinetic Comparison Table: plan cards with a monthly and yearly switch, savings and a recommended plan.
+2. Kinetic Comparison Table: a feature comparison without prices, with "Show differences only".
+3. Kinetic Switcher: product images or whole panels of content behind accessible tabs, segmented controls or feature cards.
+4. Quick Presets: visual preset cards in the block settings apply a complete look in one click.
+5. The KineticHub dashboard: every block with an animated preview, search, filters and an on/off switch.
+6. Kinetic Image Hotspot: a guided tour of a floor plan, with step-by-step callouts, room labels and swipeable cards on phones.
+7. Kinetic Hero Mesh: an interactive Plexus network behind your hero content.
+8. Kinetic Before/After: compare two images with a drag, a click or the arrow keys.
+9. Kinetic Video Modal: a custom cover and play button that open your video in a focused modal.
+10. Kinetic Cursor Reveal: a project list whose images follow the cursor.
+11. Kinetic Split Scroll: pinned media that changes with each chapter of your story.
+12. Kinetic Image Hero: art-directed photographic heroes with a heading, text and buttons.
+13. Kinetic Box: hover states for any group of blocks, with lift, scale or tilt, glow and image zoom.
+14. Kinetic Magnetic Button: call-to-action buttons that lean toward the cursor.
+15. Kinetic Audio Player: a styled player for podcasts, music and voice notes.
+16. Kinetic Marquee: an endless gallery of images or logos that pauses on hover.
+17. Kinetic Scroll Progress: reading progress with milestones built from your headings.
+18. Kinetic Scroll Divider: section breaks that draw themselves, with optional centre text or icon.
+19. Kinetic Ambient Aura: a soft glow of light behind any section.
+20. Kinetic Typography: animated headlines with rotating words, highlighted accent words and visual Quick Presets.
 
 == Source Code ==
 
@@ -187,7 +206,7 @@ This plugin includes compiled JavaScript and CSS generated with npm and WordPres
 
 The human-readable free-version source files used to build the distributed assets are publicly available here:
 
-https://github.com/GetKineticHub/kinetichub-free-source/tree/wporg-free-source-1.3.0
+https://github.com/GetKineticHub/kinetichub-free-source/tree/wporg-free-source-1.4.0
 
 The public source branch includes the uncompiled free-version source files, package.json, webpack configuration, and build instructions for the JavaScript and CSS assets included in the distributed `build/` directory.
 
@@ -200,7 +219,7 @@ To rebuild the distributed assets from the public source branch:
 1. Clone the public source repository.
 2. Check out the matching source branch:
 
-`wporg-free-source-1.3.0`
+`wporg-free-source-1.4.0`
 
 3. Install build dependencies:
 
@@ -218,6 +237,24 @@ The build process compiles source files from the source repository into a `build
 * npm 9 or later
 
 == Changelog ==
+
+= 1.4.0 =
+* Added Kinetic Comparison Table: plan, product and feature comparisons as a table, plan cards or a feature ladder, edited in a spreadsheet-style grid with starters and paste from a spreadsheet. Monthly and yearly prices, Show differences only, a recommended column, phone layouts (Focus One, Stack and Scroll), up to four columns, four looks and four Quick Presets.
+* Added Kinetic Switcher: switch between images (Media mode) or whole content panels (Content mode) with accessible tabs, segmented controls or feature cards on any side, Fade or Instant transitions, a position counter, up to four panels and four Quick Presets.
+* Added Quick Presets to Hero Mesh, Scroll Divider, Before/After, Marquee, Audio Player and Ambient Aura: visual preset cards that apply a coordinated look in one undo step and keep your content, media and text.
+* Added text items, mixed image and text tracks, separators and Static Row and Static Logo Grid layouts to Kinetic Marquee, which now shows up to 15 items. Images picked from the Media Library load responsive sizes and no longer disappear when they load slowly.
+* Added particle shapes and sizes, connecting-line and movement options and Bottom Scrim, Side Scrim and Vignette overlays to Kinetic Hero Mesh, with a live Plexus preview in the editor, a still scene for visitors who prefer reduced motion and an optional pause control.
+* Added a playback speed button, a transcript, browser media controls (Media Session), automatic title and artist from MP3 tags and a real preview in the editor to Kinetic Audio Player.
+* Added the Double line style and four centre icons to Kinetic Scroll Divider.
+* Added Stack into Place to Kinetic Split Scroll: each section docks under the one before it beside the pinned media, then the list and the media scroll on together.
+* Added Film Grain and Fine Noise textures to Kinetic Ambient Aura, for a section or the whole page.
+* Redesigned the KineticHub dashboard: a Block Library with search, filters and animated previews, Global Settings, and Help & Support with Copy System Information.
+* Added animated previews of the Kinetic blocks to the block inserter.
+* Changed: turning a block off in the dashboard now hides it from the inserter only; pages that already use it keep rendering and stay editable.
+* Changed: KineticHub now requires WordPress 6.6 or later.
+* Improved accessibility: Audio Player play and mute buttons announce their state, Marquee copies are hidden from screen readers and still or reduced-motion rows show each item once, an overflowing still Marquee row can be scrolled with the keyboard, and Scroll Divider works without JavaScript.
+* Fixed vertical Before/After comparisons where a click or press-and-hold landed in the wrong place after the page had scrolled. Also fixed the Scroll Divider Draw Left and Draw Right labels, Marquee search keywords and the Marquee mobile height reset.
+* An Audio Player or a YouTube or Vimeo video inside a Kinetic Switcher pauses when its panel is hidden.
 
 = 1.3.0 =
 * Added Kinetic Image Hotspot: images with markers that open accessible callouts. Dot, Pulse, Number, Plus, Info and Icon markers, marker labels, four presets with callout style controls, Natural, Cover and Contain image fits, a Linked Legend, a Guided Tour, a Mobile Card Rail, Active Focus, Discovery Pulse and links that open a hotspot.

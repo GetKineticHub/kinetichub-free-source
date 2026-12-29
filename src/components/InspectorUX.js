@@ -258,22 +258,8 @@ export const InspectorNotice = ({ status = 'warning', isDismissible = false, chi
  * ---------------------------------------------------------------------------
  * FREE-ONLY CONTRACT -- read before using this component.
  *
- * Every import of ProNote, and every place one is rendered, MUST sit inside a
- * FREE-only build region, delimited with the canonical marker syntax defined
- * by the private release builder. The literal marker tokens are deliberately
- * not spelled out in this public source file; take them from the builder's
- * own marker definitions.
- *
- * At the import, wrap the statement in the bare block-comment marker form:
- *
- *     import { ProNote } from '../../components/InspectorUX';
- *
- * Inside JSX, wrap the element in the braced block-comment marker form:
- *
- *     <ProNote text={ __( '...', 'kinetichub' ) } />
- *
- * A "//" line comment is NOT one of the recognised marker syntaxes. Written
- * that way the region is never stripped and the upsell ships to PRO.
+ * Every import of ProNote, and every place one is rendered, sits inside a
+ * FREE-only region of the private source, which the PRO packaging removes.
  *
  * A PRO customer must never be shown tier marketing, and compile-time stripping
  * is the only mechanism that guarantees it: the build removes those regions

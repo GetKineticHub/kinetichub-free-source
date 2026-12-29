@@ -61,10 +61,128 @@ if ( ! function_exists( 'kinetichub_mq_link_fallback_label' ) ) {
     }
 }
 
-// Helper function to render individual marquee items
+// Helper: is this item a text item? Only an explicit type says so. Every item saved
+// before 1.4.0 has no type and is an image, and so is any type this version does not
+// know, so no stored item can change meaning.
+if ( ! function_exists( 'kinetichub_mq_item_is_text' ) ) {
+    function kinetichub_mq_item_is_text( $item ) {
+        return is_array( $item ) && isset( $item['type'] ) && 'text' === $item['type'];
+    }
+}
+
+// Helper: the plain text of a text item, normalised once. Plain text by design - the
+// editor offers a single-line field, and the output is escaped where it is printed.
+if ( ! function_exists( 'kinetichub_mq_item_text' ) ) {
+    function kinetichub_mq_item_text( $item ) {
+        return isset( $item['text'] ) ? trim( sanitize_text_field( (string) $item['text'] ) ) : '';
+    }
+}
+
+// Helper: the text colour that reads on a card of this background - the darker or the
+// lighter of the two block text tones, whichever has more contrast. Hex only: a theme
+// variable or an rgba() card cannot be measured here, and then the text inherits.
+if ( ! function_exists( 'kinetichub_mq_frame_text_color' ) ) {
+    function kinetichub_mq_frame_text_color( $hex ) {
+        if ( ! is_string( $hex ) || ! preg_match( '/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/', $hex ) ) {
+            return '';
+        }
+        $h = substr( $hex, 1 );
+        if ( 3 === strlen( $h ) ) {
+            $h = $h[0] . $h[0] . $h[1] . $h[1] . $h[2] . $h[2];
+        }
+        $lum = static function ( $rgb ) {
+            $c = array();
+            foreach ( $rgb as $v ) {
+                $v   = $v / 255;
+                $c[] = $v <= 0.03928 ? $v / 12.92 : pow( ( $v + 0.055 ) / 1.055, 2.4 );
+            }
+            return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+        };
+        $bg   = $lum( array( hexdec( substr( $h, 0, 2 ) ), hexdec( substr( $h, 2, 2 ) ), hexdec( substr( $h, 4, 2 ) ) ) );
+        $dark = $lum( array( 15, 23, 42 ) ); // #0f172a
+        $on_dark  = ( $bg + 0.05 ) / ( $dark + 0.05 );
+        $on_light = 1.05 / ( $bg + 0.05 );
+        return $on_dark >= $on_light ? '#0f172a' : '#ffffff';
+    }
+}
+
+// Helper: responsive image attributes for an item that names its attachment.
+//
+// The stored url stays authoritative: the attachment is used only when it is an image
+// and the stored url IS one of its files (compared by path, so a scheme or host change
+// does not matter). Then the image gains that file's width and height - the intrinsic
+// ratio, known before the image loads - and a srcset of the attachment's same-ratio
+// sizes, with sizes worked out from the height the row actually draws it at. Anything
+// else - no id, a missing or non-image attachment, a url that is not the attachment's -
+// keeps the url-only markup every item had before 1.4.0.
+if ( ! function_exists( 'kinetichub_mq_image_attrs' ) ) {
+    function kinetichub_mq_image_attrs( $item, $height_desktop, $height_mobile, $max_width, $scale ) {
+        $id  = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
+        $url = isset( $item['url'] ) ? (string) $item['url'] : '';
+        if ( ! $id || '' === $url || ! wp_attachment_is_image( $id ) ) {
+            return '';
+        }
+
+        $meta = wp_get_attachment_metadata( $id );
+        $full = wp_get_attachment_url( $id );
+        if ( ! is_array( $meta ) || empty( $meta['width'] ) || empty( $meta['height'] ) || ! $full ) {
+            return '';
+        }
+
+        $files = array( array( $full, (int) $meta['width'], (int) $meta['height'] ) );
+        if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
+            $dir = trailingslashit( dirname( $full ) );
+            foreach ( $meta['sizes'] as $size ) {
+                if ( ! empty( $size['file'] ) && ! empty( $size['width'] ) && ! empty( $size['height'] ) ) {
+                    $files[] = array( $dir . $size['file'], (int) $size['width'], (int) $size['height'] );
+                }
+            }
+        }
+
+        $path  = wp_parse_url( $url, PHP_URL_PATH );
+        $match = null;
+        foreach ( $files as $file ) {
+            if ( is_string( $path ) && '' !== $path && wp_parse_url( $file[0], PHP_URL_PATH ) === $path ) {
+                $match = $file;
+                break;
+            }
+        }
+        if ( ! $match ) {
+            return '';
+        }
+
+        $attrs = sprintf( ' width="%d" height="%d"', $match[1], $match[2] );
+
+        $srcset = wp_calculate_image_srcset( array( $match[1], $match[2] ), $match[0], $meta, $id );
+        if ( $srcset ) {
+            $ratio = $match[1] / $match[2];
+            $drawn = static function ( $h ) use ( $ratio, $max_width, $scale ) {
+                $w = max( 1, $h ) * $ratio;
+                if ( $max_width > 0 ) {
+                    $w = min( $w, $max_width );
+                }
+                return (int) ceil( $w * $scale );
+            };
+            $mobile  = $drawn( $height_mobile );
+            $desktop = $drawn( $height_desktop );
+            $sizes   = $mobile === $desktop ? $desktop . 'px' : sprintf( '(max-width: 768px) %1$dpx, %2$dpx', $mobile, $desktop );
+            $attrs  .= sprintf( ' srcset="%1$s" sizes="%2$s"', esc_attr( $srcset ), esc_attr( $sizes ) );
+        }
+
+        return $attrs;
+    }
+}
+
+// Helper function to render individual marquee items.
+//
+// $extra describes what 1.4.0 added to an item, worked out once per original by the
+// caller: 'text' (a text item's text), 'img_attrs' (responsive image attributes),
+// 'accent' (PRO accent every Nth) and 'sep' (the separator markup). An image item with
+// none of them prints exactly the markup of 1.3.0.
 if ( ! function_exists( 'kinetichub_mq_render_item_markup' ) ) {
-    function kinetichub_mq_render_item_markup( $item, $index, $is_first_group, $show_frame, $frame_shadow, $open_in_new_tab, $origin_index, $is_accessible_copy ) {
+    function kinetichub_mq_render_item_markup( $item, $index, $is_first_group, $show_frame, $frame_shadow, $open_in_new_tab, $origin_index, $is_accessible_copy, $extra = array() ) {
         $kh_mq_item      = is_array( $item ) ? $item : array();
+        $kh_mq_is_text   = isset( $extra['text'] );
         $kh_mq_url       = ! empty( $kh_mq_item['url'] ) ? esc_url( $kh_mq_item['url'] ) : '';
 
         // Normalise BEFORE deciding anything. The old test ran on the raw value and
@@ -78,7 +196,14 @@ if ( ! function_exists( 'kinetichub_mq_render_item_markup' ) ) {
         $kh_mq_loading   = ( $is_first_group && $index < 4 ) ? 'eager' : 'lazy';
         $kh_mq_frame_cls = $show_frame ? 'kh-mq-marquee-frame shadow-' . sanitize_html_class( $frame_shadow ) : '';
 
-        $kh_mq_img_html = sprintf( '<img src="%1$s" alt="%2$s" loading="%3$s" decoding="async" />', $kh_mq_url, esc_attr( $kh_mq_alt ), esc_attr( $kh_mq_loading ) );
+        if ( $kh_mq_is_text ) {
+            // Real text, never an image of text: it is read, translated, zoomed and
+            // found by search like any other words on the page.
+            $kh_mq_img_html = '<span class="kh-mq-text">' . esc_html( $extra['text'] ) . '</span>';
+        } else {
+            // The responsive attributes are already escaped by the helper that built them.
+            $kh_mq_img_html = sprintf( '<img src="%1$s" alt="%2$s" loading="%3$s" decoding="async"%4$s />', $kh_mq_url, esc_attr( $kh_mq_alt ), esc_attr( $kh_mq_loading ), isset( $extra['img_attrs'] ) ? $extra['img_attrs'] : '' );
+        }
         $kh_mq_content_html = $kh_mq_img_html;
 
         if ( ! empty( $kh_mq_link ) ) {
@@ -89,9 +214,10 @@ if ( ! function_exists( 'kinetichub_mq_render_item_markup' ) ) {
             // through its alt, so a described item needs no aria-label at all - and an
             // aria-label would OVERRIDE the alt, discarding the author's own wording in
             // favour of a translated wrapper phrase. Only a described-as-decorative
-            // image leaves the link unnamed, and only that case gets a label.
+            // image leaves the link unnamed, and only that case gets a label. A text
+            // item's link is always named by its own text.
             $kh_mq_aria_attr = '';
-            if ( '' === $kh_mq_alt ) {
+            if ( ! $kh_mq_is_text && '' === $kh_mq_alt ) {
                 $kh_mq_aria_attr = ' aria-label="' . esc_attr( kinetichub_mq_link_fallback_label( $kh_mq_link ) ) . '"';
             }
 
@@ -112,7 +238,9 @@ if ( ! function_exists( 'kinetichub_mq_render_item_markup' ) ) {
         // accessibility tree without altering a single pixel.
         $kh_mq_hidden_attr = $is_accessible_copy ? '' : ' aria-hidden="true"';
 
-        return sprintf( '<div class="kh-mq-marquee-item"%1$s data-kh-mq-origin-index="%2$d"><div class="kh-mq-marquee-item-inner"><div class="%3$s">%4$s</div></div></div>', $kh_mq_hidden_attr, (int) $origin_index, esc_attr( $kh_mq_frame_cls ), $kh_mq_content_html );
+        $kh_mq_item_cls = 'kh-mq-marquee-item' . ( $kh_mq_is_text ? ' is-text' : '' ) . ( ! empty( $extra['accent'] ) ? ' is-accent' : '' );
+
+        return sprintf( '<div class="%5$s"%1$s data-kh-mq-origin-index="%2$d"><div class="kh-mq-marquee-item-inner"><div class="%3$s">%4$s</div></div>%6$s</div>', $kh_mq_hidden_attr, (int) $origin_index, esc_attr( $kh_mq_frame_cls ), $kh_mq_content_html, esc_attr( $kh_mq_item_cls ), isset( $extra['sep'] ) ? $extra['sep'] : '' );
     }
 }
 
@@ -165,8 +293,9 @@ if ( $kh_mq_pause_on_hover ) {
     $kh_mq_hover_slow_down = false;
 }
 
-// Runtime defaults
-$kh_mq_max_items           = 7;
+// Runtime defaults. FREE renders up to 15 items of any kind (1.4.0; 7 before). Items
+// stored beyond the limit are never removed - they are simply not rendered.
+$kh_mq_max_items           = 15;
 $kh_mq_mobile_item_height  = $kh_mq_item_height;
 $kh_mq_logo_max_width      = 200;
 $kh_mq_gap                 = 50;
@@ -186,12 +315,70 @@ $kh_mq_hide_desktop        = false;
 $kh_mq_entrance_anim       = 'none';
 $kh_mq_entrance_delay      = 0;
 $kh_mq_frame_shadow        = 'soft';
+$kh_mq_text_outline        = false;
+$kh_mq_accent_every        = 0;
+$kh_mq_accent_color        = '';
+
+// Text items and separators (1.4.0, FREE).
+$kh_mq_text_weight_list    = array( '400', '500', '600', '700', '800' );
+$kh_mq_separator_glyphs    = array( 'dot' => '•', 'slash' => '/', 'star' => '✦' );
+$kh_mq_text_size           = max( 12, min( 160, (int) ( $attributes['textSize'] ?? 32 ) ) );
+$kh_mq_text_weight         = in_array( (string) ( $attributes['textWeight'] ?? '' ), $kh_mq_text_weight_list, true ) ? (string) $attributes['textWeight'] : '600';
+$kh_mq_text_uppercase      = 'uppercase' === ( $attributes['textTransform'] ?? '' );
+$kh_mq_separator           = isset( $kh_mq_separator_glyphs[ $attributes['separator'] ?? '' ] ) ? $attributes['separator'] : 'none';
+$kh_mq_static_grid         = ! $kh_mq_auto_motion && 'grid' === ( $attributes['staticLayout'] ?? '' );
 
 
 
 $kh_mq_images = array_slice( $kh_mq_images, 0, $kh_mq_max_items );
 $kh_mq_images = array_map( static function ( $img ) { return is_array( $img ) ? $img : (array) $img; }, $kh_mq_images );
+
+// A text item with no text has nothing to show and would leave an empty gap in the
+// row, so it is left out. Image items are kept exactly as before, whatever they hold.
+$kh_mq_has_content = static function ( $img ) {
+    return ! kinetichub_mq_item_is_text( $img ) || '' !== kinetichub_mq_item_text( $img );
+};
+$kh_mq_images      = array_values( array_filter( $kh_mq_images, $kh_mq_has_content ) );
 if ( empty( $kh_mq_images ) ) return;
+
+$kh_mq_has_text = false;
+foreach ( $kh_mq_images as $kh_mq_img ) {
+    if ( kinetichub_mq_item_is_text( $kh_mq_img ) ) {
+        $kh_mq_has_text = true;
+        break;
+    }
+}
+
+// What 1.4.0 adds to each original, worked out once and shared by all its copies.
+$kh_mq_explicit_text_color = ! empty( $attributes['textColor'] ) || ! empty( $attributes['style']['color']['text'] );
+$kh_mq_sizes_scale         = $kh_mq_highlight_active ? 1.15 : 1;
+$kh_mq_frame_inset         = $kh_mq_show_frame ? 32 : 0; // card padding 2 x 15px + 2 x 1px border
+$kh_mq_sep_html            = 'none' !== $kh_mq_separator ? '<span class="kh-mq-sep" aria-hidden="true">' . esc_html( $kh_mq_separator_glyphs[ $kh_mq_separator ] ) . '</span>' : '';
+$kh_mq_extras              = array();
+foreach ( $kh_mq_images as $kh_mq_origin => $kh_mq_img ) {
+    $kh_mq_extra = array();
+    if ( kinetichub_mq_item_is_text( $kh_mq_img ) ) {
+        $kh_mq_extra['text'] = kinetichub_mq_item_text( $kh_mq_img );
+        if ( $kh_mq_accent_every && 0 === ( $kh_mq_origin + 1 ) % $kh_mq_accent_every ) {
+            $kh_mq_extra['accent'] = true;
+        }
+    } else {
+        $kh_mq_img_attrs = kinetichub_mq_image_attrs(
+            $kh_mq_img,
+            $kh_mq_item_height - $kh_mq_frame_inset,
+            $kh_mq_mobile_item_height - $kh_mq_frame_inset,
+            $kh_mq_use_max_width ? $kh_mq_logo_max_width : 0,
+            $kh_mq_sizes_scale
+        );
+        if ( '' !== $kh_mq_img_attrs ) {
+            $kh_mq_extra['img_attrs'] = $kh_mq_img_attrs;
+        }
+    }
+    if ( '' !== $kh_mq_sep_html ) {
+        $kh_mq_extra['sep'] = $kh_mq_sep_html;
+    }
+    $kh_mq_extras[ $kh_mq_origin ] = $kh_mq_extra;
+}
 
 $kh_mq_cloned_images    = $kh_mq_images;
 $kh_mq_clone_target     = max( 30, count( $kh_mq_images ) );
@@ -212,6 +399,23 @@ $kh_mq_css_vars = sprintf(
     $kh_mq_use_max_width ? $kh_mq_logo_max_width . 'px' : 'none',
     $kh_mq_sibling_blur_int
 );
+
+// Text settings travel only with a track that has text, so an image-only marquee keeps
+// the exact 1.3.0 style attribute.
+if ( $kh_mq_has_text ) {
+    $kh_mq_css_vars .= sprintf( ' --kh-mq-text-size: %1$dpx; --kh-mq-text-weight: %2$s;', $kh_mq_text_size, $kh_mq_text_weight );
+
+    // Text on a card reads against the card, not against the page behind the block. An
+    // explicit block text colour is the author's decision and is left to apply.
+    if ( $kh_mq_show_frame && ! $kh_mq_explicit_text_color ) {
+        $kh_mq_frame_fg = kinetichub_mq_frame_text_color( $kh_mq_frame_bg );
+        if ( '' !== $kh_mq_frame_fg ) {
+            $kh_mq_css_vars .= sprintf( ' --kh-mq-frame-fg: %s;', $kh_mq_frame_fg );
+        }
+    }
+}
+
+
 
 
 
@@ -239,6 +443,10 @@ $kh_mq_outer_classes = array_filter(
         $kh_mq_show_indicator ? 'has-interaction-indicator' : '',
         $kh_mq_highlight_active ? 'has-active-center-highlight' : '',
         $kh_mq_sibling_blur ? 'has-sibling-blur' : '',
+        $kh_mq_static_grid ? 'kh-mq-static-grid' : '',
+        $kh_mq_has_text ? 'has-text-items' : '',
+        $kh_mq_has_text && $kh_mq_text_uppercase ? 'has-text-uppercase' : '',
+        '' !== $kh_mq_sep_html ? 'has-separator' : '',
         
     )
 );
@@ -266,9 +474,18 @@ $kh_mq_wrapper_attrs = get_block_wrapper_attributes(
 $kh_mq_allowed_item_tags = array(
     'div'  => array( 'class' => true, 'data-kh-mq-origin-index' => true, 'aria-hidden' => true ),
     'a'    => array( 'href' => true, 'target' => true, 'rel' => true, 'aria-label' => true, 'class' => true, 'tabindex' => true ),
-    'img'  => array( 'src' => true, 'alt' => true, 'loading' => true, 'decoding' => true, 'class' => true ),
-    'span' => array( 'class' => true, 'data-state' => true ),
+    'img'  => array( 'src' => true, 'alt' => true, 'loading' => true, 'decoding' => true, 'class' => true, 'width' => true, 'height' => true, 'srcset' => true, 'sizes' => true ),
+    'span' => array( 'class' => true, 'data-state' => true, 'aria-hidden' => true ),
 );
+
+/*
+ * Auto Motion off renders the originals only. The repetitions exist to close a moving
+ * loop, so a still marquee has no use for them - not even hidden ones - and the second
+ * group goes with them. The clone arithmetic above is unchanged, so the moving markup is
+ * exactly what it was. Reduced motion is a visitor preference the server cannot see:
+ * there the stylesheet hides the copies (1.4.0 M4).
+ */
+$kh_mq_rendered = $kh_mq_auto_motion ? $kh_mq_cloned_images : $kh_mq_images;
 ?>
 
 <div <?php echo $kh_mq_wrapper_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
@@ -321,7 +538,7 @@ $kh_mq_allowed_item_tags = array(
     <div class="<?php echo esc_attr( implode( ' ', $kh_mq_inner_classes ) ); ?>">
         <div class="kh-mq-marquee-track">
             <div class="kh-mq-marquee-group">
-                <?php foreach ( $kh_mq_cloned_images as $kh_mq_index => $kh_mq_img ) : ?>
+                <?php foreach ( $kh_mq_rendered as $kh_mq_index => $kh_mq_img ) : ?>
                     <?php $kh_mq_origin_index = $kh_mq_index % count( $kh_mq_images ); ?>
                     <?php
                     /*
@@ -333,17 +550,17 @@ $kh_mq_allowed_item_tags = array(
                      */
                     $kh_mq_is_accessible_copy = ( $kh_mq_index < count( $kh_mq_images ) );
                     ?>
-                    <?php echo wp_kses( kinetichub_mq_render_item_markup( $kh_mq_img, $kh_mq_index, true, $kh_mq_show_frame, $kh_mq_frame_shadow, $kh_mq_open_in_new_tab, $kh_mq_origin_index, $kh_mq_is_accessible_copy ), $kh_mq_allowed_item_tags ); ?>
+                    <?php echo wp_kses( kinetichub_mq_render_item_markup( $kh_mq_img, $kh_mq_index, true, $kh_mq_show_frame, $kh_mq_frame_shadow, $kh_mq_open_in_new_tab, $kh_mq_origin_index, $kh_mq_is_accessible_copy, $kh_mq_extras[ $kh_mq_origin_index ] ), $kh_mq_allowed_item_tags ); ?>
                 <?php endforeach; ?>
             </div>
 
-            <?php /* The second group exists purely to close the loop visually - nothing in it is ever the meaningful copy. */ ?>
+            <?php /* The second group exists purely to close the loop visually - nothing in it is ever the meaningful copy. A still marquee has no loop to close. (The tags sit where they do so the moving markup keeps its 1.3.0 whitespace byte for byte.) */ if ( $kh_mq_auto_motion ) : ?>
             <div class="kh-mq-marquee-group" aria-hidden="true">
                 <?php foreach ( $kh_mq_cloned_images as $kh_mq_index => $kh_mq_img ) : ?>
                     <?php $kh_mq_origin_index = $kh_mq_index % count( $kh_mq_images ); ?>
-                    <?php echo wp_kses( kinetichub_mq_render_item_markup( $kh_mq_img, $kh_mq_index, false, $kh_mq_show_frame, $kh_mq_frame_shadow, $kh_mq_open_in_new_tab, $kh_mq_origin_index, false ), $kh_mq_allowed_item_tags ); ?>
+                    <?php echo wp_kses( kinetichub_mq_render_item_markup( $kh_mq_img, $kh_mq_index, false, $kh_mq_show_frame, $kh_mq_frame_shadow, $kh_mq_open_in_new_tab, $kh_mq_origin_index, false, $kh_mq_extras[ $kh_mq_origin_index ] ), $kh_mq_allowed_item_tags ); ?>
                 <?php endforeach; ?>
             </div>
-        </div>
+        <?php endif; ?></div>
     </div>
 </div>

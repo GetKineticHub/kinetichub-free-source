@@ -1,7 +1,7 @@
 {
     "apiVersion": 3,
     "name": "kinetichub/scroll-divider",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "title": "Kinetic Scroll Divider",
     "category": "kinetic-suite",
     "description": "Server-rendered animated divider with strict validation and graceful degradation.",
@@ -34,6 +34,7 @@
         "staticOnMobile": { "type": "boolean", "default": false },
         "reducedMotionBehavior": { "type": "string", "default": "static" },
         "lineType": { "type": "string", "default": "solid" },
+        "lineShape": { "type": "string", "default": "straight" },
         "gradientColor": { "type": "string", "default": "" },
         "scrollTether": { "type": "string", "default": "trigger" },
         "easingMode": { "type": "string", "default": "smooth" },

@@ -21,6 +21,7 @@ import { ProNote } from '../../components/InspectorUX';
 
 
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 import './style.scss';
 
 const kineticIcon = (
@@ -31,7 +32,7 @@ const kineticIcon = (
     </svg>
 );
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     icon: kineticIcon,
     edit: ({ attributes, setAttributes, isSelected }) => {
         const {
@@ -409,4 +410,4 @@ registerBlockType(metadata.name, {
         );
     },
     save: () => <InnerBlocks.Content />
-});
+}));

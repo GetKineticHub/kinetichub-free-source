@@ -1,7 +1,7 @@
 {
   "apiVersion": 3,
   "name": "kinetichub/audio-player",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "title": "Kinetic Audio Player",
   "description": "Ultra-optimized Gutenberg audio player with waveform, seek controls, and accessible playback UI.",
   "category": "kinetic-suite",
@@ -12,6 +12,8 @@
     "text": { "type": "string", "default": "Listen to Message" },
     "subtitle": { "type": "string", "default": "" },
     "coverUrl": { "type": "string", "default": "" },
+    "coverId": { "type": "number", "default": 0 },
+    "transcript": { "type": "string", "default": "" },
 
     "playerLayout": { "type": "string", "default": "extended" },
     "compactSize": { "type": "number", "default": 160 },
@@ -27,6 +29,8 @@
     "allowDownload": { "type": "boolean", "default": false },
     "enableVolume": { "type": "boolean", "default": true },
     "timeDisplayMode": { "type": "string", "default": "elapsed" },
+    "showSpeed": { "type": "boolean", "default": false },
+    "showSkip": { "type": "boolean", "default": false },
 
     "glowStyle": { "type": "string", "default": "none" },
     "magneticHover": { "type": "boolean", "default": false },

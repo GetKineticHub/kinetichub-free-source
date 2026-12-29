@@ -87,6 +87,42 @@ $kh_hm_plexus_color      = kinetichub_hm_validate_color_strict( $attributes['ple
 
 
 
+/*
+ * 1.4.0 Plexus particle options. Each one reaches the frontend as a data-* attribute only
+ * when it differs from its default, so a hero saved before 1.4.0 renders byte-identical
+ * markup (PLAN 1.4.0 section 7.1). FREE draws Star and Mixed as circles and ignores the
+ * PRO-only effects; their stored values are kept (D-M9b-8).
+ */
+$kh_hm_shape_list = array( 'circle', 'square', 'triangle', 'diamond' );
+
+$kh_hm_shape     = in_array( $attributes['plexusShape'] ?? '', $kh_hm_shape_list, true ) ? $attributes['plexusShape'] : 'circle';
+$kh_hm_psize     = max( 0, min( 12, (float) ( $attributes['plexusParticleSize'] ?? 0 ) ) );
+$kh_hm_lines     = ! isset( $attributes['plexusLines'] ) || false !== $attributes['plexusLines'];
+$kh_hm_move_list = array( 'drift', 'rise', 'fall', 'sideways' );
+$kh_hm_move      = in_array( $attributes['plexusMovement'] ?? '', $kh_hm_move_list, true ) ? $attributes['plexusMovement'] : 'drift';
+
+$kh_hm_particle_data = array();
+if ( 'circle' !== $kh_hm_shape ) {
+	$kh_hm_particle_data['data-shape'] = $kh_hm_shape;
+}
+if ( $kh_hm_psize > 0 ) {
+	$kh_hm_particle_data['data-psize'] = (string) $kh_hm_psize;
+}
+if ( ! $kh_hm_lines ) {
+	$kh_hm_particle_data['data-lines'] = 'false';
+}
+if ( 'drift' !== $kh_hm_move ) {
+	$kh_hm_particle_data['data-move'] = $kh_hm_move;
+}
+
+
+/*
+ * Overlay Style (1.4.0). Solid keeps the 1.3.0 overlay markup exactly. The scrims and the
+ * vignette draw the same tint colour as a gradient (style.scss), at the same opacity and blend.
+ */
+$kh_hm_overlay_kind_list = array( 'solid', 'scrim-bottom', 'scrim-side', 'vignette' );
+$kh_hm_overlay_kind      = in_array( $attributes['overlayStyle'] ?? '', $kh_hm_overlay_kind_list, true ) ? $attributes['overlayStyle'] : 'solid';
+
 $kh_hm_parallax_effect = ! empty( $attributes['parallaxEffect'] );
 $kh_hm_enable_grain    = ! empty( $attributes['enableGrain'] );
 
@@ -151,6 +187,25 @@ $kh_hm_overlay_style = sprintf(
 	$kh_hm_safe_opacity,
 	$kh_hm_blend_mode
 );
+$kh_hm_overlay_class = 'kh-hm-overlay';
+
+if ( 'solid' !== $kh_hm_overlay_kind ) {
+	$kh_hm_overlay_style = sprintf(
+		'position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%%; height: 100%%; margin: 0; padding: 0; --kh-hm-ov: %1$s; opacity: %2$s; mix-blend-mode: %3$s; z-index: 1; pointer-events: none;',
+		$kh_hm_overlay_color,
+		$kh_hm_safe_opacity,
+		$kh_hm_blend_mode
+	);
+
+	$kh_hm_overlay_class .= ' kh-hm-overlay--' . $kh_hm_overlay_kind;
+}
+
+/*
+ * Optional visitor pause control (1.4.0, PLAN F.2): the author opts in, off by default, so
+ * no existing hero gains markup. Only where something moves: a canvas engine or film grain.
+ * view.js shows it once the hero animates (never under reduced motion, where nothing does).
+ */
+$kh_hm_show_pause = ! empty( $attributes['showPauseControl'] ) && ( 'classic' !== $kh_hm_bg_mode || $kh_hm_enable_grain );
 
 $kh_hm_align_vertical = 'top' === $kh_hm_content_align ? 'flex-start' : ( 'bottom' === $kh_hm_content_align ? 'flex-end' : 'center' );
 
@@ -176,7 +231,7 @@ $kh_hm_wrapper_attrs = get_block_wrapper_attributes(
 		'data-plexus-width'   => (string) $kh_hm_plexus_line_width,
 		'data-plexus-int'     => $kh_hm_plexus_interact,
 		
-	)
+	) + $kh_hm_particle_data
 );
 ?>
 
@@ -185,7 +240,7 @@ $kh_hm_wrapper_attrs = get_block_wrapper_attributes(
 		<canvas class="kh-hm-canvas-engine" aria-hidden="true" style="<?php echo esc_attr( $kh_hm_canvas_style ); ?>"></canvas>
 	<?php endif; ?>
 
-	<div class="kh-hm-overlay" style="<?php echo esc_attr( $kh_hm_overlay_style ); ?>"></div>
+	<div class="<?php echo esc_attr( $kh_hm_overlay_class ); ?>" style="<?php echo esc_attr( $kh_hm_overlay_style ); ?>"></div>
 
 	<div class="kh-hm-content-layer" style="<?php echo esc_attr( $kh_hm_layer_style ); ?>">
 		<div class="kh-hm-inner-wrap" style="<?php echo esc_attr( $kh_hm_inner_wrap_style ); ?>">
@@ -195,4 +250,10 @@ $kh_hm_wrapper_attrs = get_block_wrapper_attributes(
 			?>
 		</div>
 	</div>
+<?php if ( $kh_hm_show_pause ) : ?>
+	<button type="button" class="kh-hm-pause-toggle" aria-pressed="false" aria-label="<?php echo esc_attr__( 'Pause background animation', 'kinetichub' ); ?>">
+		<svg class="kh-hm-glyph kh-hm-glyph-pause" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg>
+		<svg class="kh-hm-glyph kh-hm-glyph-play" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.53.85l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5Z"></path></svg>
+	</button>
+<?php endif; ?>
 </div>

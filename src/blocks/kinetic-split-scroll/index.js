@@ -23,7 +23,8 @@ import { ProNote } from '../../components/InspectorUX';
 
 
 import metadata from './block.json';
-import { buildSections, shownMediaCount, mediaForSection } from './sections';
+import { withInserterPreview } from '../../components/InserterPreview';
+import { buildSections, shownMediaCount, mediaForSection, isStackable } from './sections';
 import { PRESETS, presetBundle, presetShare, matchPreset } from './presets';
 
 const BLOCKS_TEMPLATE = [
@@ -396,7 +397,13 @@ const SECTION_LENGTH_OPTIONS = [
     { label: __('Tall (one and a half screens)', 'kinetichub'), value: 'tall' },
 ];
 
-registerBlockType(metadata.name, {
+// Under Stack into Place the same setting spaces the arrivals; only Auto reads differently.
+const STACK_LENGTH_OPTIONS = [
+    { label: __('Auto (a little under a screen)', 'kinetichub'), value: 'auto' },
+    ...SECTION_LENGTH_OPTIONS.slice(1),
+];
+
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     icon: blockIcon,
 
     /*
@@ -429,7 +436,7 @@ registerBlockType(metadata.name, {
             shadowSoftness, mobileShadowSoftness, shadowOpacity, hoverShadowOpacity,
             dotsInteractive, swapTransition, innerParallax, ambientGlow, ambientGlowColor, ambientGlowSpread,
             scrollBgMorphing, bgMorphStart, bgMorphEnd,
-            syncMode, sectionLength, sectionLengthMobile, captionDisplay, captionStyle
+            syncMode, sectionLength, sectionLengthMobile, captionDisplay, captionStyle, arrival
         } = attributes;
 
         // Editor-only: which media the canvas shows. Never saved.
@@ -447,6 +454,8 @@ registerBlockType(metadata.name, {
         // What the frontend will do with this content: the sections it finds and
         // how many media it shows (render.php caps the gallery first).
         const { rule: sectionRule, sections } = buildSections(innerBlocks.map(describeBlock));
+        const isStackArrival = isSectionSync && arrival === 'stack';
+        const stackable = isStackable(innerBlocks, sections);
         const cappedCount = Math.min(mediaItems.length, maxMedia);
         const shownCount = isSectionSync ? shownMediaCount(cappedCount, sections.length) : cappedCount;
         const activePreview = Math.min(previewIndex, Math.max(0, mediaItems.length - 1));
@@ -802,9 +811,30 @@ registerBlockType(metadata.name, {
                         {isSectionSync && (
                             <>
                                 <SelectControl
-                                    label={labelWithHelp(__('Section Length', 'kinetichub'), __('The least height of each section, so a short one still holds its picture for a while. It applies to top-level Groups; sections split at Spacers keep the length their Spacers give them.', 'kinetichub'))}
+                                    label={labelWithHelp(__('Section Arrival', 'kinetichub'), __('How each section reaches the reader. Natural Scroll lets the text pass by as usual. Stack into Place docks each section just under the one before it, so the sections build up into a list beside the pinned media; the finished list and the media then scroll on together.', 'kinetichub'))}
+                                    value={arrival === 'stack' ? 'stack' : 'natural'}
+                                    options={[
+                                        { label: __('Natural Scroll', 'kinetichub'), value: 'natural' },
+                                        { label: __('Stack into Place', 'kinetichub'), value: 'stack' },
+                                    ]}
+                                    onChange={(v) => setAttributes({ arrival: v })}
+                                />
+                                {isStackArrival && sections.length > 0 && !stackable && (
+                                    <InspectorNotice status="warning">
+                                        {sectionRule === 'groups' && __('Stack into Place docks each Group as one piece, and the content column also has blocks outside the Groups. Move them into a Group or remove them; until then the sections scroll naturally.', 'kinetichub')}
+                                        {sectionRule === 'spacers' && __('Stack into Place docks each section as one piece: wrap each section in a Group rather than separating them with Spacers. Until then the sections scroll naturally.', 'kinetichub')}
+                                        {sectionRule === 'blocks' && __('Stack into Place docks each section as one piece, and the content column has an empty block. Remove it, or wrap each section in a Group; until then the sections scroll naturally.', 'kinetichub')}
+                                    </InspectorNotice>
+                                )}
+                                {isStackArrival && (
+                                    <InspectorNote text={__('Stack into Place runs on screens 769px and wider. On phones, and whenever the finished list would not fit on the screen, the sections scroll naturally instead.', 'kinetichub')} />
+                                )}
+                                <SelectControl
+                                    label={isStackArrival
+                                        ? labelWithHelp(__('Section Length', 'kinetichub'), __('With Stack into Place, how far the reader scrolls between one section docking and the next. Auto keeps the list moving, Short is quicker, Screen gives each section about one screen of scroll and Tall lingers longer.', 'kinetichub'))
+                                        : labelWithHelp(__('Section Length', 'kinetichub'), __('The least height of each section, so a short one still holds its picture for a while. It applies to top-level Groups; sections split at Spacers keep the length their Spacers give them.', 'kinetichub'))}
                                     value={sectionLength}
-                                    options={SECTION_LENGTH_OPTIONS}
+                                    options={isStackArrival ? STACK_LENGTH_OPTIONS : SECTION_LENGTH_OPTIONS}
                                     onChange={(v) => setAttributes({ sectionLength: v })}
                                 />
                                 <SelectControl
@@ -1084,7 +1114,9 @@ registerBlockType(metadata.name, {
                           * condition still reads correctly if that return ever moves.
                           */}
                         {isSelected && !isPlaceholder && (
-                            <KineticEditorNotice message={__('Scroll-driven transitions and media motion run on the live frontend.', 'kinetichub')} />
+                            <KineticEditorNotice message={isStackArrival
+                                ? __('Stack into Place runs on the live frontend at 769px and wider, with the scroll-driven transitions and media motion.', 'kinetichub')
+                                : __('Scroll-driven transitions and media motion run on the live frontend.', 'kinetichub')} />
                         )}
                     </div>
 
@@ -1101,4 +1133,4 @@ registerBlockType(metadata.name, {
         );
     },
     save: () => <InnerBlocks.Content />
-});
+}));

@@ -29,6 +29,7 @@ import { ProNote } from '../../components/InspectorUX';
 
 
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 import {
     MAX_BUTTONS,
     getButtons,
@@ -1217,7 +1218,7 @@ const Edit = (props) => {
     );
 };
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     icon: (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M5 11V8C5 4.13401 8.13401 1 12 1C15.866 1 19 4.13401 19 8V11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -1229,4 +1230,4 @@ registerBlockType(metadata.name, {
     edit: Edit,
 
     save: () => null
-});
+}));

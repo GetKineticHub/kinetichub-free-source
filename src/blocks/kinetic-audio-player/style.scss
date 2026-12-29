@@ -93,6 +93,15 @@
     pointer-events: none; z-index: 0; will-change: transform;
 }
 
+/*
+ * 1.4.0: a fully transparent player (render.php adds .is-transparent; the Minimal Line preset)
+ * sits flat on the page: no resting shadow unless a container shadow is chosen, and the progress
+ * is a 2px hairline on a faint 1px track along the bottom edge instead of a full-height wash.
+ */
+.kh-ap-button.is-transparent:not(.has-shadow) { box-shadow: none; }
+.kh-ap-button.is-transparent .kh-ap-progress-fill { top: auto; height: 2px; }
+.kh-ap-button.is-transparent .kh-ap-progress-container::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--kh-ap-text, currentColor); opacity: 0.15; }
+
 .kh-ap-progress-circle-svg {
     position: absolute; inset: 0; width: 100%; height: 100%;
     transform: rotate(-90deg); pointer-events: none; z-index: 0;
@@ -144,8 +153,27 @@
 .kh-ap-tool-btn { background: transparent; border: none; color: var(--kh-ap-text); opacity: 0.6; cursor: pointer; padding: 4px; display: flex; transition: opacity 0.2s; outline: none; }
 .kh-ap-tool-btn:hover { opacity: 1; }
 .kh-ap-tool-btn:focus-visible { outline: 2px dashed var(--kh-accent, #10b981); opacity: 1; }
+/* WCAG 2.5.8: the 14px mute icon made a 22x22 target. One more pixel of padding per side
+ * gives 24x24, and the matching negative margin keeps the occupied space - and so the
+ * icon's position and the whole bar - exactly as before. */
+.kh-ap-tool-btn.kh-ap-vol-btn { padding: 5px; margin: -1px; }
 
 .kh-ap-vol-wrapper { display: flex; align-items: center; gap: 5px; position: relative; }
+
+/* 1.4.0 listening controls: playback speed (FREE) and skip back / forward (PRO). */
+.kh-ap-tool-btn.kh-ap-speed-btn { min-width: 38px; min-height: 26px; padding: 3px 6px; justify-content: center; align-items: center; border-radius: 6px; opacity: 0.85; font: inherit; font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.kh-ap-sr-status { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* 1.4.0 transcript: a native disclosure under the player, in the page's own text style. */
+.kh-ap-wrapper.has-transcript { flex-wrap: wrap; }
+.kh-ap-slot { display: flex; flex: 0 0 100%; justify-content: inherit; align-items: center; min-width: 0; max-width: 100%; }
+.kh-ap-transcript { flex: 0 0 100%; box-sizing: border-box; max-width: 100%; margin-top: 12px; text-align: start; font-size: 0.95em; line-height: 1.6; }
+.kh-ap-transcript__summary { display: list-item; width: fit-content; min-height: 24px; padding: 4px 2px; box-sizing: border-box; cursor: pointer; font-weight: 600; }
+.kh-ap-transcript__summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+.kh-ap-transcript__body { margin-top: 8px; overflow-wrap: anywhere; }
+.kh-ap-transcript.is-editing .kh-ap-transcript__summary { display: block; cursor: default; opacity: 0.75; font-size: 13px; }
+.kh-ap-transcript.is-editing .kh-ap-transcript__body { min-height: 1.6em; }
 .kh-ap-vol-slider { width: 0; overflow: hidden; height: 4px; transition: width 0.3s ease; appearance: none; background: rgba(255,255,255,0.2); border-radius: 2px; }
 /* Element+attribute-qualified on purpose. Generic theme form resets commonly ship
    input[type=range] { width: 100% } at (0,1,1), which outranks a bare
@@ -162,7 +190,10 @@ input[type="range"].kh-ap-vol-slider { width: 0; }
 .kh-ap-button[data-compact="true"] .kh-ap-play-pause-trigger { width: 60% !important; height: 60% !important; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .kh-ap-button[data-compact="true"] .kh-ap-icon-main { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
 .kh-ap-button[data-compact="true"] .kh-ap-icon-main svg { width: 80%; height: 80%; }
-.kh-ap-button[data-compact="true"] .kh-ap-cover-img { width: 100%; height: 100%; border-radius: 50%; }
+/* 1.4.0: the cover fills the circle's play area. The bar's 40px rule above is
+   !important, so this one has to be too; without it a Compact cover showed as a
+   40px dot in the middle of the circle. */
+.kh-ap-button[data-compact="true"] .kh-ap-cover-img { width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; border-radius: 50%; }
 .kh-ap-button[data-compact="true"] .kh-ap-visualizer { position: absolute; bottom: 12%; left: 50%; transform: translateX(-50%); margin: 0; height: 12px; }
 .kh-ap-button[data-compact="true"] .kh-ap-bar { width: 4px; }
 
@@ -259,6 +290,8 @@ input[type="range"].kh-ap-vol-slider { width: 0; }
     
 }
 
+
+
 @media (prefers-reduced-motion: reduce) {
     
     .kh-ap-bar {
@@ -290,3 +323,9 @@ input[type="range"].kh-ap-vol-slider { width: 0; }
     word-wrap: break-word;
     min-width: 0;
 }
+/* 1.4.0: Quick Preset tiles live in the editor page too, but draw the frontend
+   player at a fixed design size: they keep its own height (a Compact circle has
+   only absolutely placed children, so max-content is 0) and its one-line titles. */
+.kh-preset-mini__stage .kh-ap-button { height: var(--kh-ap-height, auto) !important; }
+.kh-preset-mini__stage .kh-ap-text-wrapper .kh-ap-title,
+.kh-preset-mini__stage .kh-ap-text-wrapper .kh-ap-subtitle { white-space: nowrap !important; }

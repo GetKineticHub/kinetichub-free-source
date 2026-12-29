@@ -60,16 +60,54 @@ $block      = $block ?? null;
          */
         function kinetichub_sd_center_icon_svg( $icon ) {
             $shapes = array(
-                'diamond' => '<path d="M12 3 21 12 12 21 3 12Z"></path>',
-                'sparkle' => '<path d="M12 3c.6 4.8 4.2 8.4 9 9-4.8.6-8.4 4.2-9 9-.6-4.8-4.2-8.4-9-9 4.8-.6 8.4-4.2 9-9Z"></path>',
-                'star'    => '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
-                'dot'     => '<circle cx="12" cy="12" r="4.5" fill="currentColor"></circle>',
-                'heart'   => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
-                'chevron' => '<polyline points="6 9 12 15 18 9"></polyline>',
+                'diamond'           => '<path d="M12 3 21 12 12 21 3 12Z"></path>',
+                'sparkle'           => '<path d="M12 3c.6 4.8 4.2 8.4 9 9-4.8.6-8.4 4.2-9 9-.6-4.8-4.2-8.4-9-9 4.8-.6 8.4-4.2 9-9Z"></path>',
+                'star'              => '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>',
+                'dot'               => '<circle cx="12" cy="12" r="4.5" fill="currentColor"></circle>',
+                'heart'             => '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>',
+                'chevron'           => '<polyline points="6 9 12 15 18 9"></polyline>',
+                'leaf'              => '<path d="M6 21c0-1 .2-2 .6-3"></path><path d="M6.6 18C5 12 9 5 19 4c.5 9.5-5 15-12.4 14Z"></path><path d="M6.6 18c2.4-4 5.4-7 9-9"></path>',
+                'asterisk'          => '<path d="M12 4v16M5.07 8l13.86 8M5.07 16l13.86-8"></path>',
+                'ornament'          => '<path d="M12 9.5 14.5 12 12 14.5 9.5 12Z"></path><path d="M9.5 12C6.5 12 4.5 10.2 4.5 8.6 4.5 7.4 5.6 6.8 6.6 7.4"></path><path d="M9.5 12C6.5 12 4.5 13.8 4.5 15.4c0 1.2 1.1 1.8 2.1 1.2"></path><path d="M14.5 12c3 0 5-1.8 5-3.4 0-1.2-1.1-1.8-2.1-1.2"></path><path d="M14.5 12c3 0 5 1.8 5 3.4 0 1.2-1.1 1.8-2.1 1.2"></path>',
+                'arrow-down-circle' => '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v8M8.5 12.5 12 16l3.5-3.5"></path>',
             );
 
             return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ( $shapes[ $icon ] ?? $shapes['diamond'] ) . '</svg>';
         }
+    }
+
+    if ( ! function_exists( 'kinetichub_sd_print_noscript_fallback' ) ) {
+        /**
+         * No-JS fallback, layer 1 (PLAN C-2): one <noscript><style> per page.
+         *
+         * Every line starts hidden and only view.js reveals it, so without scripting a
+         * divider never appeared. This shows the finished line in every browser; the
+         * stylesheet's @media (scripting: none) is layer 2. It is printed from a page
+         * hook rather than inside the block, so no divider's own markup changes and no
+         * extra element joins the parent layout. JS that loads but fails at runtime is
+         * not covered (view.js reveals the line itself when IntersectionObserver is absent).
+         */
+        function kinetichub_sd_print_noscript_fallback() {
+            static $kh_sd_printed = false;
+
+            if ( $kh_sd_printed ) {
+                return;
+            }
+            $kh_sd_printed = true;
+
+            $kh_sd_noscript_css = '.kh-scroll-divider-container .kh-divider-line{opacity:var(--kh-div-o,1)!important;transform:none!important;transition:none!important}';
+
+            // "Hide" under reduced motion is the author's choice; view.js applies it, so keep it.
+            
+
+            echo '<noscript><style id="kinetichub-scroll-divider-noscript">' . $kh_sd_noscript_css . '</style></noscript>' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed CSS string.
+        }
+    }
+
+    // Block themes render the template before wp_head, so the fallback lands in the
+    // head; classic themes render content after it, so it lands in the footer.
+    if ( ! has_action( 'wp_head', 'kinetichub_sd_print_noscript_fallback' ) && ! has_action( 'wp_footer', 'kinetichub_sd_print_noscript_fallback' ) ) {
+        add_action( did_action( 'wp_head' ) ? 'wp_footer' : 'wp_head', 'kinetichub_sd_print_noscript_fallback' );
     }
 
     /* --- FREE attribute values --- */
@@ -80,7 +118,7 @@ $block      = $block ?? null;
     $kh_sd_duration      = max( 0.2, min( 4, (float) ( $attributes['duration'] ?? 1.2 ) ) );
 
     $kh_sd_alignment   = in_array( $attributes['alignment'] ?? '', array( 'left', 'center', 'right' ), true ) ? $attributes['alignment'] : 'center';
-    $kh_sd_border_style = in_array( $attributes['borderStyle'] ?? '', array( 'solid', 'dashed', 'dotted' ), true ) ? $attributes['borderStyle'] : 'solid';
+    $kh_sd_border_style = in_array( $attributes['borderStyle'] ?? '', array( 'solid', 'dashed', 'dotted', 'double' ), true ) ? $attributes['borderStyle'] : 'solid';
     $kh_sd_anim_style  = in_array( $attributes['animStyle'] ?? '', array( 'draw-center', 'draw-right', 'draw-left', 'fade-in' ), true ) ? $attributes['animStyle'] : 'draw-center';
     $kh_sd_visibility  = in_array( $attributes['visibility'] ?? '', array( 'all', 'desktop', 'mobile' ), true ) ? $attributes['visibility'] : 'all';
     $kh_sd_spacing     = in_array( $attributes['spacingPreset'] ?? '', array( 'tight', 'normal', 'spacious' ), true ) ? $attributes['spacingPreset'] : 'normal';
@@ -144,6 +182,8 @@ $block      = $block ?? null;
             'rm-' . $kh_sd_rm_behavior,
         )
     );
+
+    
 
     if ( in_array( $attributes['align'] ?? '', array( 'wide', 'full' ), true ) ) {
         $kh_sd_outer_classes[] = 'align' . $attributes['align'];

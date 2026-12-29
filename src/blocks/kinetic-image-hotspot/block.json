@@ -1,7 +1,7 @@
 {
     "apiVersion": 3,
     "name": "kinetichub/image-hotspot",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "title": "Kinetic Image Hotspot",
     "category": "kinetic-suite",
     "icon": "location",

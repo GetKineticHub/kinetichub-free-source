@@ -43,6 +43,37 @@ if ( ! function_exists( 'kinetichub_aa_validate_color' ) ) {
 	}
 }
 
+/*
+ * Atmospheric Textures (1.4.0). A separate early branch: a block without
+ * `effect`, or with `effect: glow`, never enters it and renders exactly as before.
+ */
+if ( isset( $attributes['effect'] ) && 'texture' === $attributes['effect'] ) {
+	$kinetichub_aa_tx_allowed = array( 'grain', 'noise' );
+	
+
+	$kinetichub_aa_tx_raw   = isset( $attributes['texture'] ) ? (string) $attributes['texture'] : 'grain';
+	$kinetichub_aa_tx       = in_array( $kinetichub_aa_tx_raw, $kinetichub_aa_tx_allowed, true ) ? $kinetichub_aa_tx_raw : 'grain';
+	$kinetichub_aa_tx_scope = ( isset( $attributes['textureScope'] ) && 'page' === $attributes['textureScope'] ) ? 'page' : 'section';
+	$kinetichub_aa_tx_vars  = sprintf( '--kh-aura-tx-i: %d;', max( 1, min( 100, (int) ( $attributes['textureIntensity'] ?? 40 ) ) ) );
+	$kinetichub_aa_tx_pause = false;
+	$kinetichub_aa_tx_class = 'kh-ambient-aura kh-aura-fx-texture kh-aura-scope-' . $kinetichub_aa_tx_scope . ' kh-aura-tx-' . $kinetichub_aa_tx;
+
+	
+
+	$kinetichub_aa_tx_wrapper = array(
+		'class' => $kinetichub_aa_tx_class,
+		'style' => $kinetichub_aa_tx_vars,
+	);
+	if ( ! $kinetichub_aa_tx_pause ) {
+		$kinetichub_aa_tx_wrapper['aria-hidden'] = 'true';
+	}
+
+	echo '<div ' . get_block_wrapper_attributes( $kinetichub_aa_tx_wrapper ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- core-escaped wrapper attributes.
+	
+	echo '<div class="kh-aura-texture" aria-hidden="true"></div></div>';
+	return;
+}
+
 $kinetichub_aa_position_allowed = array( 'fixed', 'absolute' );
 
 $kinetichub_aa_raw_position = isset( $attributes['positionType'] ) ? (string) $attributes['positionType'] : 'fixed';

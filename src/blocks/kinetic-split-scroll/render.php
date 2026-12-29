@@ -177,6 +177,11 @@ $kh_ss_section_len_list    = array( 'auto', 'short', 'screen', 'tall' );
 $kh_ss_section_len         = in_array( $attributes['sectionLength'] ?? '', $kh_ss_section_len_list, true ) ? $attributes['sectionLength'] : 'auto';
 $kh_ss_section_len_mobile  = in_array( $attributes['sectionLengthMobile'] ?? '', $kh_ss_section_len_list, true ) ? $attributes['sectionLengthMobile'] : 'auto';
 
+// Section Arrival (1.4.0). Natural stays the default and adds nothing, so every
+// block saved before it renders exactly as it did. Stack into Place belongs to
+// Section Sync; under Proportional the stored value is kept and ignored.
+$kh_ss_arrival_stack = $kh_ss_section_sync && 'stack' === ( $attributes['arrival'] ?? '' );
+
 // Stage Caption (1.3.0). Off unless chosen.
 $kh_ss_caption_display_list = array( 'none', 'counter', 'caption', 'both' );
 $kh_ss_caption_display      = in_array( $attributes['captionDisplay'] ?? '', $kh_ss_caption_display_list, true ) ? $attributes['captionDisplay'] : 'none';
@@ -289,6 +294,9 @@ if ( $kh_ss_section_sync ) {
     }
     if ( 'auto' !== $kh_ss_section_len_mobile ) {
         $kh_ss_classes[] = 'sec-len-mob-' . $kh_ss_section_len_mobile;
+    }
+    if ( $kh_ss_arrival_stack ) {
+        $kh_ss_classes[] = 'has-arrival-stack';
     }
 }
 

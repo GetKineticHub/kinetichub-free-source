@@ -25,6 +25,7 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 import { KineticEditorNotice } from '../../components/EditorNotice';
 import { labelWithHelp, InspectorNote, InspectorNotice } from '../../components/InspectorUX';
 import { PRESETS, presetBundle, matchPreset } from './presets';
@@ -197,7 +198,7 @@ const QuickPresets = ({ attributes, setAttributes }) => {
 
 
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
 	icon: videoIcon,
 
 	edit: (props) => {
@@ -730,4 +731,4 @@ registerBlockType(metadata.name, {
 	},
 
 	save: () => null,
-});
+}));

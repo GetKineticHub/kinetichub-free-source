@@ -292,6 +292,46 @@
         min-height: calc((100vh - var(--kh-ss-offset, 0px)) * 1.5);
         min-height: calc((100dvh - var(--kh-ss-offset, 0px)) * 1.5);
     }
+
+    /*
+     * Stack into Place (1.4.0). view.js adds is-stack-on only once its layout
+     * pass has written every slot, and only here at 769px and wider, so without
+     * the script, on phones and whenever a guard turns it off this is the
+     * natural column above, Section Length included. Sticky positioning and
+     * margins only - no transform, no animation, nothing for reduced motion to
+     * stop. The !important keeps a section's own margin or position settings
+     * from pulling it out of its slot.
+     */
+    .kh-ss-wrapper.has-arrival-stack.is-stack-on > .kh-ss-scroll-col {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+    .kh-ss-wrapper.has-arrival-stack.is-stack-on > .kh-ss-scroll-col > * {
+        position: sticky !important;
+        top: calc(var(--kh-ss-offset, 0px) + var(--kh-ss-dock, 0px)) !important;
+        bottom: auto !important;
+        min-height: 0 !important;
+        margin-top: var(--kh-ss-lead, 0px) !important;
+        margin-bottom: var(--kh-ss-tail, 0px) !important;
+    }
+    // The finished stack's rest before it lets go with the pinned media.
+    .kh-ss-wrapper.has-arrival-stack.is-stack-on > .kh-ss-scroll-col::after {
+        content: '';
+        flex: 0 0 var(--kh-ss-hold, 0px);
+    }
+    // The layout pass reads natural heights with Section Length out of the way,
+    // while the column holds its height so the page never shortens under the reader.
+    .kh-ss-wrapper.has-arrival-stack.is-stack-measuring > .kh-ss-scroll-col {
+        min-height: var(--kh-ss-measure-h, 0px);
+    }
+    .kh-ss-wrapper.has-arrival-stack.is-stack-measuring > .kh-ss-scroll-col > * {
+        min-height: 0 !important;
+    }
+    // Fade Up keeps its fade and lift, nothing more: a slot or margin easing
+    // after a layout pass would leave sections short of their slots meanwhile.
+    .kh-ss-wrapper.has-arrival-stack.text-fx-fade-up > .kh-ss-scroll-col > * {
+        transition-property: opacity, transform;
+    }
 }
 
 /*

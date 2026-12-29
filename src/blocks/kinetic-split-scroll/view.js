@@ -3,7 +3,7 @@
  * Version: 1.0.0
   (Global GC, Live Layout Reads & Anti-Zombie RAF)
  */
-import { buildSections, shownMediaCount, mediaForSection } from './sections';
+import { buildSections, shownMediaCount, mediaForSection, isStackable } from './sections';
 
 (function() {
     'use strict';
@@ -18,6 +18,19 @@ import { buildSections, shownMediaCount, mediaForSection } from './sections';
     
     // Stage Caption: the entrance of a new caption when the media changes.
     const CAPTION_IN_MS = 450;
+
+    // Stack into Place (1.4.0), as shares of the reading area: the most a finished
+    // stack may fill before it falls back to natural scrolling, the scroll between
+    // one section docking and the next for each Section Length, and the rest the
+    // finished stack takes before it lets go. Docked sections keep the gap they
+    // have in the column, never less than the floor below (px, from the share).
+    const STACK_FIT = 0.92;
+    const STACK_SPACING = { auto: 0.8, short: 0.6, screen: 1, tall: 1.5 };
+    const STACK_HOLD = 0.5;
+    const STACK_GAP_SHARE = 0.03;
+    const STACK_GAP_MIN = 16;
+    const STACK_GAP_MAX = 32;
+    const STACK_SECTION_PROPS = ['--kh-ss-dock', '--kh-ss-lead', '--kh-ss-tail'];
 
     let isMobile = window.matchMedia('(max-width: 768px)').matches;
     let viewportHeight = window.innerHeight;
@@ -814,6 +827,174 @@ import { buildSections, shownMediaCount, mediaForSection } from './sections';
             return { top, bottom: height, line: top + (height - top) / 2 };
         };
 
+        // -----------------------------------------------------------------
+        // Stack into Place (1.4.0). Opt-in and Section Sync only: render.php
+        // adds has-arrival-stack, and nothing below runs without it.
+        //
+        // Each section docks just under the ones already there, by native sticky
+        // positioning and nothing else. A layout pass writes a slot and two margins
+        // per section; it runs on init, resize, a section changing size and font
+        // load, never per scroll frame. With A the reading area, S the scroll
+        // between arrivals and dock(k) the slot of section k:
+        //
+        //   top           = dock(k)
+        //   margin-top    = dock(0) for the first; dock(k) + S - A after it
+        //   margin-bottom = A - dock(k) - height(k)
+        //
+        // so section k docks after k x S of scroll, and every margin box ends A
+        // below the top of the reading area: the finished stack lets go on the
+        // very frame the pinned media does, whatever S is. A pseudo-element
+        // after the last section holds the finished stack before that.
+        //
+        // Natural flow, Section Length included, whenever it cannot work: below
+        // 769px, a stack taller than STACK_FIT of the reading area, content that
+        // is not one box per section, or a block that is not rendered at all.
+        // data-stack names the state, for authors and for testing.
+        // -----------------------------------------------------------------
+        const isArrivalStack = isSectionSync && wrapper.classList.contains('has-arrival-stack');
+        let stackModel = null;
+        let stackKey = '';
+        let stackRafId = null;
+
+        const stackSpacingShare = () => {
+            const length = ['short', 'screen', 'tall'].find((name) => wrapper.classList.contains(`sec-len-${name}`));
+            return STACK_SPACING[length || 'auto'];
+        };
+
+        // Server-rendered and only ever gaining this instance's mobile clones, so
+        // the shape of the column is read once.
+        let stackShapeOk = null;
+        const hasStackableShape = () => {
+            if (stackShapeOk === null) {
+                const children = getContentChildren();
+                stackShapeOk = isStackable(children, buildSections(children.map(describeChild)).sections);
+            }
+            return stackShapeOk;
+        };
+
+        const clearStack = (state) => {
+            wrapper.classList.remove('is-stack-on');
+            wrapper.style.removeProperty('--kh-ss-hold');
+            getSections().forEach((section) => {
+                STACK_SECTION_PROPS.forEach((name) => section.anchor.style.removeProperty(name));
+            });
+            stackModel = null;
+            stackKey = state;
+            wrapper.dataset.stack = state;
+            needsUpdate = true;
+        };
+
+        const layoutStack = () => {
+            if (!isArrivalStack || wrapper._kh_ss_isDestroyed) return;
+
+            if (window.matchMedia('(max-width: 768px)').matches) return clearStack('narrow');
+            if (!hasStackableShape()) return clearStack('structure');
+            if (!wrapper.getClientRects().length) return clearStack('hidden');
+
+            const sections = getSections();
+            const area = Math.max(1, window.innerHeight - stickyOffset);
+            // Read before the measuring pass below takes the class off.
+            // eslint-disable-next-line @wordpress/no-unused-vars-before-return
+            const wasOn = wrapper.classList.contains('is-stack-on');
+
+            // Natural heights and gaps: our own lengths off, Section Length
+            // neutralised, all within this task so nothing is ever painted so.
+            // offsetTop ignores transforms, so a Fade Up lift does not count. The
+            // column keeps at least its current height meanwhile: a page that
+            // got shorter for one forced layout could clamp the reader's scroll
+            // position, and that would not come back with the stack.
+            scrollCol.style.setProperty('--kh-ss-measure-h', `${scrollCol.getBoundingClientRect().height}px`);
+            wrapper.classList.remove('is-stack-on');
+            wrapper.classList.add('is-stack-measuring');
+            const heights = sections.map((section) => section.anchor.getBoundingClientRect().height);
+            const naturalGaps = sections.map((section, index) => {
+                if (index === 0) return 0;
+                const previous = sections[index - 1].anchor;
+                return section.anchor.offsetTop - (previous.offsetTop + previous.offsetHeight);
+            });
+            wrapper.classList.remove('is-stack-measuring');
+            scrollCol.style.removeProperty('--kh-ss-measure-h');
+
+            const minGap = Math.round(Math.min(STACK_GAP_MAX, Math.max(STACK_GAP_MIN, area * STACK_GAP_SHARE)));
+            const gaps = naturalGaps.map((gap, index) => (index === 0 ? 0 : Math.max(minGap, Math.round(gap))));
+            const total = heights.reduce((sum, height) => sum + height, 0) + gaps.reduce((sum, gap) => sum + gap, 0);
+
+            // Fit guard: a stack the reader could not see whole scrolls naturally.
+            if (total > area * STACK_FIT) return clearStack('too-tall');
+
+            const spacing = Math.max(1, Math.round(area * stackSpacingShare()));
+            const key = [area, spacing, heights.map((height) => height.toFixed(1)).join(','), gaps.join(',')].join('|');
+
+            if (wasOn && key === stackKey) {
+                wrapper.classList.add('is-stack-on');
+                return;
+            }
+
+            // The finished stack sits in the middle of the reading area.
+            let dock = Math.round((area - total) / 2);
+            const docks = sections.map((section, index) => {
+                dock += gaps[index];
+                const slot = Math.round(dock);
+                dock = slot + heights[index];
+                return slot;
+            });
+
+            sections.forEach((section, index) => {
+                const style = section.anchor.style;
+                style.setProperty('--kh-ss-dock', `${docks[index]}px`);
+                style.setProperty('--kh-ss-lead', `${index === 0 ? docks[index] : docks[index] + spacing - area}px`);
+                style.setProperty('--kh-ss-tail', `${(area - docks[index] - heights[index]).toFixed(2)}px`);
+            });
+            wrapper.style.setProperty('--kh-ss-hold', `${Math.round(area * STACK_HOLD)}px`);
+            wrapper.classList.add('is-stack-on');
+            wrapper.dataset.stack = 'on';
+
+            stackModel = { spacing };
+            stackKey = key;
+            needsUpdate = true;
+        };
+
+        // One pending pass at a time; a burst of resizes or a run of late images
+        // collapses into the single pass the last of them would have produced.
+        const scheduleStackLayout = () => {
+            if (!isArrivalStack || wrapper._kh_ss_isDestroyed || stackRafId !== null) return;
+
+            stackRafId = window.requestAnimationFrame(() => {
+                stackRafId = null;
+                layoutStack();
+            });
+        };
+
+        if (isArrivalStack) {
+            layoutStack();
+
+            window.addEventListener('resize', scheduleStackLayout, { passive: true });
+
+            // A late image or font inside a section changes its height, and so
+            // every slot below it. The margins written here never resize a
+            // section, so this cannot feed itself.
+            const stackSizeObserver = new ResizeObserver(scheduleStackLayout);
+            getSections().forEach((section) => stackSizeObserver.observe(section.anchor));
+            wrapper._kh_ss_observers.push(stackSizeObserver);
+
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(scheduleStackLayout).catch(() => {});
+            }
+
+            wrapper._kh_ss_cleanupCallbacks.push(() => {
+                window.removeEventListener('resize', scheduleStackLayout);
+
+                if (stackRafId !== null) {
+                    cancelAnimationFrame(stackRafId);
+                    stackRafId = null;
+                }
+
+                // A block taken out and put back starts from its natural column.
+                clearStack('');
+                delete wrapper.dataset.stack;
+            });
+        }
+
         // Which section is active, from positions read this frame only, so the
         // answer depends on where things are and never on how the reader got
         // there: fast, reversed or resized scrolling all land on the same index.
@@ -824,9 +1005,19 @@ import { buildSections, shownMediaCount, mediaForSection } from './sections';
             const area = getReadingArea();
             let index = 0;
 
-            for (let i = 0; i < sections.length; i++) {
-                if (sections[i].anchor.getBoundingClientRect().top <= area.line) index = i;
-                else break;
+            if (stackModel) {
+                // A stacking section is active once it has docked, not when it
+                // crosses the middle line on its way there. Section k docks after
+                // k arrivals of column travel, read from the column itself: it
+                // never moves on its own, so a Fade Up lift still in flight on a
+                // section can neither delay nor hide its arrival.
+                const travel = area.top - scrollCol.getBoundingClientRect().top;
+                index = Math.max(0, Math.min(sections.length - 1, Math.floor((travel + 1) / stackModel.spacing)));
+            } else {
+                for (let i = 0; i < sections.length; i++) {
+                    if (sections[i].anchor.getBoundingClientRect().top <= area.line) index = i;
+                    else break;
+                }
             }
 
             // Once the block's end is on screen the pin is releasing, so a last

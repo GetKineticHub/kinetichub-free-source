@@ -106,3 +106,215 @@
 .block-editor-block-list__block[data-type="kinetichub/ambient-aura"].is-selected {
     box-shadow: 0 0 0 1px var(--wp-admin-theme-color) !important;
 }
+
+/* ==========================================================================
+   Atmospheric Textures (effect: texture), 1.4.0.
+   One decorative layer over the section the block sits in, or over the whole
+   page. CSS only: the tiles are SVG noise rasterised once by the browser, and
+   no script runs for any of them. Saved glow instances never carry these
+   classes, so nothing above this line changes for them.
+   ========================================================================== */
+
+$kh-aura-tx-z-page: 99990; /* above themes' sticky headers, below the WP admin bar (99999) */
+$kh-aura-tx-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='5' intercept='-2'/%3E%3CfeFuncG type='linear' slope='5' intercept='-2'/%3E%3CfeFuncB type='linear' slope='5' intercept='-2'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
+$kh-aura-tx-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.7' numOctaves='1' stitchTiles='stitch'/%3E%3CfeColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='4' intercept='-1.5'/%3E%3CfeFuncG type='linear' slope='4' intercept='-1.5'/%3E%3CfeFuncB type='linear' slope='4' intercept='-1.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+
+/* The block itself takes no part in layout: no box, no flex or grid slot, no gap. */
+.kh-ambient-aura.kh-aura-fx-texture {
+    display: contents;
+    border-radius: inherit;
+}
+
+/* Placed first in a container, it leaves the next block's first-child spacing alone. */
+:where(.is-layout-flow, .is-layout-constrained) > .kh-aura-fx-texture:first-child:not(.block-editor-block-list__block) + * {
+    margin-block-start: 0;
+}
+
+/* Several textures placed first: the first real block after them. A separate rule,
+   so a browser without nth-child "of" support still keeps the rule above. */
+:where(.is-layout-flow, .is-layout-constrained):has(> .kh-aura-fx-texture:first-child:not(.block-editor-block-list__block)) > :nth-child(1 of :not(.kh-aura-fx-texture)) {
+    margin-block-start: 0;
+}
+
+/* Section scope: the parent becomes the containing block. Zero specificity on
+   purpose, so a sticky, absolute or fixed position set by core or the theme
+   always wins and is never overridden. No isolation: a stacking context would
+   trap the section's dropdowns and fixed overlays. Inner containers are not
+   the section: in classic themes the Group's inner container is skipped for
+   the Group itself, and a Cover is handled below. */
+:where(:has(> .kh-aura-scope-section):not(.wp-block-group__inner-container, .wp-block-cover__inner-container, .wp-site-blocks, body)),
+:where(.wp-block-group:has(> .wp-block-group__inner-container > .kh-aura-scope-section)) {
+    position: relative;
+}
+
+/* Classic themes: the Group's inner container passes the Group's rounded
+   corners on to the layer (it draws nothing itself, so nothing else changes). */
+:where(.wp-block-group__inner-container:has(> .kh-aura-scope-section)) {
+    border-radius: inherit;
+}
+
+.kh-aura-texture {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    contain: strict;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: calc(var(--kh-aura-tx-i, 40) / 100 * var(--kh-aura-tx-k, 0.24) * var(--kh-aura-tx-f, 1));
+    mix-blend-mode: var(--kh-aura-tx-blend, var(--kh-aura-tx-auto, normal));
+}
+
+.kh-aura-texture::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--kh-aura-tx-img, none);
+    background-repeat: repeat;
+    background-size: var(--kh-aura-tx-size, 200px) auto;
+}
+
+/* Page scope: one fixed layer over the viewport. */
+.kh-aura-scope-page > .kh-aura-texture {
+    position: fixed;
+    z-index: $kh-aura-tx-z-page;
+    border-radius: 0;
+}
+
+/* A Cover's inner container is positioned, so the layer reaches past it and
+   the Cover's own overflow clip trims it to the whole Cover. */
+.wp-block-cover__inner-container > .kh-aura-scope-section > .kh-aura-texture {
+    inset: -100vmax;
+    border-radius: 0;
+}
+
+/* No section to cover: at the top level of a site template the parent is the
+   whole site, header and footer included, so nothing is drawn. */
+.wp-site-blocks > .kh-aura-scope-section > .kh-aura-texture,
+body > .kh-aura-scope-section > .kh-aura-texture {
+    display: none;
+}
+
+/* Texture tiles. --kh-aura-tx-k is the opacity at 100% intensity; "auto" is the
+   blend each tile is drawn for. The built-in tiles are centred on mid-grey and
+   drawn with Hard Light: the same intensity shows the same amount of texture on
+   white, black and every tone between, with a tone shift of a few levels at most.
+   (Overlay and Soft Light leave pure white and pure black untouched, so a white
+   page would show nothing.) */
+.kh-aura-tx-grain {
+    --kh-aura-tx-img: #{$kh-aura-tx-grain};
+    --kh-aura-tx-size: 200px;
+    --kh-aura-tx-auto: hard-light;
+    --kh-aura-tx-k: 0.24;
+}
+
+.kh-aura-tx-noise {
+    --kh-aura-tx-img: #{$kh-aura-tx-noise};
+    --kh-aura-tx-size: 120px;
+    --kh-aura-tx-auto: hard-light;
+    --kh-aura-tx-k: 0.28;
+}
+
+
+
+@media (forced-colors: active) {
+    .kh-aura-texture { display: none; }
+}
+
+@media print {
+    .kh-aura-texture { display: none; }
+}
+
+/* Editor: the placeholder bar stays the block's handle, and the real texture is
+   drawn over the area it will cover. The bar must not be the containing block. */
+.block-editor-block-list__block[data-type="kinetichub/ambient-aura"].kh-aura-fx-texture {
+    position: static !important;
+}
+
+/* Editor without the canvas iframe: a fixed layer would cover the admin screen,
+   so the page texture is previewed over the block's container instead. */
+.block-editor-page .kh-aura-scope-page > .kh-aura-texture {
+    position: absolute;
+}
+
+.kh-aura-fx-texture .kh-aura-editor-placeholder::before {
+    background: #8a8f98 var(--kh-aura-tx-img, none) 0 0 / 40px;
+    box-shadow: none;
+}
+
+/* Inspector: texture tiles. */
+.kh-aura-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 16px;
+}
+
+.kh-aura-tiles .kh-aura-tile.components-button {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    min-height: 0;
+    padding: 4px 4px 6px;
+    gap: 5px;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px #dcdcde;
+    font-size: 11px;
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+}
+
+/* Effect and Coverage: two pressed-state buttons sharing the row. */
+.kh-aura-choice__label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.kh-aura-choice {
+    display: flex;
+    gap: 8px;
+}
+
+.kh-aura-choice .components-button {
+    flex: 1;
+    justify-content: center;
+}
+
+.kh-aura-tiles .kh-aura-tile.components-button.is-pressed {
+    color: #1e1e1e;
+    background: #fff;
+    box-shadow: inset 0 0 0 2px var(--wp-admin-theme-color, #3858e9);
+}
+
+.kh-aura-tile__swatch {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #ebe6dc 50%, #1d2027 50%);
+}
+
+.kh-aura-tile__swatch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--kh-aura-tx-img, none);
+    background-size: calc(var(--kh-aura-tx-size, 200px) / 2) auto;
+    mix-blend-mode: var(--kh-aura-tx-auto, normal);
+    opacity: calc(var(--kh-aura-tx-k, 0.24) * 2);
+}
+
+.kh-aura-tile__swatch--custom {
+    display: grid;
+    place-items: center;
+    color: #50575e;
+    background: repeating-conic-gradient(#e0e0e0 0 25%, #f6f6f6 0 50%) 0 0 / 12px 12px;
+}
+

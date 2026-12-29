@@ -1,0 +1,33 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "kinetichub/switcher-panel",
+    "version": "1.4.0",
+    "title": "Switcher Panel",
+    "category": "kinetic-suite",
+    "ancestor": ["kinetichub/switcher"],
+    "description": "One panel of a Kinetic Switcher: its tab, its image and its blocks.",
+    "textdomain": "kinetichub",
+    "attributes": {
+        "panelId": { "type": "string", "default": "" },
+        "label": { "type": "string", "default": "" },
+        "description": { "type": "string", "default": "" },
+        "icon": { "type": "string", "default": "" },
+        "mediaId": { "type": "number" },
+        "mediaUrl": { "type": "string", "default": "" },
+        "mediaAlt": { "type": "string", "default": "" },
+        "mediaFocal": { "type": "object" },
+        "thumbId": { "type": "number" },
+        "thumbUrl": { "type": "string", "default": "" },
+        "title": { "type": "string", "default": "" },
+        "text": { "type": "string", "default": "" }
+    },
+    "usesContext": ["kinetichub/switcher-mode"],
+    "supports": {
+        "html": false,
+        "reusable": false,
+        "inserter": false,
+        "lock": false
+    },
+    "render": "file:./render.php"
+}

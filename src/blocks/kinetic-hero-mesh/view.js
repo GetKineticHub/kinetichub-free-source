@@ -1,341 +1,172 @@
 /**
- * Kinetic Hero Mesh Pro - Advanced Generative Engine
- * Version: 1.0.0
+ * Kinetic Hero Mesh - frontend driver (1.4.0)
+ *
+ * The engines live in engine.js (one controller per hero). This file decides when they run,
+ * with the 1.3.0 policy: one shared ResizeObserver and IntersectionObserver (rootMargin 50px),
+ * `js-ready` / `is-visible` classes (is-visible also drives the film grain), Classic observed
+ * for the grain only, and a MutationObserver that cleans up removed heroes and starts added ones.
+ *
+ * 1.4.0 (PLAN §F.2, §C.4, §AI):
+ *  - Reduced motion: a representative still scene of the 2D engines instead of a hidden canvas.
+ *    WebGL engines create no context; the hero's background image is their still. The
+ *    preference is followed live: a change re-initialises every hero.
+ *  - Optional visitor pause (author opt-in, off by default): holds the current frame and the
+ *    grain; Resume continues. The button exists only when the author turned it on.
+ *  - A hero mounted at zero size (a hidden Switcher panel) seeds on its first real size, and a
+ *    hidden hero draws nothing (its IntersectionObserver entry is not intersecting).
  */
-(function() {
-    'use strict';
+import { mount } from './engine';
 
-    let globalResizeObserver = null;
-    let globalViewportObserver = null;
-    let domObserver = null; // CRITICAL FIX: Global variable for proper cleanup
-    const activeInstances = new Set(); // Track active hero instances
+( function () {
+	'use strict';
 
-    const cleanupBlock = (hero) => {
-        hero._kh_hm_IsDestroyed = true; 
+	let ro = null;
+	let io = null;
+	let mo = null;
+	const live = new Map(); // hero -> controller (null: nothing to drive)
+	const mq = window.matchMedia ? window.matchMedia( '(prefers-reduced-motion: reduce)' ) : { matches: false };
 
-        if (hero._kh_hm_abortController) {
-            hero._kh_hm_abortController.abort();
-            hero._kh_hm_abortController = null;
-        }
+	const cleanup = ( hero ) => {
+		const c = live.get( hero );
+		if ( ro ) ro.unobserve( hero );
+		if ( io ) io.unobserve( hero );
+		if ( c ) c.destroy();
+		live.delete( hero );
+		if ( hero._khHmPause ) {
+			hero._khHmPause.abort();
+			hero._khHmPause = null;
+		}
+		hero.classList.remove( 'js-ready', 'is-visible', 'is-paused', 'kh-hm-control-ready' );
+		if ( live.size === 0 ) {
+			if ( ro ) { ro.disconnect(); ro = null; }
+			if ( io ) { io.disconnect(); io = null; }
+		}
+	};
 
-        if (globalResizeObserver) globalResizeObserver.unobserve(hero);
-        if (globalViewportObserver) globalViewportObserver.unobserve(hero);
-        
-        activeInstances.delete(hero); // Remove from tracking
-        
-        if (hero._kh_hm_ReqId) {
-            cancelAnimationFrame(hero._kh_hm_ReqId);
-            hero._kh_hm_ReqId = null;
-        }
-        
-        if (hero._kh_hm_ImgNode) {
-            hero._kh_hm_ImgNode.onload = null;
-            hero._kh_hm_ImgNode.onerror = null;
-            hero._kh_hm_ImgNode.src = '';
-            hero._kh_hm_ImgNode = null;
-        }
+	const isPaused = ( hero ) => hero.classList.contains( 'is-paused' );
 
-        if (hero._kh_hm_glResources) {
-            const res = hero._kh_hm_glResources;
-            if (res.gl) {
-                if (res.texture) res.gl.deleteTexture(res.texture);
-                if (res.buffer) res.gl.deleteBuffer(res.buffer);
-                if (res.program) res.gl.deleteProgram(res.program);
-                if (res.shaders && res.shaders.length) {
-                    res.shaders.forEach(s => res.gl.deleteShader(s));
-                }
-                const ext = res.gl.getExtension('WEBGL_lose_context');
-                if (ext) ext.loseContext();
-            }
-            hero._kh_hm_glResources = null;
-        } else {
-            const canvas = hero.querySelector('.kh-hm-canvas-engine');
-            if (canvas) {
-                canvas.width = 0; 
-                canvas.height = 0;
-                try {
-                    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-                    if (gl) {
-                        const ext = gl.getExtension('WEBGL_lose_context');
-                        if (ext) ext.loseContext();
-                    }
-                } catch (e) {
-                }
-            }
-        }
-        
-        hero.classList.remove('js-ready', 'is-visible');
+	/* The optional visitor pause control (rendered by render.php only when the author enabled it). */
+	const wirePause = ( hero, ctrl ) => {
+		const btn = hero.querySelector( ':scope > .kh-hm-pause-toggle' );
+		if ( ! btn ) return;
+		const moves = ( ctrl && ! ctrl.inert ) || hero.classList.contains( 'has-grain' );
+		if ( mq.matches || ! moves ) return; // nothing moves: no control to offer
+		const ac = new AbortController();
+		hero._khHmPause = ac;
+		hero.classList.add( 'kh-hm-control-ready' );
+		btn.addEventListener( 'click', () => {
+			const pause = ! isPaused( hero );
+			hero.classList.toggle( 'is-paused', pause );
+			btn.setAttribute( 'aria-pressed', pause ? 'true' : 'false' );
+			const c = live.get( hero );
+			if ( ! c ) return;
+			if ( pause ) c.stop(); // the last frame stays on the canvas
+			else c.start();
+		}, { signal: ac.signal } );
+	};
 
-        // Clean up global observers when no instances remain (except domObserver for AJAX re-init)
-        if (activeInstances.size === 0) {
-            if (globalResizeObserver) {
-                globalResizeObserver.disconnect();
-                globalResizeObserver = null;
-            }
-            if (globalViewportObserver) {
-                globalViewportObserver.disconnect();
-                globalViewportObserver = null;
-            }
-            // Note: domObserver stays active to detect AJAX-loaded blocks
-        }
-    };
+	const init = () => {
+		const heroes = document.querySelectorAll( '.kh-hm-hero-container:not(.js-ready)' );
+		if ( ! heroes.length ) return;
+		const reduced = mq.matches;
 
-    const initHeroMesh = () => {
-        const heroes = document.querySelectorAll('.kh-hm-hero-container:not(.js-ready)');
-        if (!heroes.length) return;
+		if ( ! ro ) {
+			ro = new window.ResizeObserver( ( entries ) => entries.forEach( ( e ) => {
+				const c = live.get( e.target );
+				if ( ! c ) return;
+				const b = e.borderBoxSize && e.borderBoxSize[ 0 ];
+				c.sync( b ? { width: b.inlineSize, height: b.blockSize } : undefined );
+				// A resized canvas is cleared: redraw the still (reduced motion) or the held frame (paused).
+				if ( c.still || ( isPaused( e.target ) && ! c.running ) ) c.renderStatic( 1 );
+			} ) );
+		}
+		if ( ! io ) {
+			io = new window.IntersectionObserver( ( entries ) => entries.forEach( ( e ) => {
+				const hero = e.target;
+				const c = live.get( hero );
+				if ( e.isIntersecting ) {
+					hero.classList.add( 'is-visible' );
+					if ( c ) {
+						c.setVisible( true );
+						c.sync();
+						if ( ! isPaused( hero ) ) c.start();
+					}
+				} else {
+					hero.classList.remove( 'is-visible' );
+					if ( c ) c.setVisible( false );
+				}
+			} ), { rootMargin: '50px 0px' } );
+		}
 
-        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		heroes.forEach( ( hero ) => {
+			hero.classList.add( 'js-ready' );
+			const canvas = hero.querySelector( '.kh-hm-canvas-engine' );
+			const mode = hero.dataset.mode;
+			const ctrl = mount( hero, canvas, { win: window, styleCanvas: true, allowWebGL: ! reduced } );
 
-        if (!globalResizeObserver) {
-            globalResizeObserver = new ResizeObserver((entries) => {
-                entries.forEach(entry => {
-                    const hero = entry.target;
-                    if (hero._kh_hm_SyncDimensions) hero._kh_hm_SyncDimensions();
-                });
-            });
-        }
+			if ( reduced ) {
+				// A still scene, never a loop. WebGL modes stay hidden: the background image shows.
+				if ( ctrl.inert ) {
+					if ( canvas ) canvas.style.display = 'none';
+					live.set( hero, null );
+					ctrl.destroy();
+					return;
+				}
+				ctrl.still = true;
+				live.set( hero, ctrl );
+				ro.observe( hero );
+				ctrl.sync();
+				ctrl.renderStatic( 1 );
+				return;
+			}
 
-        if (!globalViewportObserver) {
-            globalViewportObserver = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    const hero = entry.target;
-                    if (entry.isIntersecting) {
-                        hero._kh_hm_IsVisible = true;
-                        hero.classList.add('is-visible'); 
-                        if (hero._kh_hm_SyncDimensions) hero._kh_hm_SyncDimensions();
-                        if (hero._kh_hm_StartLoop) hero._kh_hm_StartLoop();
-                    } else {
-                        hero._kh_hm_IsVisible = false;
-                        hero.classList.remove('is-visible');
-                        if (hero._kh_hm_StopLoop) hero._kh_hm_StopLoop();
-                    }
-                });
-            }, { rootMargin: '50px 0px' });
-        }
+			live.set( hero, ctrl.inert ? null : ctrl );
+			if ( ctrl.inert ) ctrl.destroy();
+			else ro.observe( hero );
+			if ( mode === 'classic' || ! ctrl.inert ) io.observe( hero );
+			wirePause( hero, ctrl.inert ? null : ctrl );
+		} );
+	};
 
-        heroes.forEach(hero => {
-            hero.classList.add('js-ready');
-            activeInstances.add(hero); // Track active instance
-            const canvas = hero.querySelector('.kh-hm-canvas-engine');
-            const mode = hero.dataset.mode;
+	/* Reduced motion followed live: start again from scratch under the new preference. */
+	const onPreference = () => {
+		[ ...document.querySelectorAll( '.kh-hm-hero-container.js-ready' ) ].forEach( ( hero ) => {
+			cleanup( hero );
+			const canvas = hero.querySelector( '.kh-hm-canvas-engine' );
+			if ( canvas ) canvas.style.display = '';
+		} );
+		init();
+	};
+	if ( mq.addEventListener ) mq.addEventListener( 'change', onPreference );
+	else if ( mq.addListener ) mq.addListener( onPreference );
 
-            if (prefersReducedMotion) {
-                // Static frame fallback for every mode, including classic: skip viewport
-                // observation entirely so the grain animation trigger (is-visible) never fires.
-                if (canvas) canvas.style.display = 'none';
-                return;
-            }
+	let ajaxTimer;
+	const watch = () => {
+		if ( mo ) return;
+		mo = new window.MutationObserver( ( mutations ) => {
+			let add = false;
+			mutations.forEach( ( m ) => {
+				m.removedNodes.forEach( ( node ) => {
+					if ( node.nodeType !== 1 ) return;
+					if ( node.classList && node.classList.contains( 'kh-hm-hero-container' ) ) cleanup( node );
+					else if ( node.querySelectorAll ) node.querySelectorAll( '.kh-hm-hero-container' ).forEach( cleanup );
+				} );
+				m.addedNodes.forEach( ( node ) => {
+					if ( node.nodeType === 1 && ( node.classList?.contains( 'kh-hm-hero-container' ) || node.querySelector?.( '.kh-hm-hero-container' ) ) ) add = true;
+				} );
+			} );
+			if ( add ) {
+				clearTimeout( ajaxTimer );
+				ajaxTimer = setTimeout( init, 150 );
+			}
+		} );
+		mo.observe( document.body, { childList: true, subtree: true } );
+	};
 
-            hero._kh_hm_abortController = new AbortController();
-            const { signal } = hero._kh_hm_abortController;
-
-            // MOBILE OPTIMIZATION: Reduce DPR for better performance
-            const isMobile = window.innerWidth <= 768;
-            const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-            const mediaUrl = hero.dataset.media;
-            const viscosity = parseFloat(hero.dataset.viscosity) || 0.1;
-
-            let width = hero.offsetWidth;
-            let height = hero.offsetHeight;
-            hero._kh_hm_IsVisible = false;
-            hero._kh_hm_IsDestroyed = false;
-            hero._kh_hm_ReqId = null; 
-            let activeRenderLoop = null;
-
-            let mouse = { x: width / 2, y: height / 2 };
-            let currentMouse = { x: width / 2, y: height / 2 };
-
-            if (canvas) {
-                canvas.style.position = 'absolute';
-                canvas.style.top = '0';
-                canvas.style.right = '0';
-                canvas.style.bottom = '0';
-                canvas.style.left = '0';
-                canvas.style.width = '100%';
-                canvas.style.height = '100%';
-                canvas.style.margin = '0';
-                canvas.style.padding = '0';
-                canvas.style.display = 'block';
-                canvas.style.pointerEvents = 'none';
-            }
-
-            hero._kh_hm_SyncDimensions = () => {
-                if (hero._kh_hm_IsDestroyed) return;
-                const rect = hero.getBoundingClientRect();
-                width = rect.width;
-                height = rect.height;
-                if (canvas && width > 0 && height > 0) {
-                    canvas.width = Math.floor(width * dpr);
-                    canvas.height = Math.floor(height * dpr);
-                }
-                if (hero._kh_hm_ResizeCallback) hero._kh_hm_ResizeCallback(width, height, dpr);
-            };
-
-            globalResizeObserver.observe(hero);
-
-            hero.addEventListener('mousemove', (e) => {
-                if (!hero._kh_hm_IsVisible || hero._kh_hm_IsDestroyed) return; 
-                const rect = hero.getBoundingClientRect();
-                mouse.x = e.clientX - rect.left;
-                mouse.y = e.clientY - rect.top;
-            }, { passive: true, signal });
-
-            hero.addEventListener('touchmove', (e) => {
-                if (!hero._kh_hm_IsVisible || !e.touches.length || hero._kh_hm_IsDestroyed) return;
-                const rect = hero.getBoundingClientRect();
-                mouse.x = e.touches[0].clientX - rect.left;
-                mouse.y = e.touches[0].clientY - rect.top;
-            }, { passive: true, signal });
-
-            hero.addEventListener('mouseleave', () => {
-                if (hero._kh_hm_IsDestroyed) return;
-                mouse.x = width / 2;
-                mouse.y = height / 2;
-            }, { passive: true, signal });
-
-            hero._kh_hm_StartLoop = () => {
-                if (activeRenderLoop && !hero._kh_hm_ReqId && !hero._kh_hm_IsDestroyed) activeRenderLoop();
-            };
-
-            hero._kh_hm_StopLoop = () => {
-                if (hero._kh_hm_ReqId) { 
-                    cancelAnimationFrame(hero._kh_hm_ReqId); 
-                    hero._kh_hm_ReqId = null; 
-                }
-            };
-
-            const startEngine = () => {
-                if (!activeRenderLoop && mode !== 'classic') return;
-                if (!hero._kh_hm_IsDestroyed) globalViewportObserver.observe(hero);
-            };
-
-            if (mode === 'plexus' && canvas) {
-                const ctx = canvas.getContext('2d', { alpha: true });
-                let rawDensity = parseInt(hero.dataset.plexusDensity) || 80;
-                
-                const isMobile = window.innerWidth <= 768;
-                const density = isMobile ? Math.min(rawDensity, 40) : rawDensity;
-
-                const pColor = hero.dataset.plexusColor || '#ffffff';
-                const speed = parseFloat(hero.dataset.plexusSpeed) || 1.0;
-                const pDist = parseInt(hero.dataset.plexusDist) || 150;
-                const pWidth = parseFloat(hero.dataset.plexusWidth) || 1.0;
-                const pInt = hero.dataset.plexusInt || 'repel';
-
-                let particles = [];
-                for(let i = 0; i < density; i++) {
-                    particles.push({
-                        x: Math.random() * width, y: Math.random() * height,
-                        vx: (Math.random() - 0.5) * speed * 2, vy: (Math.random() - 0.5) * speed * 2
-                    });
-                }
-
-                hero._kh_hm_ResizeCallback = (w, h, ratio) => { 
-                    ctx.setTransform(1, 0, 0, 1, 0, 0); // CRITICAL: Reset transform before scaling
-                    ctx.scale(ratio, ratio); 
-                };
-
-                activeRenderLoop = () => {
-                    if (hero._kh_hm_IsDestroyed || !hero._kh_hm_IsVisible) return;
-                    
-                    currentMouse.x += (mouse.x - currentMouse.x) * viscosity;
-                    currentMouse.y += (mouse.y - currentMouse.y) * viscosity;
-
-                    ctx.clearRect(0, 0, width, height);
-
-                    particles.forEach(p => {
-                        p.x += p.vx; p.y += p.vy;
-                        if (p.x < 0 || p.x > width) p.vx *= -1;
-                        if (p.y < 0 || p.y > height) p.vy *= -1;
-
-                        let dx = currentMouse.x - p.x; let dy = currentMouse.y - p.y;
-                        let dist = Math.sqrt(dx*dx + dy*dy);
-                        
-                        if (dist > 5) {
-                            if (pInt === 'repel' && dist < 150) { 
-                                let force = (150 - dist) / 150; p.x -= (dx / dist) * force * 2; p.y -= (dy / dist) * force * 2; 
-                            } else if (pInt === 'attract' && dist < 200) { 
-                                let force = (200 - dist) / 200; p.x += (dx / dist) * force * 1; p.y += (dy / dist) * force * 1; 
-                            }
-                        }
-
-                        ctx.fillStyle = pColor;
-                        ctx.beginPath(); ctx.arc(p.x, p.y, pWidth * 1.5, 0, Math.PI*2); ctx.fill();
-                    });
-
-                    ctx.strokeStyle = pColor; ctx.lineWidth = pWidth;
-                    let allNodes = pInt === 'constellation' ? [...particles, { x: currentMouse.x, y: currentMouse.y }] : particles;
-                    
-                    for(let i = 0; i < allNodes.length; i++) {
-                        for(let j = i + 1; j < allNodes.length; j++) {
-                            let dx = allNodes[i].x - allNodes[j].x; let dy = allNodes[i].y - allNodes[j].y;
-                            let dist = Math.sqrt(dx*dx + dy*dy);
-                            if(dist < pDist) {
-                                ctx.globalAlpha = 1 - (dist / pDist);
-                                ctx.beginPath(); ctx.moveTo(allNodes[i].x, allNodes[i].y); ctx.lineTo(allNodes[j].x, allNodes[j].y); ctx.stroke();
-                            }
-                        }
-                    }
-                    ctx.globalAlpha = 1;
-                    hero._kh_hm_ReqId = requestAnimationFrame(activeRenderLoop);
-                };
-                startEngine();
-            }
-            
-            
-            
-            
-
-            // Classic mode: no render loop but still needs viewport observation for is-visible class (grain animation)
-            if (mode === 'classic' && !hero._kh_hm_IsDestroyed) {
-                globalViewportObserver.observe(hero);
-            }
-        });
-    };
-
-    let ajaxTimer;
-
-    const ensureDomObserver = () => {
-        if (domObserver) return;
-        domObserver = new MutationObserver((mutations) => {
-            let shouldInit = false;
-            mutations.forEach(m => {
-                if (m.removedNodes.length) {
-                    m.removedNodes.forEach(node => {
-                        if (node.nodeType === 1) {
-                            if (node.classList && node.classList.contains('kh-hm-hero-container')) {
-                                cleanupBlock(node);
-                            } else if (node.querySelectorAll) {
-                                node.querySelectorAll('.kh-hm-hero-container').forEach(cleanupBlock);
-                            }
-                        }
-                    });
-                }
-                if (m.addedNodes.length) {
-                    m.addedNodes.forEach(node => {
-                        if (node.nodeType === 1 && (node.classList?.contains('kh-hm-hero-container') || node.querySelector?.('.kh-hm-hero-container'))) {
-                            shouldInit = true;
-                        }
-                    });
-                }
-            });
-            if (shouldInit) {
-                clearTimeout(ajaxTimer);
-                ajaxTimer = setTimeout(initHeroMesh, 150);
-            }
-        });
-        domObserver.observe(document.body, { childList: true, subtree: true });
-    };
-
-    const initAndObserve = () => {
-        initHeroMesh();
-        ensureDomObserver();
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initAndObserve);
-    } else {
-        initAndObserve();
-    }
-
-})();
+	const start = () => {
+		init();
+		watch();
+	};
+	if ( document.readyState === 'loading' ) document.addEventListener( 'DOMContentLoaded', start );
+	else start();
+} )();

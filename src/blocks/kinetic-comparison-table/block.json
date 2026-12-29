@@ -1,0 +1,234 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "kinetichub/comparison-table",
+    "version": "1.4.0",
+    "title": "Kinetic Comparison Table",
+    "category": "kinetic-suite",
+    "description": "Compare plans, products or features in a table, pricing cards or an upgrade ladder, from one dataset.",
+    "keywords": [
+        "pricing",
+        "plans",
+        "compare",
+        "versus",
+        "features",
+        "specs",
+        "table"
+    ],
+    "textdomain": "kinetichub",
+    "attributes": {
+        "schemaVersion": {
+            "type": "number",
+            "default": 1
+        },
+        "presentation": {
+            "type": "string",
+            "enum": [
+                "table",
+                "cards",
+                "ladder",
+                "duel"
+            ],
+            "default": "table"
+        },
+        "columns": {
+            "type": "array",
+            "default": [],
+            "items": {
+                "type": "object"
+            }
+        },
+        "variants": {
+            "type": "array",
+            "default": [],
+            "items": {
+                "type": "object"
+            }
+        },
+        "defaultVariant": {
+            "type": "string",
+            "default": ""
+        },
+        "rows": {
+            "type": "array",
+            "default": [],
+            "items": {
+                "type": "object"
+            }
+        },
+        "currencySymbol": {
+            "type": "string",
+            "default": "$"
+        },
+        "currencyPosition": {
+            "type": "string",
+            "enum": [
+                "before",
+                "after"
+            ],
+            "default": "before"
+        },
+        "decimalSeparator": {
+            "type": "string",
+            "enum": [
+                ".",
+                ","
+            ],
+            "default": "."
+        },
+        "thousandsSeparator": {
+            "type": "string",
+            "enum": [
+                ",",
+                ".",
+                " ",
+                ""
+            ],
+            "default": ","
+        },
+        "caption": {
+            "type": "string",
+            "default": ""
+        },
+        "captionVisible": {
+            "type": "boolean",
+            "default": false
+        },
+        "tiersOrdered": {
+            "type": "boolean",
+            "default": false
+        },
+        "duelDefault": {
+            "type": "array",
+            "default": [],
+            "items": {
+                "type": "string"
+            }
+        },
+        "mobileMode": {
+            "type": "string",
+            "enum": [
+                "auto",
+                "scroll",
+                "stack",
+                "focus",
+                "compare"
+            ],
+            "default": "auto"
+        },
+        "differencesToggle": {
+            "type": "boolean",
+            "default": false
+        },
+        "savingsBadge": {
+            "type": "boolean",
+            "default": false
+        },
+        "closingRow": {
+            "type": "boolean",
+            "default": false
+        },
+        "hoverFocus": {
+            "type": "string",
+            "enum": [
+                "none",
+                "row",
+                "row-column"
+            ],
+            "default": "none"
+        },
+        "leaderMarks": {
+            "type": "boolean",
+            "default": false
+        },
+        "collapsibleGroups": {
+            "type": "boolean",
+            "default": false
+        },
+        "priceTransition": {
+            "type": "string",
+            "enum": [
+                "none",
+                "fade",
+                "slide",
+                "blur"
+            ],
+            "default": "fade"
+        },
+        "columnPicker": {
+            "type": "boolean",
+            "default": false
+        },
+        "look": {
+            "type": "string",
+            "default": "clean"
+        },
+        "accentColor": {
+            "type": "string",
+            "default": ""
+        },
+        "density": {
+            "type": "string",
+            "enum": [
+                "comfortable",
+                "compact"
+            ],
+            "default": "comfortable"
+        },
+        "surfaceColor": {
+            "type": "string",
+            "default": ""
+        },
+        "radius": {
+            "type": "number"
+        },
+        "borderWidth": {
+            "type": "number"
+        },
+        "borderColor": {
+            "type": "string",
+            "default": ""
+        },
+        "shadow": {
+            "type": "string",
+            "enum": [
+                "",
+                "none",
+                "soft",
+                "lifted",
+                "crisp"
+            ],
+            "default": ""
+        },
+        "displayType": {
+            "type": "string",
+            "enum": [
+                "",
+                "theme",
+                "serif",
+                "sans"
+            ],
+            "default": ""
+        },
+        "hideOnMobile": {
+            "type": "boolean",
+            "default": false
+        },
+        "hideOnDesktop": {
+            "type": "boolean",
+            "default": false
+        }
+    },
+    "supports": {
+        "align": [
+            "wide",
+            "full"
+        ],
+        "anchor": true,
+        "html": false
+    },
+    "editorScript": "file:./index.js",
+    "style": "file:./index.css",
+    "editorStyle": "file:./index.css",
+    "render": "file:./render.php"
+}

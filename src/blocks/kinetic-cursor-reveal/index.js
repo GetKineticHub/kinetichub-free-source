@@ -13,6 +13,7 @@ import { __, sprintf } from '@wordpress/i18n';
 
 
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 import { PRESETS, presetBundle, matchPreset } from './presets';
 
 import { InspectorHelp, InspectorNote, InspectorNotice, labelWithHelp } from '../../components/InspectorUX';
@@ -292,7 +293,7 @@ const QuickPresets = ({ attributes, setAttributes }) => {
     );
 };
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     icon: kineticCursorIcon,
     edit: (props) => {
         const { attributes, setAttributes, clientId } = props;
@@ -750,4 +751,4 @@ registerBlockType(metadata.name, {
         );
     },
     save: () => null,
-});
+}));

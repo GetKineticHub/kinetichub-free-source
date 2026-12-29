@@ -197,9 +197,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isPeeking) isPeeking = false;
             slider.classList.add('is-moving');
             
-            if (!activeRect || activeRect.width === 0) {
-                activeRect = inner.getBoundingClientRect();
-            }
+            // Measure on every press: the cached rect is not refreshed on scroll.
+            activeRect = inner.getBoundingClientRect();
             updateTarget(getPercentFromEvent(e));
 
             dragAbortController = new AbortController();
@@ -219,7 +218,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         inner.addEventListener('mousedown', (e) => {
             if (e.target.closest('.kh-ba-circle') || e.target.closest('.kh-ba-handle')) return;
-            if (!activeRect) activeRect = inner.getBoundingClientRect();
+            activeRect = inner.getBoundingClientRect();
             
             
             if (isClickMode && !isHoverMode) {
@@ -235,7 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
         
         inner.addEventListener('touchstart', (e) => {
             if (e.target.closest('.kh-ba-circle') || e.target.closest('.kh-ba-handle')) return;
-            if (!activeRect) activeRect = inner.getBoundingClientRect();
+            activeRect = inner.getBoundingClientRect();
             
             if (isClickMode && !isHoverMode) {
                 if (!isDragging && !isIntroPlaying) {

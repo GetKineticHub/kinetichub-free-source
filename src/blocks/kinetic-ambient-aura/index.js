@@ -13,14 +13,21 @@ import { InspectorNote, labelWithHelp } from '../../components/InspectorUX';
 import { ProNote } from '../../components/InspectorUX';
 
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
+import { useTexturePreview, textureLabel, EffectSwitch, TextureAppearance, TextureCoverage } from './texture-edit';
+import { PresetPicker } from '../../components/PresetPicker';
+import { presetModel } from './presets';
+import { PresetArt, presetLabels, presetNotes } from './preset-art';
 
 const auraIcon = <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="6" fill="currentColor" opacity="0.3"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>;
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     icon: auraIcon,
     edit: (props) => {
-        const { attributes, setAttributes } = props;
-        const { 
+        const { attributes, setAttributes, clientId } = props;
+        const isTexture = 'texture' === attributes.effect;
+        const texturePreview = useTexturePreview(attributes);
+        const {
             color, opacity, spread, falloff, shape, positionType, 
             offsetX, offsetY
         } = attributes;
@@ -48,7 +55,10 @@ registerBlockType(metadata.name, {
 
         
 
-        const blockProps = useBlockProps({
+        const blockProps = useBlockProps(isTexture ? {
+            className: texturePreview.className,
+            style: texturePreview.style
+        } : {
             className: `kh-ambient-aura kh-aura-pos-${positionType}`,
             style: {
                 '--kh-aura-c': color,
@@ -65,10 +75,44 @@ registerBlockType(metadata.name, {
             }
         });
 
+        /*
+         * Quick Presets (presets.js): one undo step, every setting editable
+         * afterwards, the current preset derived from the settings. A preset
+         * never writes the glow colour or position, the coverage, the custom
+         * image or the pause control.
+         */
+        let presetProNote = null;
+        
+        presetProNote = (
+            <ProNote
+                text={__('Four more presets: Editorial Paper, Living Grain, Vintage Film and Luxury Surface.', 'kinetichub')}
+            />
+        );
+        
+
         return (
             <>
                 <InspectorControls>
+                    <PanelBody title={__('⚡ Quick Presets', 'kinetichub')} initialOpen={true}>
+                        <PresetPicker
+                            model={presetModel}
+                            attributes={attributes}
+                            setAttributes={setAttributes}
+                            labels={presetLabels()}
+                            notes={presetNotes()}
+                            help={__('A preset sets the effect and its look: the texture, its intensity and blend, or the glow’s strength, reach and softness. Every setting stays editable. It never changes the glow colour or position, the coverage (Section or Page), your custom texture image or the pause control.', 'kinetichub')}
+                            renderArt={({ key, attributes: next }) => <PresetArt presetKey={key} attributes={next} />}
+                            proNote={presetProNote}
+                        />
+                    </PanelBody>
+
                     <PanelBody title={__('💡 Aura Appearance', 'kinetichub')} initialOpen={true}>
+                        <EffectSwitch effect={attributes.effect} setAttributes={setAttributes} />
+                        <div style={{ height: '16px' }} />
+                        {isTexture && (
+                            <TextureAppearance attributes={attributes} setAttributes={setAttributes} clientId={clientId} media={texturePreview.media} />
+                        )}
+                        {!isTexture && (<>
                         <InspectorNote
                             text={__('The glow is not drawn in the editor; the aura renders on the live frontend.', 'kinetichub')}
                         />
@@ -109,8 +153,15 @@ registerBlockType(metadata.name, {
                             onChange={(v) => setAttributes({ falloff: v })} 
                             min={30} max={100} step={1} 
                         />
+                        </>)}
                     </PanelBody>
 
+                    {isTexture && (
+                        <TextureCoverage attributes={attributes} setAttributes={setAttributes} clientId={clientId} />
+                    )}
+                    
+
+                    {!isTexture && (
                     <PanelBody title={__('📍 Positioning & Layout', 'kinetichub')} initialOpen={false}>
                         <SelectControl 
                             label={labelWithHelp(__('Behavior', 'kinetichub'), __('Fixed pins the glow to the screen, so it holds its place while the page scrolls past it. Absolute anchors it to the spot this block sits in, so it scrolls away with the content around it.', 'kinetichub'))}
@@ -145,17 +196,27 @@ registerBlockType(metadata.name, {
                         
                         
                     </PanelBody>
+                    )}
 
                     
                 </InspectorControls>
 
+                {isTexture ? (
+                    <div {...blockProps}>
+                        <span className="kh-aura-editor-placeholder">
+                            ✨ {__('Texture:', 'kinetichub')} {textureLabel(attributes.texture)} · {'page' === attributes.textureScope ? __('Page', 'kinetichub') : __('Section', 'kinetichub')}
+                        </span>
+                        {texturePreview.hasLayer && <div className="kh-aura-texture" aria-hidden="true" />}
+                    </div>
+                ) : (
                 <div {...blockProps}>
                     <span className="kh-aura-editor-placeholder">
                         ✨ {__('Aura:', 'kinetichub')} {positionType.toUpperCase()} | Z: {editorZIndex}
                     </span>
                 </div>
+                )}
             </>
         );
     },
     save: () => null 
-});
+}));

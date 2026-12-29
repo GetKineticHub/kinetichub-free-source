@@ -1,10 +1,29 @@
 # kinetichub SUITE - MASTER CHANGELOG
 Product: kinetichub Suite
-Current Version: 1.3.0
+Current Version: 1.4.0
 Website: https://getkinetichub.com
 
 
 
+----------------------------------------------------------------------
+## [1.4.0] - 2026-12-27
+----------------------------------------------------------------------
+- Added Kinetic Comparison Table: plan, product and feature comparisons as a table, plan cards or a feature ladder, edited in a spreadsheet-style grid with starters and paste from a spreadsheet. Monthly and yearly prices, Show differences only, a recommended column, phone layouts (Focus One, Stack and Scroll), up to four columns, four looks and four Quick Presets.
+- Added Kinetic Switcher: switch between images (Media mode) or whole content panels (Content mode) with accessible tabs, segmented controls or feature cards on any side, Fade or Instant transitions, a position counter, up to four panels and four Quick Presets.
+- Added Quick Presets to Hero Mesh, Scroll Divider, Before/After, Marquee, Audio Player and Ambient Aura: visual preset cards that apply a coordinated look in one undo step and keep your content, media and text.
+- Added text items, mixed image and text tracks, separators and Static Row and Static Logo Grid layouts to Kinetic Marquee, which now shows up to 15 items. Images picked from the Media Library load responsive sizes and no longer disappear when they load slowly.
+- Added particle shapes and sizes, connecting-line and movement options and Bottom Scrim, Side Scrim and Vignette overlays to Kinetic Hero Mesh, with a live Plexus preview in the editor, a still scene for visitors who prefer reduced motion and an optional pause control.
+- Added a playback speed button, a transcript, browser media controls (Media Session), automatic title and artist from MP3 tags and a real preview in the editor to Kinetic Audio Player.
+- Added the Double line style and four centre icons to Kinetic Scroll Divider.
+- Added Stack into Place to Kinetic Split Scroll: each section docks under the one before it beside the pinned media, then the list and the media scroll on together.
+- Added Film Grain and Fine Noise textures to Kinetic Ambient Aura, for a section or the whole page.
+- Redesigned the KineticHub dashboard: a Block Library with search, filters and animated previews, Global Settings, and Help & Support with Copy System Information.
+- Added animated previews of the Kinetic blocks to the block inserter.
+- Changed: turning a block off in the dashboard now hides it from the inserter only; pages that already use it keep rendering and stay editable.
+- Changed: KineticHub now requires WordPress 6.6 or later.
+- Improved accessibility: Audio Player play and mute buttons announce their state, Marquee copies are hidden from screen readers and still or reduced-motion rows show each item once, an overflowing still Marquee row can be scrolled with the keyboard, and Scroll Divider works without JavaScript.
+- Fixed vertical Before/After comparisons where a click or press-and-hold landed in the wrong place after the page had scrolled. Also fixed the Scroll Divider Draw Left and Draw Right labels, Marquee search keywords and the Marquee mobile height reset.
+- An Audio Player or a YouTube or Vimeo video inside a Kinetic Switcher pauses when its panel is hidden.
 ----------------------------------------------------------------------
 ## [1.3.0] - 2026-11-19
 ----------------------------------------------------------------------

@@ -1,7 +1,7 @@
 {
     "apiVersion": 3,
     "name": "kinetichub/image-hero",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "title": "Kinetic Image Hero",
     "category": "kinetic-suite",
     "icon": "format-image",

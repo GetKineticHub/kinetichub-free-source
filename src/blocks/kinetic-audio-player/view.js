@@ -19,6 +19,28 @@ document.addEventListener('DOMContentLoaded', () => {
     let domObserver = null;
     const instances = new Map();
 
+    /*
+     * Media Session (1.4.0): the lock-screen / headset / OS media controls. One
+     * page has one session, so it belongs to one player at a time: the one that
+     * last started playing (playback is exclusive, see stopAllOtherPlayers). Every
+     * handler is bound to that owner and checks it is still the owner, so a
+     * stale handler can never drive another player or a removed one.
+     */
+    const mediaSession = ('mediaSession' in navigator && typeof window.MediaMetadata === 'function') ? navigator.mediaSession : null;
+    let sessionOwner = null;
+    const SESSION_ACTIONS = ['play', 'pause', 'seekto'];
+    
+
+    const releaseSession = (owner) => {
+        if (!mediaSession || sessionOwner !== owner) return;
+        sessionOwner = null;
+        SESSION_ACTIONS.forEach((action) => {
+            try { mediaSession.setActionHandler(action, null); } catch (e) {}
+        });
+        try { mediaSession.metadata = null; } catch (e) {}
+        try { mediaSession.playbackState = 'none'; } catch (e) {}
+    };
+
     const cleanupBlock = (wrapper) => {
         wrapper._kh_ap_isDestroyed = true; 
 
@@ -44,6 +66,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             
+
+            releaseSession(playerInstance);
 
             window.khApPlayers = window.khApPlayers.filter(p => p.id !== playerInstance.id);
             if (window.khApActiveAudioElement === playerInstance.audio) {
@@ -104,6 +128,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     
                 }
+            }, { signal: globalSignal });
+
+            /*
+             * Kinetic Switcher (SW1 contract): `kh-switcher:change` bubbles from the
+             * Switcher after every real change, once the panels have their new
+             * hidden state. The Switcher pauses <audio>/<video> elements in a panel
+             * it hides, but this player's Audio is not in the page, so each player
+             * checks whether it now sits in a hidden panel (nested Switchers
+             * included) and pauses itself. Nothing ever resumes on reveal.
+             */
+            document.addEventListener('kh-switcher:change', () => {
+                window.khApPlayers.forEach(p => { if (p.pauseIfHidden) p.pauseIfHidden(); });
             }, { signal: globalSignal });
 
             
@@ -225,6 +261,29 @@ document.addEventListener('DOMContentLoaded', () => {
         window.khApPlayers.push(playerInstance);
         instances.set(wrapper, playerInstance);
 
+        /*
+         * A player with a transcript (1.4.0) sits in a slot of its own: the
+         * transcript under it can be long and open, and the slot -- not the whole
+         * block -- is what scrolls out of view and what keeps the player's place
+         * while a PRO sticky/floating player is detached. Players without a
+         * transcript keep the original wrapper-based behaviour exactly.
+         */
+        let slot = null;
+        if (wrapper.classList.contains('has-transcript')) {
+            slot = wrapper.querySelector(':scope > .kh-ap-slot');
+            if (!slot) {
+                slot = document.createElement('div');
+                slot.className = 'kh-ap-slot';
+                wrapper.insertBefore(slot, btn.parentNode === wrapper ? btn : wrapper.firstChild);
+            }
+            if (btn.parentNode !== slot) slot.appendChild(btn);
+        }
+        const home = slot || wrapper;
+        playerInstance.home = home;
+
+        // In a panel a Kinetic Switcher has hidden (or inside any hidden ancestor).
+        const isHidden = () => !!wrapper.closest('[hidden]');
+
         if (!config.allowVisuals) {
             
             const visualizer = btn.querySelector('.kh-ap-visualizer');
@@ -248,8 +307,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!wrapper._kh_ap_isDestroyed) updateVisuals();
         }, { signal });
 
+        // The play button's name is the action it performs now. Every playback path -
+        // this button, the seek bar, another player taking over, the track ending -
+        // arrives here through the audio element's own events, so the name cannot drift
+        // from the state. Labels come from render.php (translated); markup without them
+        // (stale cached HTML) keeps whatever name it was rendered with.
+        const playTrigger = btn.querySelector('.kh-ap-absolute-trigger');
+        const syncPlayLabel = (playing) => {
+            if (!playTrigger) return;
+            const label = playTrigger.getAttribute(playing ? 'data-label-pause' : 'data-label-play');
+            if (label) playTrigger.setAttribute('aria-label', label);
+        };
+
         const updateUIState = (playing) => {
             if (wrapper._kh_ap_isDestroyed) return;
+            syncPlayLabel(playing);
             if (playing) {
                 btn.classList.add('is-playing');
                 const playBtn = btn.querySelector('.kh-ap-play');
@@ -316,11 +388,15 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const playTrack = async () => {
-            if (audio.error || wrapper._kh_ap_isDestroyed) return;
+            // Never from a hidden Switcher panel: nothing there can be seen or
+            // controlled, and a stale lock-screen Play must not restart it.
+            if (audio.error || wrapper._kh_ap_isDestroyed || isHidden()) return;
             stopAllOtherPlayers();
             window.khApActiveAudioElement = audio; 
             try { 
                 await audio.play(); 
+                // Its panel was hidden while play() was still pending.
+                if (isHidden() && !audio.paused) audio.pause();
             } catch (err) { 
                 updateUIState(false); 
             }
@@ -376,6 +452,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updateUIState(false);
             checkStickyState();
             stopMotor();
+            setSessionState('paused');
             
         };
 
@@ -383,6 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updateUIState(true); 
             checkStickyState();
             startMotor();
+            claimSession();
         };
 
         const onAudioEnded = () => {
@@ -397,6 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (config.isCompact && circleFill) circleFill.style.strokeDashoffset = 2 * Math.PI * 48;
             
             if (timeDisplay && config.timeMode !== 'none') timeDisplay.textContent = "00:00";
+            setSessionState('paused');
 
             
             checkStickyState();
@@ -406,6 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
         audio.addEventListener('play', onAudioPlay, { signal });
         audio.addEventListener('seeked', updateVisuals, { signal });
         audio.addEventListener('ended', onAudioEnded, { signal });
+        ['loadedmetadata', 'seeked', 'ratechange'].forEach(type => audio.addEventListener(type, setSessionPosition, { signal }));
 
         const absTrigger = btn.querySelector('.kh-ap-absolute-trigger');
         const onTriggerClick = (e) => {
@@ -464,6 +544,126 @@ document.addEventListener('DOMContentLoaded', () => {
 
         
 
+        /* Seeking is the author's call: off with the seekbar, and (PRO) on touch-size screens if they say so. */
+        let seekAllowed = () => config.hasSeekbar;
+        
+
+        // Polite announcements for the speed and skip buttons (render.php prints the region when either is on).
+        const srStatus = btn.querySelector('.kh-ap-sr-status');
+        let announceTimer = 0;
+        const announce = (message) => {
+            if (!srStatus || !message) return;
+            clearTimeout(announceTimer);
+            srStatus.textContent = '';
+            // A fresh text node after a beat, so the same message twice is still read.
+            announceTimer = setTimeout(() => { if (!wrapper._kh_ap_isDestroyed) srStatus.textContent = message; }, 60);
+        };
+        const positionText = (t) => {
+            const pattern = srStatus && srStatus.getAttribute('data-label-position');
+            return pattern ? pattern.replace('%s', formatTime(t)) : formatTime(t);
+        };
+
+        const seekBy = (delta) => {
+            if (!seekAllowed() || !isFinite(audio.duration) || audio.duration <= 0) return;
+            const target = Math.min(audio.duration, Math.max(0, audio.currentTime + delta));
+            if (target === audio.currentTime) return;
+            audio.currentTime = target;
+            updateVisuals();
+            announce(positionText(target));
+        };
+
+        /* Media Session: this player's half (see releaseSession). */
+        const sessionText = (selector, data) => {
+            if (config.isCompact) return (btn.getAttribute(data) || '').trim();
+            const el = btn.querySelector(selector);
+            return el ? el.textContent.trim() : '';
+        };
+        const setSessionState = (state) => {
+            if (!mediaSession || sessionOwner !== playerInstance) return;
+            try { mediaSession.playbackState = state; } catch (e) {}
+            setSessionPosition();
+        };
+        function setSessionPosition() {
+            if (!mediaSession || sessionOwner !== playerInstance || typeof mediaSession.setPositionState !== 'function') return;
+            if (!isFinite(audio.duration) || audio.duration <= 0) return;
+            try {
+                mediaSession.setPositionState({
+                    duration: audio.duration,
+                    playbackRate: audio.playbackRate > 0 ? audio.playbackRate : 1,
+                    position: Math.min(audio.duration, Math.max(0, audio.currentTime)),
+                });
+            } catch (e) {}
+        }
+        const setHandler = (action, handler) => {
+            // A browser that does not know an action throws: skip that action only.
+            try { mediaSession.setActionHandler(action, handler); } catch (e) {}
+        };
+        const own = (fn) => (details) => {
+            if (sessionOwner !== playerInstance || wrapper._kh_ap_isDestroyed) return;
+            fn(details || {});
+        };
+        const claimSession = () => {
+            if (!mediaSession) return;
+            sessionOwner = playerInstance;
+            const cover = btn.querySelector('.kh-ap-cover-img');
+            const metadata = {
+                title: sessionText('.kh-ap-title', 'data-ms-title'),
+                artist: sessionText('.kh-ap-subtitle', 'data-ms-artist'),
+            };
+            if (cover && cover.src) metadata.artwork = [{ src: cover.src }];
+            try { mediaSession.metadata = new window.MediaMetadata(metadata); } catch (e) {}
+
+            SESSION_ACTIONS.forEach(action => setHandler(action, null));
+            setHandler('play', own(() => playTrack()));
+            setHandler('pause', own(() => audio.pause()));
+            if (seekAllowed()) {
+                setHandler('seekto', own((details) => {
+                    if (!seekAllowed() || !isFinite(audio.duration) || typeof details.seekTime !== 'number' || !isFinite(details.seekTime)) return;
+                    const t = Math.min(audio.duration, Math.max(0, details.seekTime));
+                    if (details.fastSeek && typeof audio.fastSeek === 'function') audio.fastSeek(t); else audio.currentTime = t;
+                    updateVisuals();
+                }));
+            }
+            
+            setSessionState('playing');
+        };
+
+        /* Kinetic Switcher: called after every switch (see initGlobalTrackers). */
+        playerInstance.pauseIfHidden = () => {
+            if (wrapper._kh_ap_isDestroyed || !isHidden()) return;
+            if (!audio.paused) audio.pause();
+            
+            // The OS controls would otherwise keep offering a player nobody can see.
+            releaseSession(playerInstance);
+        };
+
+        /* Playback speed (1.4.0, FREE): 1x, 1.25x, 1.5x, 2x, then 1x again. */
+        const speedBtn = btn.querySelector('.kh-ap-speed-btn');
+        if (speedBtn) {
+            const RATES = [1, 1.25, 1.5, 2];
+            const speedValue = speedBtn.querySelector('.kh-ap-speed-value');
+            const speedPattern = speedBtn.getAttribute('data-label-speed') || '%s';
+            const rateText = (rate) => `${rate}×`;
+            const syncSpeed = () => {
+                if (wrapper._kh_ap_isDestroyed) return;
+                const text = rateText(audio.playbackRate);
+                if (speedValue) speedValue.textContent = text;
+                speedBtn.setAttribute('aria-label', speedPattern.replace('%s', text));
+            };
+            speedBtn.addEventListener('click', (e) => {
+                e.preventDefault(); e.stopPropagation();
+                const at = RATES.findIndex(r => Math.abs(r - audio.playbackRate) < 0.01);
+                const next = RATES[(at + 1) % RATES.length];
+                // defaultPlaybackRate too: a reload of the source keeps the chosen speed.
+                audio.defaultPlaybackRate = next;
+                audio.playbackRate = next;
+                announce(speedPattern.replace('%s', rateText(next)));
+            }, { signal });
+            audio.addEventListener('ratechange', syncSpeed, { signal });
+        }
+
+        
+
         const volSlider = btn.querySelector('.kh-ap-vol-slider');
         const volBtn = btn.querySelector('.kh-ap-vol-btn');
         const onVolBtnClick = (e) => {
@@ -489,6 +689,17 @@ document.addEventListener('DOMContentLoaded', () => {
             volSlider.addEventListener('click', stopPropagation, { signal });
         }
 
+        // Mute is a toggle with a fixed name, so its state is aria-pressed. Silence can
+        // come from the button or from dragging the slider to 0, and both end in a
+        // volumechange, so the state follows the audio element rather than the click.
+        if (volBtn) {
+            const syncMuteState = () => {
+                if (wrapper._kh_ap_isDestroyed) return;
+                volBtn.setAttribute('aria-pressed', (audio.muted || audio.volume === 0) ? 'true' : 'false');
+            };
+            audio.addEventListener('volumechange', syncMuteState, { signal });
+        }
+
         // Architecture Fix: Keep motor running if sticky and playing
         const observer = new IntersectionObserver((entries) => {
             isIntersecting = entries[0].isIntersecting;
@@ -506,7 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { threshold: 0 });
         
         playerInstance.observer = observer;
-        setTimeout(() => { observer.observe(wrapper); }, 100);
+        setTimeout(() => { observer.observe(home); }, 100);
     };
 
     players.forEach(initPlayer);

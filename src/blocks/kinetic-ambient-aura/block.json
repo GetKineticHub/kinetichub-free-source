@@ -1,11 +1,11 @@
 {
     "apiVersion": 3,
     "name": "kinetichub/ambient-aura",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "title": "Kinetic Ambient Aura",
     "category": "kinetic-suite",
-    "description": "Static decorative ambient glow effect rendered server-side.",
-    "keywords": ["glow", "aura", "ambient", "light", "background"],
+    "description": "Decorative ambient glow or atmospheric texture (film grain, fine noise, paper) for a section or the whole page, rendered server-side.",
+    "keywords": ["glow", "aura", "ambient", "light", "background", "texture", "grain", "noise"],
     "attributes": {
         "color": { "type": "string", "default": "#3b82f6" },
         "opacity": { "type": "number", "default": 0.15 },
@@ -18,7 +18,15 @@
         "zIndex": { "type": "number", "default": -1 },
         "blendMode": { "type": "string", "default": "normal" },
         "mobileBehavior": { "type": "string", "default": "reduce" },
-        "disableBlendMobile": { "type": "boolean", "default": true }
+        "disableBlendMobile": { "type": "boolean", "default": true },
+        "effect": { "type": "string", "default": "glow" },
+        "texture": { "type": "string", "default": "grain" },
+        "textureScope": { "type": "string", "default": "section" },
+        "textureIntensity": { "type": "number", "default": 40 },
+        "textureImageId": { "type": "number", "default": 0 },
+        "textureSize": { "type": "number", "default": 256 },
+        "textureBlend": { "type": "string", "default": "auto" },
+        "showPauseControl": { "type": "boolean", "default": false }
     },
     "supports": {
         "html": false,

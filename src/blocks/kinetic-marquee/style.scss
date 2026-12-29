@@ -316,6 +316,13 @@
      * it is more specific. The horizontal-scroll fallback above is untouched. */
     .kh-mq-marquee-container .kh-mq-pause-toggle { display: none !important; }
 
+    /* Originals only. The repetitions exist to close the moving loop; with nothing
+     * moving they turned a five-logo row into a sixty-logo scroll strip. Every copy is
+     * already aria-hidden (the second group as a whole), so this hides exactly what the
+     * accessibility tree already ignores and nothing an author placed. */
+    .kh-mq-marquee-container .kh-mq-marquee-group[aria-hidden="true"],
+    .kh-mq-marquee-container .kh-mq-marquee-item[aria-hidden="true"] { display: none; }
+
     
 }
 
@@ -341,12 +348,41 @@
 .kh-mq-marquee-container.kh-mq-static .kh-mq-marquee-inner { overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
 .kh-mq-marquee-container.kh-mq-static .kh-mq-marquee-item { scroll-snap-align: start; }
 
+/* Originals only, as under reduced motion above: the aria-hidden repetitions only exist
+ * to close a moving loop. The markup is unchanged, so turning Auto Motion back on needs
+ * nothing re-rendered. */
+.kh-mq-marquee-container.kh-mq-static .kh-mq-marquee-group[aria-hidden="true"],
+.kh-mq-marquee-container.kh-mq-static .kh-mq-marquee-item[aria-hidden="true"] { display: none; }
+
 /* All three of these report on movement - a progress position, a running/paused state,
  * a centre the track is carrying items through - so with nothing moving they report on
  * nothing. The logos themselves are untouched. */
 .kh-mq-marquee-container.kh-mq-static.has-progress-rail .kh-mq-progress-rail,
 .kh-mq-marquee-container.kh-mq-static.has-interaction-indicator .kh-mq-interaction-indicator,
 .kh-mq-marquee-container.kh-mq-static.has-active-center-highlight .kh-mq-center-focus-zone { display: none !important; }
+
+/*
+ * Keyboard focus on a still row (1.4.0). view.js makes an overflowing still row a tab
+ * stop when links alone cannot reach every item, and marks the container while that
+ * row has keyboard focus. The ring belongs to the container, not the scroller: the
+ * edge-fade mask on the scroller would fade a ring drawn there. Two tones - a dark
+ * outline and a light line inside it - so it shows on light and dark pages alike;
+ * both sit inside the container, so a full-width row cannot push them off-screen.
+ */
+.kh-mq-marquee-inner.kh-mq-scroll-region:focus { outline: none; }
+.kh-mq-marquee-container.has-scroll-focus {
+    outline: 2px solid #0f172a;
+    outline-offset: -2px;
+}
+.kh-mq-marquee-container.has-scroll-focus::after {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 2px solid #fff;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 7;
+}
 
 .kh-mq-marquee-item {
     flex-shrink: 0;
@@ -432,6 +468,127 @@
     &.shadow-soft { box-shadow: 0 8px 24px rgba(0,0,0,0.06); }
     
 }
+
+/* ==========================================================================
+   Text items (1.4.0).
+
+   Real text in the same item, inner and frame wrappers an image uses, so every
+   existing effect (frames, lift, sibling blur, centre highlight, the duplicate
+   contract) applies unchanged. A text item is as tall as its text and sits
+   centred in the row the images set; an all-text track is as tall as the text.
+   Size and weight arrive as custom properties render.php prints only for a
+   track that has text, so image-only markup is untouched.
+   ========================================================================== */
+.kh-mq-marquee-item.is-text,
+.kh-mq-marquee-item.is-text .kh-mq-marquee-item-inner,
+.kh-mq-marquee-item.is-text .kh-mq-marquee-item-inner > div {
+    height: auto;
+}
+
+.kh-mq-marquee-container .kh-mq-text {
+    display: block;
+    font-size: var(--kh-mq-text-size, 32px);
+    font-weight: var(--kh-mq-text-weight, 600);
+    line-height: 1.15;
+    white-space: nowrap;
+    color: inherit;
+}
+
+/* A linked text item keeps the marquee's colour rather than the theme's link colour:
+ * it is part of a band, and its focus ring (below) is what marks it as a link. */
+.kh-mq-marquee-item.is-text a { color: inherit; }
+
+.kh-mq-marquee-container.has-text-uppercase .kh-mq-text {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* A Static Grid has nothing to scroll (see Static Logo Grid below), so its text wraps
+ * inside the block: at spaces first, inside a word only when that word alone is wider
+ * than the row. A text that fits keeps its size and stays on one line, because its item
+ * is still as wide as its text up to the block width. Rows keep nowrap: they scroll. */
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+/* Text on a card reads against the card. render.php works out the tone from a hex
+ * card colour (and leaves an explicit block text colour alone); otherwise it inherits. */
+.kh-mq-marquee-container.has-frames .kh-mq-marquee-frame .kh-mq-text {
+    color: var(--kh-mq-frame-fg, inherit);
+}
+
+/*
+ * Separators. One glyph per item, absolutely placed in the middle of the gap that
+ * follows it, so no item gets wider and the loop seam is exactly where it was. The
+ * last item of a group puts its glyph in the group's trailing padding, which is the
+ * gap to the next group, so the loop never shows a missing separator. Physical right
+ * and translate on purpose: rtlcss mirrors both for the RTL stylesheet, where the row
+ * runs the other way. Decorative: aria-hidden in the markup.
+ */
+.kh-mq-sep {
+    position: absolute;
+    top: 50%;
+    right: calc(var(--kh-mq-gap, 50px) / -2);
+    transform: translate(50%, -50%);
+    font-size: calc(var(--kh-mq-text-size, 32px) * 0.7);
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+    opacity: 0.55;
+    pointer-events: none;
+    user-select: none;
+}
+
+@media (max-width: 768px) {
+    .kh-mq-marquee-container .kh-mq-text {
+        font-size: min(var(--kh-mq-text-size, 32px), max(20px, calc(var(--kh-mq-text-size, 32px) * 0.65)));
+    }
+    .kh-mq-sep {
+        /* 0.7 x the mobile text size above, multiplied through (a calc around min() does not survive the CSS minifier). */
+        font-size: min(calc(var(--kh-mq-text-size, 32px) * 0.7), max(14px, calc(var(--kh-mq-text-size, 32px) * 0.455)));
+    }
+}
+
+/* ==========================================================================
+   Static Logo Grid (1.4.0): Auto Motion off + Logo Grid. The originals wrap into
+   centred rows instead of a scrolling strip. Nothing to scroll, so no snap and no
+   overflow; no edge fade, because a mask would fade whole columns of a grid; and
+   no separators, which would dangle at the end of every row.
+   ========================================================================== */
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-marquee-inner {
+    overflow: visible;
+    scroll-snap-type: none;
+    padding-bottom: 24px;
+    -webkit-mask-image: none;
+    mask-image: none;
+}
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-marquee-track { width: 100%; }
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-marquee-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: calc(var(--kh-mq-gap, 50px) * 0.6);
+    width: 100%;
+    padding-right: 0;
+    box-sizing: border-box;
+}
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-marquee-item {
+    scroll-snap-align: none;
+    max-width: 100%;
+}
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-sep { display: none; }
+
+/*
+ * Text in a Static Grid (1.4.0). A grid has nothing to scroll, so a text wider than the
+ * block - a large Text Size on a phone, a long phrase, one long word - ran off the page:
+ * the item is capped at the block width, but its inner box kept the one-line text width
+ * as its minimum. The inner box may shrink here, and the text wraps (rule in the Text
+ * items section above, ahead of the card colour rule it must not out-rank).
+ */
+.kh-mq-marquee-container.kh-mq-static-grid .kh-mq-marquee-item.is-text .kh-mq-marquee-item-inner { min-width: 0; }
+
+
 
 
 

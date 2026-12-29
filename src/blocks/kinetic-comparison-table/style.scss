@@ -1,0 +1,631 @@
+@use "sass:list";
+@use "sass:math";
+/*
+ * Kinetic Comparison Table: structure, mechanics and the no-JavaScript contract (M10a-d), and the visual
+ * design of the four presentations and the eight looks (M10e). A look only sets design tokens and
+ * look-specific details; the presentations consume the tokens, so every look covers Table, Pricing
+ * Cards, Upgrade Ladder and Product Duel. Text follows the theme (currentColor) unless a look brings
+ * its own backdrop (Cinematic Glass) or the author picks an opaque Surface (readable text derived below).
+ * Never display: block on table elements (table semantics). Container queries drive the mobile modes.
+ */
+/*
+ * The accent default sits on the root, where render.php's inline Accent override can replace it (DEF-M10b-1).
+ * Registered as a colour so a stored theme-palette colour the current theme no longer defines falls back
+ * to the default instead of leaving the badge and the buttons transparent under white text.
+ */
+@property --kh-ct-accent { syntax: '<color>'; inherits: true; initial-value: #3858e9; }
+.kh-ct { container: kh-ct / inline-size; --kh-ct-accent: var(--wp--preset--color--primary, #3858e9); --kh-ct-on-accent: #fff; }
+/*
+ * Readable text on a colour (F-M10b-1, F-M10c-1): white or near-black, whichever is readable on it. OKLCH
+ * lightness 0.5636 is where white and black text have the same contrast; every colour gets the better of
+ * the two (at least 4.5:1 for black / white). Browsers without relative colour syntax keep white on the
+ * accent and the theme text on a surface (the M10d behaviour).
+ */
+@supports (color: oklch(from red l c h)) {
+	.kh-ct { --kh-ct-on-accent: oklch(from var(--kh-ct-accent) clamp(0, (0.5636 - l) * 1000, 1) 0 0); }
+	.kh-ct.kh-ct--o-solid .kh-ct__inner { color: oklch(from var(--kh-ct-o-surface) calc(0.18 + clamp(0, (0.5636 - l) * 1000, 1) * 0.81) 0 0); }
+	/* the accent equals the surface: accent marks (buttons, rings, the chosen billing period) use the surface's
+	   text colour, with the surface colour as their text, so they stay visible and readable */
+	.kh-ct.kh-ct--o-same .kh-ct__inner { --kh-ct-accent: oklch(from var(--kh-ct-o-surface) calc(0.18 + clamp(0, (0.5636 - l) * 1000, 1) * 0.81) 0 0); --kh-ct-on-accent: var(--kh-ct-o-surface); --kh-ct-mark: currentColor; }
+}
+.kh-ct__inner {
+	--kh-ct-narrow: 0;
+	/* lines and quiet fills lean on the text colour, so they hold on light, dark and transparent backgrounds */
+	--kh-ct-line: color-mix(in srgb, currentColor 16%, transparent);
+	--kh-ct-line-2: color-mix(in srgb, currentColor 34%, transparent);
+	--kh-ct-soft: color-mix(in srgb, currentColor 4%, transparent);
+	--kh-ct-tint: color-mix(in srgb, var(--kh-ct-accent) 10%, transparent);
+	--kh-ct-pad: .75rem;
+	/* status colours lean toward the text colour, so they hold contrast on light AND dark themes without JS */
+	--kh-ct-ok: color-mix(in oklab, #15803d 60%, currentColor);
+	--kh-ct-bad: color-mix(in oklab, #b91c1c 60%, currentColor);
+	--kh-ct-mid: color-mix(in oklab, #b45309 60%, currentColor);
+	--kh-ct-mark: color-mix(in oklab, var(--kh-ct-accent) 60%, currentColor);
+	/* the Clean tokens; every other look changes some of them */
+	--kh-ct-r: 16px;
+	--kh-ct-btn-r: 10px;
+	--kh-ct-card-px: 1.4rem;
+	--kh-ct-card-bg: color-mix(in srgb, currentColor 3%, transparent);
+	--kh-ct-card-bd: var(--kh-ct-line);
+	--kh-ct-card-sh: none;
+	--kh-ct-card-hbd: var(--kh-ct-line-2);
+	--kh-ct-card-hsh: 0 20px 44px -28px rgb(0 0 0 / .55);
+	--kh-ct-rec-bd: var(--kh-ct-accent);
+	--kh-ct-rec-sh: 0 24px 52px -30px color-mix(in srgb, var(--kh-ct-accent) 80%, transparent);
+	--kh-ct-rec-col: color-mix(in srgb, var(--kh-ct-accent) 8%, transparent);
+	--kh-ct-rec-cap: 12px;
+	--kh-ct-cta2-bg: transparent;
+	--kh-ct-cta2-fg: inherit;
+	--kh-ct-cta2-bd: var(--kh-ct-line-2);
+	--kh-ct-display: inherit;
+	font-size: .95rem;
+}
+.kh-ct--d-compact .kh-ct__inner { --kh-ct-pad: .4rem; font-size: .88rem; }
+.kh-ct__sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* controls (revealed by the view script) */
+.kh-ct__controls { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-block-end: 1.25rem; }
+.kh-ct__controls[hidden] { display: none; }
+.kh-ct--p-cards .kh-ct__controls, .kh-ct--p-ladder .kh-ct__controls { justify-content: center; }
+.kh-ct__controls fieldset { display: flex; flex-wrap: wrap; gap: .25rem; border: 0; margin: 0; padding: 0; align-items: center; }
+.kh-ct__legend { float: inline-start; margin-inline-end: .5rem; font-weight: 600; padding: 0; }
+.kh-ct__seg { display: inline-flex; gap: .35rem; align-items: center; min-height: 34px; padding: .2rem .95rem; border: 1px solid var(--kh-ct-line); border-radius: 999px; cursor: pointer; font-weight: 500; transition: background-color .2s, border-color .2s, color .2s; }
+.kh-ct__seg input { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0; }
+.kh-ct__seg:has(input:checked) { border-color: var(--kh-ct-accent); background: var(--kh-ct-accent); color: var(--kh-ct-on-accent); }
+.kh-ct__seg:has(input:focus-visible) { outline: 2px solid var(--kh-ct-accent); outline-offset: 2px; }
+.kh-ct__diff, .kh-ct__expand { min-height: 34px; padding: .2rem .95rem; border: 1px solid var(--kh-ct-line-2); border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+.kh-ct__diff[aria-pressed="true"] { border-color: var(--kh-ct-accent); background: var(--kh-ct-tint); }
+.kh-ct__diff:focus-visible, .kh-ct__expand:focus-visible { outline: 2px solid var(--kh-ct-accent); outline-offset: 2px; }
+.kh-ct__controls .kh-ct__focus, .kh-ct__controls .kh-ct__pair { display: none; }
+/* PRO selection controls (M10d): they need the view script, so they show only where scripting runs (see "scripted" below) */
+.kh-ct__picker, .kh-ct__expand { display: none; }
+.kh-ct__pair { flex-wrap: wrap; gap: .5rem; align-items: center; }
+.kh-ct__pair label { display: inline-flex; gap: .4rem; align-items: center; }
+.kh-ct__pair select { min-height: 34px; padding-inline: .5rem; border: 1px solid var(--kh-ct-line-2); border-radius: 8px; background-color: transparent; color: inherit; font: inherit; }
+.kh-ct__pair option { color: CanvasText; background: Canvas; }
+.kh-ct__picker summary { cursor: pointer; min-height: 24px; font-weight: 500; }
+.kh-ct__picker fieldset { padding-block: .5rem; }
+.kh-ct__picker label { display: inline-flex; gap: .35rem; align-items: center; min-height: 24px; margin-inline-end: .75rem; }
+
+/* table */
+.kh-ct__scroll { overflow-x: auto; position: relative; }
+/* position: relative (DEF-M10a-1): the visually hidden .kh-ct__sr spans are absolutely positioned; without a
+   containing block inside the scroll region they escape its clipping and widen the whole page on narrow screens */
+.kh-ct__scroll:focus-visible { outline: 2px solid var(--kh-ct-accent); outline-offset: 2px; }
+.kh-ct__table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+.kh-ct__table th, .kh-ct__table td { padding: var(--kh-ct-pad) calc(var(--kh-ct-pad) * 1.25); border-block-end: 1px solid var(--kh-ct-line); text-align: center; vertical-align: top; }
+.kh-ct__table tbody th[scope="row"] { text-align: start; font-weight: 500; min-width: 9rem; }
+.kh-ct__table th[scope="row"] { position: relative; } /* anchors the Feature Focus bar (sticky overrides it) */
+/* the three header rows read as one unit: no lines between them, one stronger line under the buttons */
+.kh-ct__table thead > tr > * { border-block-end: 0; }
+.kh-ct__table thead > tr:last-child > * { border-block-end: 1px solid var(--kh-ct-line-2); }
+.kh-ct__h-id th { vertical-align: bottom; padding-block-start: 1.15rem; }
+.kh-ct__h-price > * { padding-block: .6rem .35rem; }
+.kh-ct__h-cta > * { padding-block: .35rem 1.15rem; }
+/* sticky labels need an opaque surface; view.js measures the real one (a theme's base preset is not
+   necessarily the page background), so without JS the label column simply scrolls with the table.
+   The cell's own tint (Feature Focus) is layered over the surface, so the column stays opaque. */
+.kh-ct.has-surface .kh-ct__table th[scope="row"],
+.kh-ct.has-surface .kh-ct__h-id > td:first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: linear-gradient(var(--kh-ct-ctint, transparent) 0 0) var(--kh-ct-surface); }
+.kh-ct__glabel { display: inline-block; }
+.kh-ct.has-surface .kh-ct__g :is(.kh-ct__glabel, .kh-ct__gbtn) { position: sticky; inset-inline-start: var(--kh-ct-pad); }
+.kh-ct__name { display: block; font-family: var(--kh-ct-display); font-weight: 700; font-size: 1.1em; line-height: 1.25; }
+.kh-ct__badge { display: inline-block; margin-block: .35rem .15rem; padding: .2em .7em; border-radius: 999px; background: var(--kh-ct-accent); color: var(--kh-ct-on-accent); font-size: .72em; font-weight: 700; line-height: 1.3; letter-spacing: .01em; }
+.kh-ct__desc { display: block; margin-block-start: .2rem; font-size: .86em; line-height: 1.45; opacity: .88; font-weight: 400; }
+.kh-ct__g th { text-align: start; font-weight: 700; padding-block: 1.35rem .5rem; font-size: .8em; letter-spacing: .07em; text-transform: uppercase; border-block-end-color: var(--kh-ct-line-2); }
+.kh-ct__gbtn { display: inline-flex; align-items: center; font: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; min-height: 24px; }
+.kh-ct__gbtn::after { content: "\2212" / ""; margin-inline-start: .3em; }
+.kh-ct__gbtn[aria-expanded="false"]::after { content: "+" / ""; }
+.kh-ct__gbtn:focus-visible { outline: 2px solid var(--kh-ct-accent); outline-offset: 2px; }
+.is-collapsed tr[data-row] { display: none; }
+.kh-ct__unknown { opacity: .72; font-style: italic; font-size: .9em; }
+.kh-ct__lead { display: block; min-block-size: 1.3em; line-height: 1.3; font-size: .72em; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--kh-ct-mark); }
+/* every ranked cell keeps its mark line, so a recomputed mark (the visitor's selection) never moves the row */
+.kh-ct__lead[hidden] { display: block; visibility: hidden; }
+
+/* the recommended column (table, duel, closing row): a quiet band with a rounded cap */
+.kh-ct__table :is(td, th).is-rec { background-color: var(--kh-ct-rec-col); }
+.kh-ct__h-id th.is-rec { border-start-start-radius: var(--kh-ct-rec-cap); border-start-end-radius: var(--kh-ct-rec-cap); }
+.kh-ct__table:not(:has(tfoot)) > tbody:last-of-type > tr:last-child > td.is-rec, .kh-ct__table > tfoot td.is-rec { border-end-start-radius: var(--kh-ct-rec-cap); border-end-end-radius: var(--kh-ct-rec-cap); }
+
+/* status icons (CSS shapes; text alternatives are in the markup) */
+.kh-ct__ic, .kh-ct__fic { display: inline-block; flex: none; width: 1.1em; height: 1.1em; vertical-align: -.15em; background: currentColor; }
+.kh-ct__ic--yes, .kh-ct__fic--yes { color: var(--kh-ct-ok); clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 37% 70%); }
+.kh-ct__ic--no, .kh-ct__fic--no { color: var(--kh-ct-bad); clip-path: polygon(20% 8%, 8% 20%, 38% 50%, 8% 80%, 20% 92%, 50% 62%, 80% 92%, 92% 80%, 62% 50%, 92% 20%, 80% 8%, 50% 38%); }
+.kh-ct__ic--partial, .kh-ct__fic--partial { color: var(--kh-ct-mid); clip-path: inset(42% 0); }
+.kh-ct__fic--na, .kh-ct__fic--val { color: var(--kh-ct-line-2); clip-path: inset(45% 15%); }
+.kh-ct__fic--val { clip-path: circle(16%); }
+
+/* variants (V4): stacked in one grid cell, ONE root attribute picks the visible one */
+.kh-ct__stack1 { display: inline-grid; justify-items: center; }
+.kh-ct__stack1 > * { grid-area: 1 / 1; }
+.kh-ct[data-vi="0"] [data-vi]:not([data-vi="0"]),
+.kh-ct[data-vi="1"] [data-vi]:not([data-vi="1"]),
+.kh-ct[data-vi="2"] [data-vi]:not([data-vi="2"]),
+.kh-ct[data-vi="3"] [data-vi]:not([data-vi="3"]),
+.kh-ct[data-vi="4"] [data-vi]:not([data-vi="4"]) { visibility: hidden; }
+.kh-ct__amount { font-family: var(--kh-ct-display); font-size: 1.6em; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.kh-ct__suffix { font-size: .85em; opacity: var(--kh-ct-dim, .88); }
+.kh-ct__pnote, .kh-ct__save { display: block; font-size: .8em; }
+.kh-ct__pnote { opacity: .88; }
+.kh-ct__save { color: var(--kh-ct-ok); font-weight: 600; }
+/* buttons: the accent with readable text; an inner ring keeps the shape when the accent equals the surface */
+.kh-ct__cta { display: inline-flex; align-items: center; justify-content: center; gap: .4em; min-height: 2.5em; padding: .5em 1.15em; border: 1px solid var(--kh-ct-accent); border-radius: var(--kh-ct-btn-r); background: var(--kh-ct-accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kh-ct-on-accent) 16%, transparent); color: var(--kh-ct-on-accent); text-decoration: none; font-weight: 650; line-height: 1.2; transition: background-color .2s, border-color .2s, box-shadow .2s, color .2s; }
+.kh-ct__cta:focus-visible { outline: 2px solid var(--kh-ct-accent); outline-offset: 3px; }
+/* with a recommended column, the other buttons step back (outlined) */
+.kh-ct__inner:has(.is-rec) :is(.kh-ct__card, .kh-ct__tier, .kh-ct__table td):not(.is-rec) .kh-ct__cta { border-color: var(--kh-ct-cta2-bd); background: var(--kh-ct-cta2-bg); box-shadow: var(--kh-ct-cta2-sh, none); color: var(--kh-ct-cta2-fg); }
+@media (hover: hover) {
+	.kh-ct__cta:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--kh-ct-on-accent) 16%, transparent), 0 8px 20px -10px color-mix(in srgb, var(--kh-ct-accent) 90%, transparent); }
+	.kh-ct__inner:has(.is-rec) :is(.kh-ct__card, .kh-ct__tier, .kh-ct__table td):not(.is-rec) .kh-ct__cta:hover { border-color: currentColor; box-shadow: none; }
+}
+/* one line where the table is narrow (it scrolls or shows one / two columns: O-M10c-1); above the density
+   threshold a long label may wrap, so the table still fits its 160 px columns (C6) */
+.kh-ct__table .kh-ct__cta { white-space: var(--kh-ct-cta-ws, normal); font-size: .92em; }
+/* Price transitions: the entering price animates; the leaving one is hidden at once, so every frame shows ONE variant */
+.kh-ct__price { transition: opacity .22s ease, translate .22s ease, filter .22s ease, visibility 0s; }
+.kh-ct--t-none .kh-ct__price { transition: none; }
+.kh-ct--t-fade [data-vi].kh-ct__price, .kh-ct--t-slide [data-vi].kh-ct__price, .kh-ct--t-blur [data-vi].kh-ct__price { opacity: 1; }
+.kh-ct[data-vi="0"] .kh-ct__price:not([data-vi="0"]),.kh-ct[data-vi="1"] .kh-ct__price:not([data-vi="1"]),.kh-ct[data-vi="2"] .kh-ct__price:not([data-vi="2"]),.kh-ct[data-vi="3"] .kh-ct__price:not([data-vi="3"]),.kh-ct[data-vi="4"] .kh-ct__price:not([data-vi="4"]) { opacity: 0; }
+.kh-ct--t-slide .kh-ct__price { translate: 0 0; }
+.kh-ct--t-slide[data-vi="0"] .kh-ct__price:not([data-vi="0"]),.kh-ct--t-slide[data-vi="1"] .kh-ct__price:not([data-vi="1"]),.kh-ct--t-slide[data-vi="2"] .kh-ct__price:not([data-vi="2"]),.kh-ct--t-slide[data-vi="3"] .kh-ct__price:not([data-vi="3"]),.kh-ct--t-slide[data-vi="4"] .kh-ct__price:not([data-vi="4"]) { translate: 0 .4em; }
+.kh-ct--t-blur[data-vi="0"] .kh-ct__price:not([data-vi="0"]),.kh-ct--t-blur[data-vi="1"] .kh-ct__price:not([data-vi="1"]),.kh-ct--t-blur[data-vi="2"] .kh-ct__price:not([data-vi="2"]),.kh-ct--t-blur[data-vi="3"] .kh-ct__price:not([data-vi="3"]),.kh-ct--t-blur[data-vi="4"] .kh-ct__price:not([data-vi="4"]) { filter: blur(4px); }
+
+/* selection engine: ONE root attribute */
+.kh-ct[data-hide~="0"] [data-c="0"],
+.kh-ct[data-hide~="1"] [data-c="1"],
+.kh-ct[data-hide~="2"] [data-c="2"],
+.kh-ct[data-hide~="3"] [data-c="3"],
+.kh-ct[data-hide~="4"] [data-c="4"],
+.kh-ct[data-hide~="5"] [data-c="5"],
+.kh-ct[data-hide~="6"] [data-c="6"],
+.kh-ct[data-hide~="7"] [data-c="7"] { display: none; }
+
+/* Feature Focus (FREE, CSS) + Column Spotlight (PRO, one attribute) */
+.kh-ct--h-row tr[data-row]:hover > *, .kh-ct--h-row tr[data-row]:focus-within > *,
+.kh-ct--h-row-column tr[data-row]:hover > *, .kh-ct--h-row-column tr[data-row]:focus-within > * { background-color: var(--kh-ct-tint); --kh-ct-ctint: var(--kh-ct-tint); }
+/* the label bar: logical inset, so it sits at the start edge in RTL too; tint and bar only, text never dims */
+:is(.kh-ct--h-row, .kh-ct--h-row-column) tr[data-row]:is(:hover, :focus-within) > th[scope="row"]::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 3px; background: var(--kh-ct-accent); }
+$spot: ();
+@for $i from 0 through 7 {
+	$spot: list.append($spot, '.kh-ct[data-spot="#{$i}"] :is(td, th)[data-c="#{$i}"]', comma);
+}
+#{$spot} { background-color: var(--kh-ct-tint); background-image: linear-gradient(90deg, var(--kh-ct-accent) 2px, transparent 2px calc(100% - 2px), var(--kh-ct-accent) calc(100% - 2px)); }
+
+/* Difference Reveal: a leaving row fades, then collapses (its type and padding shrink), then view.js sets hidden;
+   a returning row flashes once. view.js skips both with reduced motion. */
+tr.is-leaving > *, li.is-leaving { animation: kh-ct-out .08s ease forwards, kh-ct-collapse .15s ease .07s forwards; }
+:is(tr, li).is-leaving .kh-ct__note-btn { animation: kh-ct-shrink .15s ease .07s forwards; }
+@keyframes kh-ct-out { to { opacity: 0; } }
+@keyframes kh-ct-collapse { to { font-size: 0; padding-block: 0; border-block-end-width: 0; } }
+@keyframes kh-ct-shrink { to { inline-size: 0; block-size: 0; border-width: 0; margin: 0; } }
+tr.is-back > *, li.is-back { animation: kh-ct-flash .7s ease; }
+@keyframes kh-ct-flash { from { background-color: color-mix(in srgb, var(--kh-ct-accent) 22%, transparent); } }
+
+/* notes (V6): native popover; without it (and without JS) the note shows inline */
+.kh-ct__note-btn { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin-inline-start: .3rem; border: 1px solid var(--kh-ct-line-2); border-radius: 50%; background: none; color: inherit; font: italic 600 .75rem/1 Georgia, serif; cursor: pointer; vertical-align: middle; }
+.kh-ct__note[popover] { max-width: min(18rem, calc(100vw - 16px)); padding: .6rem .8rem; border: 1px solid var(--kh-ct-line); border-radius: 8px; background: Canvas; color: CanvasText; font-size: .85rem; font-weight: 400; font-style: normal; text-align: start; text-transform: none; letter-spacing: normal; box-shadow: 0 10px 30px rgb(0 0 0 / .18); }
+.kh-ct.has-surface .kh-ct__note[popover] { background: var(--kh-ct-surface); color: inherit; } /* the measured page surface (JS) */
+@supports not selector(:popover-open) {
+	.kh-ct__note-btn { display: none; }
+	/* an old browser still matches the unknown [popover] attribute: drop the floating-box look */
+	.kh-ct__note, .kh-ct__note[popover] { display: block; max-width: none; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font-size: .82em; font-weight: 400; opacity: .88; }
+	.kh-ct.no-popover .kh-ct__note-btn { display: inline-flex; }
+	.kh-ct.no-popover .kh-ct__note[hidden] { display: none; }
+}
+
+/*
+ * Pricing Cards (and the Stack copy) and the Upgrade Ladder tiers share one card anatomy: name, badge
+ * (straddling the top edge), description, price, a full-width button, then the feature lines (a status
+ * mark + the label, or the label + its value). Cards are parallel choices; the ladder reads as steps.
+ */
+.kh-ct__cards { list-style: none; margin: 0; padding: .9rem 0 0; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); }
+.kh-ct__cards.is-cards { display: grid; }
+.kh-ct__cards.is-stack { display: none; }
+.kh-ct__card, .kh-ct__tier { position: relative; display: flex; flex-direction: column; min-inline-size: 0; padding: 1.5rem var(--kh-ct-card-px) var(--kh-ct-card-px); border: 1px solid var(--kh-ct-card-bd); border-radius: var(--kh-ct-r); background-color: var(--kh-ct-card-bg); box-shadow: var(--kh-ct-card-sh); transition: border-color .2s ease, box-shadow .25s ease, background-color .2s ease; }
+.kh-ct__card.is-rec, .kh-ct__tier.is-rec { border-color: var(--kh-ct-rec-bd); box-shadow: 0 0 0 1px var(--kh-ct-rec-bd), var(--kh-ct-rec-sh); }
+.kh-ct__card p, .kh-ct__tier p { margin: 0; }
+:is(.kh-ct__card, .kh-ct__tier) > .kh-ct__name { font-size: 1.2em; }
+:is(.kh-ct__card, .kh-ct__tier) > .kh-ct__badge { position: absolute; inset-block-start: 0; inset-inline-start: var(--kh-ct-card-px); translate: 0 -50%; margin: 0; }
+:is(.kh-ct__card, .kh-ct__tier) > .kh-ct__desc { margin-block-start: .35rem; }
+.kh-ct__pricebox { margin-block-start: 1.1rem !important; }
+:is(.kh-ct__card, .kh-ct__tier) .kh-ct__stack1 { justify-items: start; }
+:is(.kh-ct__card, .kh-ct__tier) .kh-ct__amount { font-size: 2.35em; line-height: 1.05; letter-spacing: -.02em; }
+.kh-ct__ctabox { margin-block-start: 1.1rem !important; }
+.kh-ct__ctabox .kh-ct__stack1 { display: grid; justify-items: stretch; }
+:is(.kh-ct__card, .kh-ct__tier) .kh-ct__cta { display: flex; inline-size: 100%; box-sizing: border-box; }
+.kh-ct__flist { display: grid; gap: .6rem; margin: 1.35rem 0 0; padding: 1.15rem 0 0; border-block-start: 1px solid var(--kh-ct-line); list-style: none; font-size: .92em; }
+.kh-ct__flist > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .6rem; line-height: 1.4; }
+/* CT25: an author display beats the UA [hidden] rule, so a line Show Differences Only hides must say so here */
+.kh-ct__flist > li[hidden] { display: none; }
+.kh-ct__flist .kh-ct__fic { align-self: center; width: 1em; height: 1em; }
+.kh-ct__flist .kh-ct__label { flex: 1 1 8em; min-inline-size: 0; }
+.kh-ct__fval { margin-inline-start: auto; font-weight: 600; text-align: end; font-variant-numeric: tabular-nums; }
+.kh-ct__flist > li[data-v="no"], .kh-ct__flist > li[data-v="na"] { opacity: var(--kh-ct-dim, .74); }
+.kh-ct__flist > li[data-v="unknown"] .kh-ct__fval { font-style: italic; font-weight: 400; opacity: .82; }
+/* card and tier feedback: border, shadow, surface; never a move, never a clickable card (the button stays the link) */
+@media (hover: hover) {
+	:is(.kh-ct__card, .kh-ct__tier):not(.is-rec):hover { border-color: var(--kh-ct-card-hbd); box-shadow: var(--kh-ct-card-hsh); }
+	:is(.kh-ct__card, .kh-ct__tier).is-rec:hover { box-shadow: 0 0 0 1px var(--kh-ct-rec-bd), var(--kh-ct-card-hsh), var(--kh-ct-rec-sh); }
+}
+:is(.kh-ct__card, .kh-ct__tier):not(.is-rec):focus-within { border-color: var(--kh-ct-card-hbd); box-shadow: var(--kh-ct-card-hsh); }
+
+/*
+ * Side-by-side cards share their rows (subgrid): names, prices, buttons and feature lists line up across
+ * cards even when one card has a description, a badge or a longer price note. Without subgrid: a column.
+ */
+@supports (grid-template-rows: subgrid) {
+	.kh-ct__cards.is-cards { row-gap: 0; margin-block-end: -1.25rem; }
+	.kh-ct__cards.is-cards > .kh-ct__card { display: grid; grid-row: span 7; grid-template-rows: subgrid; row-gap: 0; align-content: start; margin-block-end: 1.25rem; }
+	.kh-ct__cards.is-cards > .kh-ct__card > * { grid-column: 1; }
+	.is-cards > .kh-ct__card > .kh-ct__media { grid-row: 2; }
+	.is-cards > .kh-ct__card > .kh-ct__name { grid-row: 3; }
+	.is-cards > .kh-ct__card > .kh-ct__desc { grid-row: 4; }
+	.is-cards > .kh-ct__card > .kh-ct__pricebox { grid-row: 5; }
+	.is-cards > .kh-ct__card > .kh-ct__ctabox { grid-row: 6; }
+	.is-cards > .kh-ct__card > .kh-ct__flist { grid-row: 7; }
+}
+
+/* column media (Media Library attachments only; width/height come from the attachment) */
+.kh-ct__media { display: block; margin-block-end: .6rem; }
+.kh-ct__img { display: block; margin-inline: auto; max-inline-size: 100%; max-block-size: 7.5rem; inline-size: auto; block-size: auto; object-fit: contain; }
+.kh-ct__card .kh-ct__img, .kh-ct__tier .kh-ct__img { margin-inline: 0; }
+
+/* Upgrade Ladder: numbered steps; in one row they rise like a staircase, with an arrow to the next step */
+.kh-ct__ladder { list-style: none; margin: 0; padding: .9rem 0 0; display: grid; gap: 1.25rem; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); counter-reset: kh-tier; }
+.kh-ct__tier { counter-increment: kh-tier; }
+.kh-ct__tier::before { content: counter(kh-tier, decimal-leading-zero); content: counter(kh-tier, decimal-leading-zero) / ""; position: absolute; inset-block-start: 1.45rem; inset-inline-end: var(--kh-ct-card-px); font: 700 .78em/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .08em; opacity: .6; }
+.kh-ct__tier > .kh-ct__name { padding-inline-end: 2.5em; }
+.kh-ct__step { display: flex; align-items: center; gap: .45em; margin-block-start: 1.35rem !important; padding-block-start: 1.15rem; border-block-start: 1px solid var(--kh-ct-line); font-size: .86em; font-weight: 700; }
+.kh-ct__step[data-heading]::before { content: ""; inline-size: .9em; block-size: .9em; flex: none; background: var(--kh-ct-mark); clip-path: polygon(50% 0, 100% 50%, 70% 50%, 70% 100%, 30% 100%, 30% 50%, 0 50%); }
+.kh-ct__step + .kh-ct__flist { margin-block-start: .75rem; padding-block-start: 0; border: 0; }
+.kh-ct__caveat { margin-block-start: .45rem !important; font-size: .82em; font-style: italic; opacity: .88; }
+.kh-ct__chg { display: grid; gap: .5rem; margin: .75rem 0 0; padding: 0; list-style: none; font-size: .92em; line-height: 1.4; }
+.kh-ct__chg + .kh-ct__chg { margin-block-start: .5rem; }
+.kh-ct__chgtag { display: inline-block; min-width: 4.6em; margin-inline-end: .45em; padding: .1em .5em; border: 1px solid currentColor; border-radius: 999px; font-size: .68em; font-weight: 700; text-align: center; text-transform: uppercase; letter-spacing: .04em; vertical-align: .12em; }
+.kh-ct__chg--removed .kh-ct__chgtag, .kh-ct__chg--less .kh-ct__chgtag { color: var(--kh-ct-bad); }
+.kh-ct__chg--added .kh-ct__chgtag, .kh-ct__chg--more .kh-ct__chgtag { color: var(--kh-ct-ok); }
+/*
+ * One row (every tier fits side by side): --kh-ct-row turns on the staircase and the arrows. The step height
+ * comes from the tier count (data-n) and the tier's place (data-c), so each query only sets two values.
+ */
+.kh-ct__tier { margin-block-start: calc(var(--kh-ct-row, 0) * (var(--kh-ct-tn, 1) - 1 - var(--kh-ct-ti, 0)) * var(--kh-ct-ts, 0rem)); }
+.kh-ct__tier:not(:last-child)::after { content: ""; position: absolute; z-index: 1; inset-block-start: 2.1rem; inset-inline-end: -1.05rem; inline-size: .85rem; block-size: .85rem; background: var(--kh-ct-mark); clip-path: polygon(0 0, 100% 50%, 0 100%, 28% 50%); opacity: var(--kh-ct-row, 0); pointer-events: none; }
+.kh-ct__tier:dir(rtl)::after, .kh-ct--look-editorial-minimal .kh-ct__cta:dir(rtl)::after { scale: -1 1; }
+@for $i from 1 through 7 {
+	.kh-ct__tier[data-c="#{$i}"] { --kh-ct-ti: #{$i}; }
+}
+@for $n from 2 through 8 {
+	.kh-ct__inner[data-n="#{$n}"] { --kh-ct-tn: #{$n}; --kh-ct-ts: #{math.min(1.5, math.div(6, $n - 1))}rem; }
+	@container kh-ct (min-width: #{$n * 240 + ($n - 1) * 20}px) {
+		.kh-ct__inner[data-n="#{$n}"] { --kh-ct-row: 1; }
+		.kh-ct__inner[data-n="#{$n}"] .kh-ct__ladder { grid-template-columns: repeat(#{$n}, minmax(0, 1fr)); }
+	}
+}
+
+/*
+ * responsive: one container query per density step (conditions cannot use custom properties).
+ * data-w = the column count shifted by the content weight (render.php), 1-9; narrow below 160 px x step + 120 px.
+ * Focus One and Compare Two switch the real table to one / two columns only with their script (.is-js, or
+ * the pre-layout below); without it Focus One shows the Stack copy and Compare Two simply scrolls.
+ */
+@for $w from 1 through 9 {
+	@container kh-ct (max-width: #{160 * $w + 120}px) {
+		.kh-ct__inner[data-w="#{$w}"] { --kh-ct-narrow: 1; --kh-ct-cta-ws: nowrap; }
+		.kh-ct--m-stack .kh-ct__inner[data-w="#{$w}"] .kh-ct__scroll,
+		.kh-ct--m-focus:not(.is-js) .kh-ct__inner[data-w="#{$w}"] .kh-ct__scroll { display: none; }
+		.kh-ct--m-stack .kh-ct__inner[data-w="#{$w}"] .kh-ct__cards.is-stack,
+		.kh-ct--m-focus:not(.is-js) .kh-ct__inner[data-w="#{$w}"] .kh-ct__cards.is-stack { display: grid; }
+		.kh-ct--m-focus.is-js .kh-ct__inner[data-w="#{$w}"] .kh-ct__focus { display: flex; }
+	}
+}
+
+/*
+ * The scripted layout before the deferred view script runs (C14, no layout shift): where scripting is
+ * on, the controls that will show and the Focus One one-column table are laid out from the first
+ * paint. The pre-script Focus rules end when the script adds .is-js (in the task that writes data-hide). Without
+ * scripting, or in a browser that does not know the feature, the no-JS rules above apply unchanged.
+ */
+@media (scripting: enabled) {
+	.kh-ct__controls[data-always] { display: flex; }
+	@for $w from 1 through 9 {
+		@container kh-ct (max-width: #{160 * $w + 120}px) {
+			.kh-ct.kh-ct--m-focus:not(.is-js) .kh-ct__inner[data-w="#{$w}"][data-fo] .kh-ct__scroll { display: block; }
+			.kh-ct.kh-ct--m-focus:not(.is-js) .kh-ct__inner[data-w="#{$w}"][data-fo] .kh-ct__cards.is-stack { display: none; }
+			.kh-ct--m-focus:not(.is-js) .kh-ct__inner[data-w="#{$w}"][data-fo] :is(.kh-ct__controls, .kh-ct__focus) { display: flex; }
+			.kh-ct--m-focus:not(.is-js) .kh-ct__inner[data-w="#{$w}"][data-fo] .kh-ct__scroll [data-c]:not([data-f]) { display: none; }
+		}
+	}
+}
+
+/*
+ * PRO selection engine (M10d). "scripted" rules apply where scripting runs (laid out from the first paint, before
+ * the deferred script, so nothing moves when it starts) and, for browsers without the scripting media feature,
+ * once the script has added .is-js. Without scripting: no pair, picker or all-groups button, every column, plain
+ * group headings (REVIEW §4.8).
+ */
+@mixin scripted {
+	@media (scripting: enabled) { @content( '.kh-ct' ); }
+	@content( '.kh-ct.is-js' );
+}
+.kh-ct--p-duel .kh-ct__h-id th { position: relative; }
+@include scripted using ( $r ) {
+	#{$r}.kh-ct--p-duel .kh-ct__pair { display: flex; }
+	#{$r} .kh-ct__picker { display: block; }
+	#{$r} .kh-ct__expand { display: inline-flex; align-items: center; }
+	/* the group heading the script turns into a button already has the button's box */
+	#{$r} .kh-ct__glabel[data-gc] { display: inline-flex; align-items: center; min-height: 24px; }
+	#{$r} .kh-ct__glabel[data-gc]::after { content: "\2212" / ""; margin-inline-start: .3em; }
+	/*
+	 * The decorative VS label (D-M10d-11, final design M10e): a badge centred on the boundary between the two
+	 * compared columns, on the start edge of the later one (not announced). Each look draws it (--kh-ct-vs-*).
+	 */
+	$vs: ();
+	@for $i from 0 through 7 {
+		$vs: list.append($vs, '#{$r}.kh-ct--p-duel[data-vs="#{$i}"] .kh-ct__h-id th[data-c="#{$i}"]::before', comma);
+	}
+	#{$vs} { content: "VS" / ""; position: absolute; z-index: 2; inset-block-start: var(--kh-ct-vs-y, 50%); inset-inline-start: 0; box-sizing: border-box; inline-size: var(--kh-ct-vs-size, 2.75rem); block-size: var(--kh-ct-vs-size, 2.75rem); margin-inline-start: calc(var(--kh-ct-vs-size, 2.75rem) / -2); translate: 0 var(--kh-ct-vs-ty, -50%); rotate: var(--kh-ct-vs-rot, 0deg); display: grid; place-items: center; border: var(--kh-ct-vs-bw, 0) solid var(--kh-ct-vs-bc, currentColor); border-radius: var(--kh-ct-vs-r, 999px); background: var(--kh-ct-vs-bg, var(--kh-ct-accent)); box-shadow: var(--kh-ct-vs-sh, 0 0 0 4px color-mix(in srgb, var(--kh-ct-accent) 22%, transparent)); color: var(--kh-ct-vs-fg, var(--kh-ct-on-accent)); font-family: var(--kh-ct-vs-ff, inherit); font-size: .78rem; font-style: var(--kh-ct-vs-fs, normal); font-weight: 800; line-height: 1; letter-spacing: .06em; text-transform: var(--kh-ct-vs-tt, none); }
+	@for $w from 1 through 9 {
+		@container kh-ct (max-width: #{160 * $w + 120}px) {
+			#{$r}.kh-ct--m-compare.kh-ct--p-table .kh-ct__inner[data-w="#{$w}"] .kh-ct__pair { display: flex; }
+			/* narrow Focus One and Compare Two own the selection; above a narrow Stack the table (and its groups) is hidden */
+			#{$r}:is(.kh-ct--m-focus, .kh-ct--m-compare) .kh-ct__inner[data-w="#{$w}"] .kh-ct__picker { display: none; }
+			#{$r}.kh-ct--m-stack .kh-ct__inner[data-w="#{$w}"] .kh-ct__expand { display: none; }
+		}
+	}
+}
+/* the pair and the control bar before the script runs (scripting on): the start pair (data-p) is laid out from the first paint */
+@media (scripting: enabled) {
+	.kh-ct__controls[data-bw] { display: flex; }
+	.kh-ct--p-duel:not(.is-js) .kh-ct__inner[data-cp] [data-c]:not([data-p]) { display: none; }
+	@for $w from 1 through 9 {
+		@container kh-ct (max-width: #{160 * $w + 120}px) {
+			.kh-ct__inner[data-w="#{$w}"] .kh-ct__controls[data-bw] { display: none; }
+			.kh-ct__inner[data-w="#{$w}"] .kh-ct__controls[data-bn] { display: flex; }
+			.kh-ct--m-compare.kh-ct--p-table:not(.is-js) .kh-ct__inner[data-w="#{$w}"][data-cp] .kh-ct__scroll [data-c]:not([data-p]) { display: none; }
+		}
+	}
+}
+
+/* Product Duel: two contenders, larger names */
+.kh-ct--p-duel .kh-ct__h-id th { padding-block-start: 1.5rem; }
+.kh-ct--p-duel .kh-ct__h-id .kh-ct__name { font-size: 1.35em; }
+.kh-ct--p-duel .kh-ct__h-price .kh-ct__amount { font-size: 1.9em; }
+
+/*
+ * PRO Column Spotlight on card presentations (M10e): the card under the pointer or keyboard focus gets the
+ * spotlight ring and tint, as a table column does. CSS only; off with reduced motion, as in the table.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	@media (hover: hover) {
+		.kh-ct--h-row-column :is(.kh-ct__card, .kh-ct__tier):hover { outline: 2px solid var(--kh-ct-accent); outline-offset: 3px; background-image: linear-gradient(var(--kh-ct-tint) 0 0); }
+	}
+	.kh-ct--h-row-column :is(.kh-ct__card, .kh-ct__tier):focus-within { outline: 2px solid var(--kh-ct-accent); outline-offset: 3px; background-image: linear-gradient(var(--kh-ct-tint) 0 0); }
+}
+
+/* ============================================================== looks (M10e) ============================================================== */
+
+/*
+ * Split Contrast (FREE): a two-tone layout. The header block of the table and the price band of each card sit on
+ * a contrasting band; the recommended column / card is a solid accent panel with readable text.
+ */
+.kh-ct--look-split-contrast .kh-ct__inner { --kh-ct-band: color-mix(in srgb, currentColor 8%, transparent); --kh-ct-r: 12px; --kh-ct-btn-r: 8px; --kh-ct-card-bg: transparent; --kh-ct-card-hsh: 0 18px 40px -26px rgb(0 0 0 / .5); --kh-ct-rec-sh: 0 26px 56px -28px color-mix(in srgb, var(--kh-ct-accent) 90%, transparent); --kh-ct-vs-r: 8px; --kh-ct-vs-rot: -4deg; }
+.kh-ct--look-split-contrast thead :is(td, th)[data-c] { background-color: var(--kh-ct-band); }
+.kh-ct--look-split-contrast .kh-ct__table thead > tr:last-child > * { border-block-end: 2px solid currentColor; }
+/* solid accent panels: secondary text is not dimmed (contrast on the accent); the marks still tell no / n/a apart */
+.kh-ct--look-split-contrast .kh-ct__table :is(td, th).is-rec, .kh-ct--look-split-contrast :is(.kh-ct__card, .kh-ct__tier).is-rec { background-color: var(--kh-ct-accent); color: var(--kh-ct-on-accent); --kh-ct-dim: 1; --kh-ct-mark: currentColor; --kh-ct-ok: currentColor; --kh-ct-bad: currentColor; --kh-ct-mid: currentColor; --kh-ct-line: color-mix(in srgb, currentColor 24%, transparent); --kh-ct-line-2: color-mix(in srgb, currentColor 40%, transparent); --kh-ct-band: transparent; }
+.kh-ct--look-split-contrast .kh-ct__table thead > tr:last-child > .is-rec { border-block-end-color: var(--kh-ct-accent); }
+.kh-ct--look-split-contrast .kh-ct__pricebox { margin-inline: calc(var(--kh-ct-card-px) * -1); padding: 1rem var(--kh-ct-card-px); background-color: var(--kh-ct-band); }
+.kh-ct--look-split-contrast :is(.kh-ct__card, .kh-ct__tier, .kh-ct__table :is(td, th)).is-rec :is(.kh-ct__badge, .kh-ct__cta) { border-color: var(--kh-ct-on-accent); background: var(--kh-ct-on-accent); box-shadow: none; color: var(--kh-ct-accent); }
+.kh-ct--look-split-contrast :is(.kh-ct__card, .kh-ct__tier).is-rec > .kh-ct__badge { box-shadow: 0 0 0 2px var(--kh-ct-accent); }
+
+/*
+ * Editorial Minimal (FREE): rules and type only. A serif display face, a strong rule on top, hairlines,
+ * no panels; the recommended plan is underlined in the accent; buttons read as text links.
+ */
+.kh-ct--look-editorial-minimal .kh-ct__inner { --kh-ct-display: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Iowan Old Style", Georgia, serif; --kh-ct-r: 0; --kh-ct-rec-cap: 0; --kh-ct-card-px: 0; --kh-ct-card-bg: transparent; --kh-ct-card-bd: transparent; --kh-ct-card-hbd: var(--kh-ct-accent); --kh-ct-card-hsh: none; --kh-ct-rec-sh: none; --kh-ct-rec-col: transparent; --kh-ct-line: color-mix(in srgb, currentColor 14%, transparent); --kh-ct-vs-bg: var(--kh-ct-surface, transparent); --kh-ct-vs-fg: currentColor; --kh-ct-vs-bw: 1px; --kh-ct-vs-sh: none; --kh-ct-vs-ff: var(--kh-ct-display); --kh-ct-vs-fs: italic; --kh-ct-vs-tt: lowercase; border-block-start: 2px solid currentColor; padding-block-start: .5rem; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__name, .kh-ct__price) { font-family: var(--kh-ct-display); }
+.kh-ct--look-editorial-minimal .kh-ct__name { font-weight: 600; font-size: 1.25em; letter-spacing: -.005em; }
+.kh-ct--look-editorial-minimal .kh-ct__amount { font-weight: 500; letter-spacing: -.01em; }
+.kh-ct--look-editorial-minimal :is(th, .kh-ct__card, .kh-ct__tier).is-rec .kh-ct__name { text-decoration: underline 3px var(--kh-ct-accent); text-underline-offset: .28em; }
+.kh-ct--look-editorial-minimal .kh-ct__badge { margin-block: .45rem .1rem; padding: 0; border-radius: 0; background: none; color: var(--kh-ct-mark); font-size: .82em; font-style: italic; font-weight: 600; letter-spacing: 0; }
+.kh-ct--look-editorial-minimal .kh-ct__g th { font-size: 1em; font-variant-caps: all-small-caps; text-transform: none; letter-spacing: .09em; border-block-end-color: currentColor; }
+.kh-ct--look-editorial-minimal .kh-ct__table thead > tr:last-child > * { border-block-end-color: currentColor; }
+.kh-ct--look-editorial-minimal .kh-ct__lead { font-family: var(--kh-ct-display); font-style: italic; text-transform: none; letter-spacing: 0; font-size: .8em; }
+.kh-ct--look-editorial-minimal .kh-ct__inner .kh-ct__cta { min-height: 24px; padding: .25em 0; border: 0; border-block-end: 2px solid currentColor; border-radius: 0; background: none; box-shadow: none; color: inherit; font-weight: 600; }
+.kh-ct--look-editorial-minimal .kh-ct__inner:not(:has(.is-rec)) .kh-ct__cta, .kh-ct--look-editorial-minimal .kh-ct__inner .is-rec .kh-ct__cta { border-block-end-color: var(--kh-ct-accent); }
+.kh-ct--look-editorial-minimal .kh-ct__cta::after { content: "\2192"; content: "\2192" / ""; transition: translate .2s ease; }
+@media (hover: hover) { .kh-ct--look-editorial-minimal .kh-ct__inner .kh-ct__cta:hover { box-shadow: none; border-block-end-color: currentColor; } }
+.kh-ct--look-editorial-minimal :is(.kh-ct__card, .kh-ct__tier) .kh-ct__cta { display: inline-flex; inline-size: auto; justify-self: start; }
+.kh-ct--look-editorial-minimal .kh-ct__ctabox .kh-ct__stack1 { justify-items: start; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__cards, .kh-ct__ladder) { column-gap: 2.25rem; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__card, .kh-ct__tier) { padding-block-start: 1.6rem; border-width: 2px 0 0; border-color: currentColor; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__card, .kh-ct__tier).is-rec { border-color: var(--kh-ct-accent); border-block-start-width: 4px; box-shadow: none; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__card, .kh-ct__tier) > .kh-ct__name { font-size: 1.6em; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__card, .kh-ct__tier) .kh-ct__amount { font-size: 2.6em; font-weight: 400; }
+.kh-ct--look-editorial-minimal .kh-ct__flist { border-block-start-color: currentColor; }
+/* hover / focus-within: the base rules with this look's tokens (accent rule, no shadow) */
+
+/*
+ * Spec Sheet (FREE): a technical datasheet. A framed grid with cell rules, zebra rows, monospace values with
+ * tabular figures, small upper-case headings, square corners; the recommended column has accent rails.
+ */
+.kh-ct--look-spec-sheet .kh-ct__inner { --kh-ct-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --kh-ct-r: 4px; --kh-ct-btn-r: 3px; --kh-ct-card-px: 1.1rem; --kh-ct-card-bg: transparent; --kh-ct-card-bd: var(--kh-ct-line-2); --kh-ct-card-hbd: var(--kh-ct-accent); --kh-ct-card-hsh: inset 0 0 0 1px var(--kh-ct-accent); --kh-ct-rec-sh: none; --kh-ct-rec-col: transparent; --kh-ct-rec-cap: 0; --kh-ct-vs-r: 3px; --kh-ct-vs-ff: var(--kh-ct-mono); --kh-ct-vs-sh: none; --kh-ct-vs-size: 2.3rem; }
+.kh-ct--look-spec-sheet .kh-ct__scroll { border: 1px solid var(--kh-ct-line-2); border-radius: 4px; }
+.kh-ct--look-spec-sheet .kh-ct__table tr > :not(:last-child) { border-inline-end: 1px solid var(--kh-ct-line); }
+.kh-ct--look-spec-sheet .kh-ct__table tbody tr:nth-child(even) > * { background-color: color-mix(in srgb, currentColor 5%, transparent); }
+.kh-ct--look-spec-sheet .kh-ct__table thead :is(td, th) { background-color: color-mix(in srgb, currentColor 7%, transparent); }
+.kh-ct--look-spec-sheet .kh-ct__table tbody td, .kh-ct--look-spec-sheet :is(.kh-ct__fval, .kh-ct__price, .kh-ct__lead, .kh-ct__g th, .kh-ct__badge) { font-family: var(--kh-ct-mono); font-variant-numeric: tabular-nums; }
+.kh-ct--look-spec-sheet:is(.kh-ct--h-row, .kh-ct--h-row-column) .kh-ct__table tbody tr[data-row]:is(:hover, :focus-within) > * { background-color: var(--kh-ct-tint); }
+.kh-ct--look-spec-sheet .kh-ct__name { font-size: .82em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.kh-ct--look-spec-sheet .kh-ct__amount { font-weight: 700; letter-spacing: -.03em; }
+.kh-ct--look-spec-sheet .kh-ct__g th { font-size: .74em; letter-spacing: .12em; background-color: color-mix(in srgb, currentColor 9%, transparent); padding-block: .55rem; }
+.kh-ct--look-spec-sheet .kh-ct__table :is(td, th).is-rec { box-shadow: inset 2px 0 0 var(--kh-ct-accent), inset -2px 0 0 var(--kh-ct-accent); }
+.kh-ct--look-spec-sheet .kh-ct__h-id th.is-rec { box-shadow: inset 2px 0 0 var(--kh-ct-accent), inset -2px 0 0 var(--kh-ct-accent), inset 0 3px 0 var(--kh-ct-accent); }
+.kh-ct--look-spec-sheet .kh-ct__badge { padding: .15em .5em; border: 1px solid currentColor; border-radius: 2px; background: none; color: var(--kh-ct-mark); font-size: .66em; letter-spacing: .1em; text-transform: uppercase; }
+.kh-ct--look-spec-sheet .kh-ct__inner .kh-ct__cta { font-size: .78em; letter-spacing: .08em; text-transform: uppercase; }
+.kh-ct--look-spec-sheet .kh-ct__flist { gap: 0; padding-block-start: .35rem; border-block-start: 1px solid var(--kh-ct-line-2); }
+.kh-ct--look-spec-sheet .kh-ct__flist > li { padding-block: .45rem; border-block-end: 1px dashed var(--kh-ct-line); }
+.kh-ct--look-spec-sheet :is(.kh-ct__card, .kh-ct__tier) { padding-block-start: 1.25rem; }
+.kh-ct--look-spec-sheet :is(.kh-ct__card, .kh-ct__tier).is-rec { box-shadow: inset 0 3px 0 var(--kh-ct-accent); border-color: var(--kh-ct-accent); }
+.kh-ct--look-spec-sheet .kh-ct__tier::before { content: "STEP " counter(kh-tier, decimal-leading-zero); content: "STEP " counter(kh-tier, decimal-leading-zero) / ""; }
+
+/* ---- PRO looks ---- */
+
+/*
+ * Cinematic Glass (PRO): its own luminous backdrop, slightly translucent and blurred so an animated page
+ * background (Ambient Aura) still glows through, with frosted panels and a pale glowing accent.
+ */
+.kh-ct--look-cinematic-glass { --kh-ct-accent: #8fb0ff; }
+.kh-ct--look-cinematic-glass .kh-ct__inner { --kh-ct-sticky: #141a3d; --kh-ct-r: 18px; --kh-ct-btn-r: 999px; --kh-ct-line: color-mix(in srgb, currentColor 13%, transparent); --kh-ct-line-2: color-mix(in srgb, currentColor 27%, transparent); --kh-ct-card-bg: color-mix(in srgb, currentColor 6%, transparent); --kh-ct-card-bd: color-mix(in srgb, currentColor 15%, transparent); --kh-ct-card-hbd: color-mix(in srgb, currentColor 32%, transparent); --kh-ct-card-hsh: 0 24px 60px -30px rgb(120 150 255 / .55); --kh-ct-rec-bd: color-mix(in srgb, var(--kh-ct-accent) 75%, transparent); --kh-ct-rec-sh: 0 0 42px -8px color-mix(in srgb, var(--kh-ct-accent) 55%, transparent); --kh-ct-rec-col: rgb(143 176 255 / .1); --kh-ct-cta2-bg: color-mix(in srgb, currentColor 6%, transparent); --kh-ct-cta2-bd: color-mix(in srgb, currentColor 30%, transparent); --kh-ct-vs-bg: color-mix(in srgb, currentColor 12%, transparent); --kh-ct-vs-fg: currentColor; --kh-ct-vs-bw: 1px; --kh-ct-vs-bc: color-mix(in srgb, currentColor 40%, transparent); --kh-ct-vs-sh: 0 0 24px rgb(143 176 255 / .55); padding: clamp(1rem, 3cqi, 1.75rem); border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 22px; background: radial-gradient(110% 80% at 0% 0%, rgb(120 150 255 / .32), transparent 60%), radial-gradient(90% 75% at 100% 100%, rgb(170 120 255 / .26), transparent 62%), linear-gradient(150deg, rgb(10 14 32 / .9), rgb(24 30 72 / .88)); box-shadow: 0 40px 90px -40px rgb(8 10 30 / .8), inset 0 1px 0 rgb(255 255 255 / .14); color: #eef1ff; -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); }
+.kh-ct--look-cinematic-glass .kh-ct__table thead :is(td, th)[data-c] { background-color: color-mix(in srgb, currentColor 4%, transparent); }
+.kh-ct--look-cinematic-glass .kh-ct__table thead :is(td, th).is-rec { background-color: rgb(143 176 255 / .16); }
+.kh-ct--look-cinematic-glass .kh-ct__h-id th.is-rec { box-shadow: inset 0 1px 0 color-mix(in srgb, currentColor 35%, transparent); }
+/* the label band; a sticky label column (has-surface) keeps its opaque --kh-ct-sticky surface */
+.kh-ct--look-cinematic-glass:not(.kh-ct--o-surface, .has-surface) .kh-ct__table th[scope="row"] { background-color: rgb(20 26 61 / .55); }
+.kh-ct--look-cinematic-glass :is(.kh-ct__card, .kh-ct__tier) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.kh-ct--look-cinematic-glass :is(.kh-ct__badge, .kh-ct__inner .kh-ct__cta) { border-color: transparent; background: linear-gradient(120deg, var(--kh-ct-accent), color-mix(in oklab, var(--kh-ct-accent) 55%, #d4c2ff)); }
+.kh-ct--look-cinematic-glass .kh-ct__seg { border-color: color-mix(in srgb, currentColor 20%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); }
+
+/*
+ * Editorial Verdict (PRO): a reviewer's verdict. A masthead double rule, serif headlines, the recommended
+ * column boxed in ink with a decorative mark and a stamped badge; italic marks; other buttons as text links.
+ */
+.kh-ct--look-editorial-verdict .kh-ct__inner { --kh-ct-display: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Iowan Old Style", Georgia, serif; --kh-ct-r: 2px; --kh-ct-btn-r: 2px; --kh-ct-card-bg: transparent; --kh-ct-card-bd: transparent; --kh-ct-card-hbd: currentColor; --kh-ct-card-hsh: inset 0 3px 0 currentColor; --kh-ct-rec-bd: currentColor; --kh-ct-rec-sh: 6px 6px 0 color-mix(in srgb, currentColor 14%, transparent); --kh-ct-rec-col: transparent; --kh-ct-rec-cap: 0; --kh-ct-cta2-bd: transparent; --kh-ct-vs-bg: var(--kh-ct-surface, transparent); --kh-ct-vs-fg: currentColor; --kh-ct-vs-bw: 2px; --kh-ct-vs-sh: none; --kh-ct-vs-ff: var(--kh-ct-display); --kh-ct-vs-fs: italic; --kh-ct-vs-tt: lowercase; border-block: 5px double currentColor; padding-block: .75rem; border-block-end: 1px solid currentColor; }
+.kh-ct--look-editorial-verdict :is(.kh-ct__name, .kh-ct__price) { font-family: var(--kh-ct-display); }
+.kh-ct--look-editorial-verdict .kh-ct__name { font-weight: 700; font-size: 1.22em; }
+.kh-ct--look-editorial-verdict .kh-ct__amount { font-weight: 600; }
+.kh-ct--look-editorial-verdict :is(th, .kh-ct__card, .kh-ct__tier).is-rec .kh-ct__name::before { content: "\2726"; content: "\2726" / ""; margin-inline-end: .35em; color: var(--kh-ct-mark); font-size: .8em; vertical-align: .1em; }
+.kh-ct--look-editorial-verdict .kh-ct__table :is(td, th).is-rec { border-inline: 2px solid currentColor; }
+.kh-ct--look-editorial-verdict .kh-ct__h-id th.is-rec { border-block-start: 2px solid currentColor; }
+.kh-ct--look-editorial-verdict .kh-ct__table:not(:has(tfoot)) > tbody:last-of-type > tr:last-child > td.is-rec, .kh-ct--look-editorial-verdict .kh-ct__table > tfoot td.is-rec { border-block-end: 2px solid currentColor; }
+.kh-ct--look-editorial-verdict .kh-ct__badge { margin-block: .5rem .2rem; padding: .3em .7em; border: 2px solid currentColor; border-radius: 3px; background: none; color: var(--kh-ct-mark); font-size: .62em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; rotate: -3deg; }
+.kh-ct--look-editorial-verdict .kh-ct__g th { font-family: var(--kh-ct-display); font-size: 1.05em; font-style: italic; font-weight: 600; text-transform: none; letter-spacing: 0; border-block-end-color: currentColor; }
+.kh-ct--look-editorial-verdict .kh-ct__lead { font-family: var(--kh-ct-display); font-style: italic; text-transform: none; letter-spacing: 0; font-size: .82em; }
+.kh-ct--look-editorial-verdict .kh-ct__inner:has(.is-rec) :is(.kh-ct__card, .kh-ct__tier, .kh-ct__table td):not(.is-rec) .kh-ct__cta { min-height: 24px; padding: .25em 0; border-width: 0 0 2px; border-color: currentColor; border-radius: 0; }
+.kh-ct--look-editorial-verdict .kh-ct__inner:has(.is-rec) :is(.kh-ct__card, .kh-ct__tier):not(.is-rec) .kh-ct__cta { display: inline-flex; inline-size: auto; }
+.kh-ct--look-editorial-verdict .kh-ct__inner:has(.is-rec) :is(.kh-ct__card, .kh-ct__tier):not(.is-rec) .kh-ct__ctabox .kh-ct__stack1 { justify-items: start; }
+.kh-ct--look-editorial-verdict :is(.kh-ct__card, .kh-ct__tier) { border-width: 1px 0 0; border-color: currentColor; padding-inline: 0; }
+.kh-ct--look-editorial-verdict :is(.kh-ct__card, .kh-ct__tier).is-rec { padding-inline: var(--kh-ct-card-px); border-width: 2px; border-color: currentColor; box-shadow: var(--kh-ct-rec-sh); }
+.kh-ct--look-editorial-verdict :is(.kh-ct__card, .kh-ct__tier) .kh-ct__amount { font-size: 2.5em; }
+.kh-ct--look-editorial-verdict .kh-ct__flist { border-block-start-color: var(--kh-ct-line-2); }
+/* hover / focus-within of other plans: the base rules with this look's tokens (an ink rule on top) */
+@media (hover: hover) { .kh-ct--look-editorial-verdict :is(.kh-ct__card, .kh-ct__tier).is-rec:hover { box-shadow: 9px 9px 0 color-mix(in srgb, currentColor 18%, transparent); } }
+
+/*
+ * Showdown (PRO): poster energy. A heavy frame with a hard offset shadow in the accent, upper-case heavy
+ * names and prices, sticker badges and a tilted VS; strongest as a Product Duel.
+ */
+.kh-ct--look-showdown .kh-ct__inner { --kh-ct-r: 0; --kh-ct-btn-r: 0; --kh-ct-rec-cap: 0; --kh-ct-card-bg: transparent; --kh-ct-card-bd: currentColor; --kh-ct-card-sh: 5px 5px 0 color-mix(in srgb, currentColor 24%, transparent); --kh-ct-card-hbd: currentColor; --kh-ct-card-hsh: 8px 8px 0 color-mix(in srgb, currentColor 32%, transparent); --kh-ct-rec-bd: currentColor; --kh-ct-rec-sh: 8px 8px 0 var(--kh-ct-accent); --kh-ct-rec-col: color-mix(in srgb, var(--kh-ct-accent) 12%, transparent); --kh-ct-line: color-mix(in srgb, currentColor 22%, transparent); --kh-ct-cta2-bd: currentColor; --kh-ct-cta2-sh: 3px 3px 0 color-mix(in srgb, currentColor 30%, transparent); --kh-ct-vs-size: 3.4rem; --kh-ct-vs-rot: -9deg; --kh-ct-vs-bw: 3px; --kh-ct-vs-sh: 4px 4px 0 currentColor; padding: clamp(.9rem, 2.5cqi, 1.4rem); border: 4px solid currentColor; box-shadow: 10px 10px 0 var(--kh-ct-accent); }
+.kh-ct--look-showdown .kh-ct__name { font-size: 1.15em; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; }
+.kh-ct--look-showdown .kh-ct__amount { font-weight: 900; letter-spacing: -.03em; }
+.kh-ct--look-showdown.kh-ct--p-duel .kh-ct__h-id .kh-ct__name { font-size: 1.6em; }
+.kh-ct--look-showdown .kh-ct__table thead > tr:last-child > * { border-block-end: 4px solid currentColor; }
+.kh-ct--look-showdown .kh-ct__g th { font-weight: 900; letter-spacing: .1em; border-block-end: 2px solid currentColor; }
+.kh-ct--look-showdown .kh-ct__h-id th.is-rec { box-shadow: inset 0 6px 0 var(--kh-ct-accent); }
+.kh-ct--look-showdown .kh-ct__badge { padding: .3em .7em; border: 2px solid currentColor; border-radius: 0; box-shadow: 3px 3px 0 currentColor; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; rotate: -4deg; }
+.kh-ct--look-showdown .kh-ct__inner .kh-ct__cta { border: 2px solid currentColor; box-shadow: 4px 4px 0 currentColor; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; }
+@media (hover: hover) {
+	.kh-ct--look-showdown .kh-ct__inner .kh-ct__cta:hover { box-shadow: 6px 6px 0 currentColor; }
+	.kh-ct--look-showdown :is(.kh-ct__card, .kh-ct__tier).is-rec:hover { box-shadow: 12px 12px 0 var(--kh-ct-accent); }
+}
+.kh-ct--look-showdown :is(.kh-ct__card, .kh-ct__tier) { border-width: 3px; }
+.kh-ct--look-showdown :is(.kh-ct__card, .kh-ct__tier).is-rec { box-shadow: var(--kh-ct-rec-sh); }
+.kh-ct--look-showdown :is(.kh-ct__card, .kh-ct__tier) .kh-ct__amount { font-size: 2.6em; }
+.kh-ct--look-showdown .kh-ct__flist { border-block-start: 2px solid currentColor; }
+.kh-ct--look-showdown :is(.kh-ct__seg, .kh-ct__diff, .kh-ct__expand) { border: 2px solid currentColor; border-radius: 0; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: .9em; }
+
+/*
+ * Signature (PRO): quiet luxury. A champagne accent (unless the author sets one), letter-spaced small-caps
+ * names, light large prices, hairlines, gradient hairline frames on the recommended plan and pill buttons.
+ */
+.kh-ct--look-signature { --kh-ct-accent: #c6a15b; }
+.kh-ct--look-signature .kh-ct__inner { --kh-ct-r: 20px; --kh-ct-btn-r: 999px; --kh-ct-pad: .95rem; --kh-ct-card-px: 1.6rem; --kh-ct-card-bg: color-mix(in srgb, currentColor 2.5%, transparent); --kh-ct-card-bd: color-mix(in srgb, currentColor 11%, transparent); --kh-ct-card-hbd: color-mix(in srgb, var(--kh-ct-accent) 55%, transparent); --kh-ct-card-hsh: 0 36px 70px -44px rgb(0 0 0 / .6); --kh-ct-rec-bd: transparent; --kh-ct-rec-sh: 0 40px 80px -44px color-mix(in srgb, var(--kh-ct-accent) 70%, transparent); --kh-ct-rec-col: color-mix(in srgb, var(--kh-ct-accent) 6%, transparent); --kh-ct-line: color-mix(in srgb, currentColor 11%, transparent); --kh-ct-mark: color-mix(in oklab, var(--kh-ct-accent) 70%, currentColor); --kh-ct-vs-bg: var(--kh-ct-surface, transparent); --kh-ct-vs-fg: var(--kh-ct-mark); --kh-ct-vs-bw: 1px; --kh-ct-vs-bc: var(--kh-ct-accent); --kh-ct-vs-sh: 0 0 0 5px color-mix(in srgb, var(--kh-ct-accent) 12%, transparent); --kh-ct-vs-tt: uppercase; --kh-ct-cta2-bd: color-mix(in srgb, currentColor 28%, transparent); }
+.kh-ct--look-signature .kh-ct__name { font-size: .82em; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.kh-ct--look-signature .kh-ct__amount { font-size: 2em; font-weight: 300; letter-spacing: -.03em; }
+.kh-ct--look-signature :is(.kh-ct__card, .kh-ct__tier) .kh-ct__amount { font-size: 2.9em; }
+.kh-ct--look-signature .kh-ct__g th { color: var(--kh-ct-mark); font-size: .72em; letter-spacing: .22em; border-block-end-color: var(--kh-ct-line); }
+.kh-ct--look-signature .kh-ct__table thead > tr:last-child > * { border-block-end-color: color-mix(in srgb, var(--kh-ct-accent) 45%, transparent); }
+.kh-ct--look-signature .kh-ct__table :is(td, th).is-rec { box-shadow: inset 1px 0 0 color-mix(in srgb, var(--kh-ct-accent) 55%, transparent), inset -1px 0 0 color-mix(in srgb, var(--kh-ct-accent) 55%, transparent); }
+.kh-ct--look-signature .kh-ct__badge { padding: .3em .9em; border: 1px solid color-mix(in srgb, var(--kh-ct-accent) 70%, transparent); background: none; color: var(--kh-ct-mark); font-size: .62em; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.kh-ct--look-signature .kh-ct__inner .kh-ct__cta { border-color: transparent; background: linear-gradient(135deg, color-mix(in oklab, var(--kh-ct-accent) 80%, #fff), var(--kh-ct-accent) 55%, color-mix(in oklab, var(--kh-ct-accent) 80%, #000)); font-size: .86em; letter-spacing: .12em; text-transform: uppercase; }
+.kh-ct--look-signature :is(.kh-ct__card, .kh-ct__tier).is-rec::after { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; background: linear-gradient(140deg, var(--kh-ct-accent), color-mix(in srgb, var(--kh-ct-accent) 10%, transparent) 45%, var(--kh-ct-accent)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.kh-ct--look-signature :is(.kh-ct__card, .kh-ct__tier).is-rec { box-shadow: var(--kh-ct-rec-sh); }
+.kh-ct--look-signature .kh-ct__flist { gap: .75rem; border-block-start-color: color-mix(in srgb, var(--kh-ct-accent) 35%, transparent); }
+.kh-ct--look-signature .kh-ct__fic--yes { color: var(--kh-ct-mark); }
+
+/* outlined badges sit above the name instead of straddling the card edge (no fill to mask the edge) */
+:is(.kh-ct--look-editorial-minimal, .kh-ct--look-spec-sheet, .kh-ct--look-editorial-verdict, .kh-ct--look-signature) :is(.kh-ct__card, .kh-ct__tier) > .kh-ct__badge { position: static; order: -1; grid-row: 1; align-self: flex-start; justify-self: start; translate: none; margin: 0 0 .7rem; }
+.kh-ct--look-editorial-minimal :is(.kh-ct__card, .kh-ct__tier) > .kh-ct__badge { margin-block-end: .35rem; }
+
+/* Clean (FREE, the default) uses the base tokens; its VS is the accent disc with a soft halo. */
+
+/* small containers (phones, narrow columns): slimmer label column, cells and frames, so a focused or compared
+   column keeps its one-line button inside the frame in every look */
+@container kh-ct (max-width: 480px) {
+	.kh-ct__table tbody th[scope="row"] { min-width: 6.5rem; }
+	.kh-ct__table th, .kh-ct__table td { padding-inline: calc(var(--kh-ct-pad) * .8); }
+	.kh-ct__table .kh-ct__cta { padding-inline: .75em; }
+	.kh-ct--look-signature .kh-ct__inner { --kh-ct-pad: .7rem; --kh-ct-card-px: 1.25rem; }
+	:is(.kh-ct--look-cinematic-glass, .kh-ct--look-showdown) .kh-ct__inner { padding: .75rem; }
+	.kh-ct--look-showdown .kh-ct__inner { box-shadow: 6px 6px 0 var(--kh-ct-accent); }
+	.kh-ct--look-showdown .kh-ct__name, .kh-ct--look-signature .kh-ct__name { letter-spacing: .04em; }
+	/* the VS badge moves above the names */
+	.kh-ct--p-duel .kh-ct__inner { --kh-ct-vs-y: .45rem; --kh-ct-vs-ty: 0; --kh-ct-vs-size: 2.1rem; }
+	.kh-ct--p-duel .kh-ct__h-id th { padding-block-start: 3rem; }
+}
+/* very small containers (a 320 px phone inside a framed look) */
+@container kh-ct (max-width: 340px) {
+	.kh-ct__table tbody th[scope="row"] { min-width: 5.5rem; }
+	.kh-ct--look-cinematic-glass .kh-ct__inner { padding: .5rem; }
+	.kh-ct__table .kh-ct__amount { font-size: 1.35em; }
+	.kh-ct--p-duel .kh-ct__h-id .kh-ct__name, .kh-ct--look-showdown.kh-ct--p-duel .kh-ct__h-id .kh-ct__name { font-size: 1.05em; }
+	.kh-ct--p-duel .kh-ct__h-price .kh-ct__amount { font-size: 1.3em; }
+	.kh-ct--p-duel .kh-ct__table :is(td, th) { padding-inline: .4rem; }
+	.kh-ct--look-showdown .kh-ct__inner { padding: .4rem; border-width: 3px; }
+	.kh-ct--look-showdown .kh-ct__inner .kh-ct__cta { padding-inline: .45em; letter-spacing: 0; box-shadow: 2px 2px 0 currentColor; }
+}
+/* a table button may wrap only below 300 px: a 390 px phone (a 330 px block in Twenty Twenty-Five) keeps one line (O-M10c-1) */
+@container kh-ct (max-width: 300px) {
+	.kh-ct__table .kh-ct__cta { white-space: normal; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kh-ct__price { transition: none !important; }
+	tr.is-back > *, li.is-back, tr.is-leaving > *, li.is-leaving, :is(tr, li).is-leaving .kh-ct__note-btn { animation: none; }
+	.kh-ct__card, .kh-ct__tier, .kh-ct__cta, .kh-ct__seg, .kh-ct__cta::after { transition: none; }
+}
+@media (forced-colors: active) {
+	:is(.kh-ct--h-row, .kh-ct--h-row-column) tr[data-row]:is(:hover, :focus-within) > th[scope="row"]::before { background: Highlight; }
+	.kh-ct__badge, .kh-ct__lead, .kh-ct__seg:has(input:checked) { border: 1px solid CanvasText; }
+	.kh-ct__seg:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+	.kh-ct__h-id th.is-rec, .kh-ct__card.is-rec, .kh-ct__tier.is-rec { outline: 2px solid Highlight; }
+	.kh-ct__ic, .kh-ct__fic, .kh-ct__step[data-heading]::before, .kh-ct__tier::after { background: CanvasText; }
+	.kh-ct[data-spot] :is(td, th)[data-c] { background-image: none; }
+	$fc-spot: ();
+	@for $i from 0 through 7 {
+		$fc-spot: list.append($fc-spot, '.kh-ct[data-spot="#{$i}"] :is(td, th)[data-c="#{$i}"]', comma);
+	}
+	#{$fc-spot} { outline: 2px solid Highlight; outline-offset: -2px; }
+	/* the VS frame (its border comes from these tokens, so the looks cannot hide it here) */
+	.kh-ct.kh-ct--p-duel .kh-ct__inner { --kh-ct-vs-bw: 2px; --kh-ct-vs-bc: CanvasText; }
+}
+
+/*
+ * D-CT2 author Style overrides (compact scalars). Each applies only when set; unset = the look's design.
+ * Selectors are .kh-ct.kh-ct--o-* (0,3,0+), above every .kh-ct--look-* rule (0,2,0), so an override wins
+ * in every look without per-look CSS. Panels = the block frame plus Cards / Ladder tiers.
+ */
+.kh-ct.kh-ct--o-surface .kh-ct__inner { background: var(--kh-ct-o-surface); padding: clamp(1rem, 3cqi, 1.75rem); }
+.kh-ct.kh-ct--o-radius .kh-ct__inner, .kh-ct.kh-ct--o-radius .kh-ct__card, .kh-ct.kh-ct--o-radius .kh-ct__tier { border-radius: var(--kh-ct-o-radius); }
+.kh-ct.kh-ct--o-border .kh-ct__inner { border: var(--kh-ct-o-bw) solid var(--kh-ct-o-bc, var(--kh-ct-line)); padding: clamp(1rem, 3cqi, 1.75rem); }
+.kh-ct.kh-ct--o-border .kh-ct__card, .kh-ct.kh-ct--o-border .kh-ct__tier { border-width: var(--kh-ct-o-bw); border-color: var(--kh-ct-o-bc, var(--kh-ct-line)); }
+.kh-ct.kh-ct--o-shadow-none .kh-ct__inner { box-shadow: none; }
+.kh-ct.kh-ct--o-shadow-soft .kh-ct__inner { box-shadow: 0 6px 24px rgb(0 0 0 / .12); }
+.kh-ct.kh-ct--o-shadow-lifted .kh-ct__inner { box-shadow: 0 18px 48px -12px rgb(0 0 0 / .28); }
+.kh-ct.kh-ct--o-shadow-crisp .kh-ct__inner { box-shadow: 6px 6px 0 color-mix(in srgb, currentColor 85%, transparent); }
+.kh-ct.kh-ct--o-type-theme :is(.kh-ct__name, .kh-ct__price) { font-family: var(--wp--preset--font-family--heading, var(--wp--custom--font-family--heading, inherit)); }
+.kh-ct.kh-ct--o-type-serif :is(.kh-ct__name, .kh-ct__price) { font-family: Charter, "Iowan Old Style", Palatino, Georgia, serif; }
+.kh-ct.kh-ct--o-type-sans :is(.kh-ct__name, .kh-ct__price) { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media (max-width: 768px) { .kh-ct.kh-hide-mobile { display: none !important; } }
+@media (min-width: 769px) { .kh-ct.kh-hide-desktop { display: none !important; } }
+@media (forced-colors: active) { .kh-ct.kh-ct--o-border .kh-ct__inner { border-color: CanvasText; } }

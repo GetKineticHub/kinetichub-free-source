@@ -189,6 +189,7 @@ import {
 } from './placement';
 
 import metadata from './block.json';
+import { withInserterPreview } from '../../components/InserterPreview';
 
 const PRESET_LABELS = {
     'clean-editorial': __('Clean Editorial', 'kinetichub'),
@@ -2739,7 +2740,7 @@ const Edit = ({ attributes, setAttributes, isSelected, clientId }) => {
     );
 };
 
-registerBlockType(metadata.name, {
+registerBlockType(metadata.name, withInserterPreview(metadata.name, {
     edit: Edit,
     save: () => null,
-});
+}));
